@@ -98,6 +98,11 @@
     display:inline-flex;align-items:center;justify-content:center}
   .slot .peg{width:44px;height:44px}
   .slot.filled{border-style:solid;border-color:transparent;background:transparent}
+  .slot.locked{border:3px solid var(--good);border-style:solid;background:var(--panel2);position:relative;cursor:default}
+  .slot .lockbadge{position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;
+    background:var(--good);color:#fff;font-size:.72rem;font-weight:800;line-height:1;
+    display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--panel);pointer-events:none}
+  @media (prefers-color-scheme: dark){ .slot .lockbadge{color:#0d1f13} }
   .palette{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
   .pal{width:52px;height:52px;border-radius:50%;padding:0;border:2px solid rgba(0,0,0,.3);
     display:inline-flex;align-items:center;justify-content:center;background:transparent}
@@ -176,12 +181,13 @@
 
           <div class="builder">
             <h3>Build your guess</h3>
-            <p class="sub">Tap a colour to fill the next empty slot. Tap a filled slot to empty it.</p>
+            <p class="sub">Tap a colour to fill the next empty slot. Tap a filled slot to empty it. A peg that lands exactly right is carried into your next guess — green-ringed and locked — so you never have to remember which one it was.</p>
             <div class="slots" id="guessSlots"></div>
+            <p class="sub hidden" id="lockNote">Green-ringed pegs are <strong>confirmed</strong> — right colour, right place. They stay locked into your guess; fill the other slots around them.</p>
             <div class="palette" id="palette"></div>
             <div class="actions">
               <button type="button" id="btnSubmit" class="primary" data-explain="Hands your guess to the board. You get back two numbers: exact hits and right-colour-wrong-place hits.">Submit guess<span class="gesture">Tap to submit</span></button>
-              <button type="button" id="btnClearGuess" data-explain="Empties the guess you are building. Guesses already submitted stay on the board.">Clear<span class="gesture">Tap to clear</span></button>
+              <button type="button" id="btnClearGuess" data-explain="Empties the pegs you are still choosing. Confirmed pegs stay locked in, and guesses already submitted stay on the board.">Clear<span class="gesture">Tap to clear</span></button>
               <button type="button" id="btnNewBreaker" data-explain="Starts a fresh game with a new hidden code, using the current settings.">New code<span class="gesture">Tap for a new game</span></button>
             </div>
           </div>
@@ -222,7 +228,7 @@
         </details>
         <details>
           <summary>How feedback is scored — tap to open or close</summary>
-          <p><strong>Exact</strong> (black peg): right colour, right place. <strong>Near</strong> (white peg): right colour, wrong place. Each peg in the secret can be matched only once, and exact matches are counted first — so duplicates are handled fairly: if the code holds one Ruby and your guess holds two, at most one of them can score. Feedback pegs are shown in no particular order, so they never tell you <em>which</em> pegs scored. That silence is the puzzle.</p>
+          <p><strong>Exact</strong> (black peg): right colour, right place. <strong>Near</strong> (white peg): right colour, wrong place. Each peg in the secret can be matched only once, and exact matches are counted first — so duplicates are handled fairly: if the code holds one Ruby and your guess holds two, at most one of them can score. Feedback pegs are shown in no particular order, so they never tell you <em>which</em> pegs scored near. The exact ones, though, the board remembers for you: a peg you placed exactly right comes back in your next guess ringed in green and locked in place, so a proven peg is never lost because you forgot which one it was.</p>
         </details>
       </section>
     </div>
@@ -440,6 +446,7 @@ function escapeHTML(s){ return String(s).replace(/[&<>"']/g, function(ch){ retur
 
 /* ============ BREAKER MODE ============ */
 var secret = [], guessHistory = [], currentGuess = [], consistent = [], totalSpace = 0;
+var lockedPegs = [];
 var gameOver = false, helperUsedThisGame = false;
 
 function newBreakerGame(){
@@ -454,6 +461,7 @@ function newBreakerGame(){
   consistent = allCodes(settings.len, settings.cols, settings.dup);
   totalSpace = consistent.length;
   currentGuess = new Array(settings.len).fill(null);
+  lockedPegs = new Array(settings.len).fill(null);
   $("breakerBanner").className = "banner"; $("breakerBanner").textContent = "";
   $("teachBox").innerHTML = "<p>No guess yet. Make one, and its lesson lands here.</p>";
   renderBoard(); renderBuilder(); renderHelper();
@@ -480,16 +488,19 @@ function renderBuilder(){
   var slots = $("guessSlots");
   slots.innerHTML = "";
   currentGuess.forEach(function(ci, idx){
+    var isLocked = lockedPegs[idx]!==null && lockedPegs[idx]!==undefined;
     var b = document.createElement("button");
-    b.type = "button"; b.className = "slot" + (ci!==null ? " filled" : "");
-    b.setAttribute("aria-label", ci!==null ? ("Slot "+(idx+1)+": "+COLORS[ci].name+". Tap to empty it.") : ("Empty slot "+(idx+1)));
-    b.innerHTML = ci!==null ? pegHTML(ci, 44) : '<span style="color:var(--ink2)">'+(idx+1)+'</span>';
+    b.type = "button"; b.className = "slot" + (ci!==null ? " filled" : "") + (isLocked ? " locked" : "");
+    b.setAttribute("aria-label", isLocked ? ("Slot "+(idx+1)+": "+COLORS[ci].name+" — confirmed, right colour in the right place. Locked in.") : (ci!==null ? ("Slot "+(idx+1)+": "+COLORS[ci].name+". Tap to empty it.") : ("Empty slot "+(idx+1))));
+    b.innerHTML = ci!==null ? pegHTML(ci, 44) + (isLocked ? '<span class="lockbadge" aria-hidden="true">✓</span>' : '') : '<span style="color:var(--ink2)">'+(idx+1)+'</span>';
     b.addEventListener("click", function(){
       if(gameOver) return;
+      if(isLocked){ toast("That peg is confirmed — right colour, right place — so it stays locked in."); return; }
       currentGuess[idx] = null; renderBuilder();
     });
     slots.appendChild(b);
   });
+  $("lockNote").classList.toggle("hidden", !lockedPegs.some(function(v){ return v!==null && v!==undefined; }));
   var pal = $("palette");
   pal.innerHTML = "";
   for(var c=0;c<settings.cols;c++){
@@ -525,7 +536,7 @@ function teachFor(guess, fb, before, after){
     lines.push('<p class="why">This guess proved that exactly ' + total + ' of its pegs are colours in the code:</p>');
     lines.push("<p>" + fb.exact + " of them are also in the right place, and " + fb.near + " are right colours sitting in wrong places. The other " + (settings.len - total) + " pegs in the guess are colours the code does not use <em>in those counts</em> — careful: with repeats, feedback counts pegs, not colour names.</p>");
     if(fb.exact===settings.len) lines.push("<p>Every peg exact — that is the code itself. Proven, not lucky.</p>");
-    else if(fb.exact>0) lines.push("<p>The board does not say <em>which</em> pegs are the exact ones. Hold all " + fb.exact + "-position possibilities open until another guess separates them.</p>");
+    else if(fb.exact>0) lines.push("<p>Those exact pegs are now carried into your next guess, green-ringed and locked — right colour, right place, no memory required. Which of the other pegs belong where is still yours to work out.</p>");
   }
   if(settings.teach===2){
     lines.push("<p><strong>The consistent set:</strong> before this guess, " + before.toLocaleString() + " codes were still possible. This feedback crossed out all but " + after.toLocaleString() + " — the hidden code is one of those " + after.toLocaleString() + ", guaranteed.</p>");
@@ -542,10 +553,17 @@ function submitGuess(){
   if(settings.helper) helperUsedThisGame = true;
   var before = consistent.length;
   var fb = score(secret, currentGuess);
+  var newLocks = 0;
+  for(var li=0; li<settings.len; li++){
+    if(currentGuess[li]===secret[li]){
+      if(lockedPegs[li]===null) newLocks++;
+      lockedPegs[li] = currentGuess[li];
+    }
+  }
   guessHistory.push({guess: currentGuess.slice(), fb: fb});
   consistent = consistent.filter(function(code){ return consistentWith(code, guessHistory); });
   var after = consistent.length;
-  currentGuess = new Array(settings.len).fill(null);
+  currentGuess = lockedPegs.slice();
   renderBoard(); renderBuilder(); renderHelper();
   var lesson = teachFor(guessHistory[guessHistory.length-1].guess, fb, before, after);
   if(lesson) $("teachBox").innerHTML = lesson;
@@ -561,7 +579,8 @@ function submitGuess(){
     showBanner("breakerBanner", "lose", "Out of guesses. The code was " + codeNames(secret) + ". Read the last lesson, then try a new code.");
     addRecord("breaker", false, guessHistory.length, helperUsedThisGame);
   } else {
-    $("breakerStatus").textContent = "Guess " + (guessHistory.length+1) + " of " + MAX_GUESSES + ". " + after.toLocaleString() + " codes still fit everything you know.";
+    var lockCount = lockedPegs.filter(function(v){ return v!==null; }).length;
+    $("breakerStatus").textContent = "Guess " + (guessHistory.length+1) + " of " + MAX_GUESSES + ". " + after.toLocaleString() + " codes still fit everything you know." + (lockCount ? " " + lockCount + " peg" + (lockCount===1?" is":"s are") + " confirmed and locked into your next guess (green ring)." : "");
     if(helperUsedThisGame && settings.helper) showAidBanner();
   }
 }
@@ -745,7 +764,7 @@ $("helpOff").addEventListener("click", function(){
 $("alias").addEventListener("input", function(){ alias = this.value.trim(); });
 
 $("btnSubmit").addEventListener("click", submitGuess);
-$("btnClearGuess").addEventListener("click", function(){ currentGuess = new Array(settings.len).fill(null); renderBuilder(); });
+$("btnClearGuess").addEventListener("click", function(){ currentGuess = lockedPegs.slice(); renderBuilder(); });
 $("btnNewBreaker").addEventListener("click", function(){ newBreakerGame(); toast("New code hidden. Good hunting."); });
 
 $("tabBreaker").addEventListener("click", function(){
