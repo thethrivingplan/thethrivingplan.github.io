@@ -102,6 +102,45 @@ ul.tight li{margin:.25em 0}
 .kicker{font-size:.8rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
 @media (max-width:560px){ h1{font-size:1.55rem} .card{padding:13px} }
 </style>
+<style id="face-css">
+.faceLayer{position:fixed;inset:0;z-index:300;background:var(--bg,#f4f1ea);color:inherit;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 40px;display:none}
+.faceLayer.open{display:block}
+.faceLayer .card,.faceLayer .panel,.faceLayer section{max-width:860px;margin-left:auto;margin-right:auto}
+.faceCloseBar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0 10px;background:var(--bg,#f4f1ea)}
+.faceCloseBar .t{font-weight:800;font-size:17px}
+.faceClose{min-height:40px;padding:6px 14px;font-weight:700}
+.faceNav{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:4px 0;scrollbar-width:none}
+.faceNav::-webkit-scrollbar{display:none}
+.faceNav button{flex:0 0 auto;min-height:36px;padding:4px 12px;font-size:13.5px;font-weight:700;border-radius:999px}
+.faceTitle{font-size:19px;font-weight:900;line-height:1.1;margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+html,body{height:100%;overflow:hidden!important}
+body{display:flex;flex-direction:column}
+.freeline{flex:0 0 auto;font-size:12.5px;padding:5px 8px;line-height:1.25}
+.wrap{flex:1;min-height:0;width:100%;margin-bottom:76px;padding:0 12px}
+.wrap>section{height:100%;overflow:hidden;display:flex;flex-direction:column}
+.wrap>section[hidden]{display:none!important}
+#view-home h1{font-size:20px;margin:4px 0 2px}
+#view-home .card{padding:10px 12px;margin:7px 0}
+#view-home .card h2{font-size:16px}
+.faceGrow{flex:1;min-height:0;display:flex;flex-direction:column}
+#caseList{flex:1;min-height:0;overflow-y:auto;gap:7px;padding-right:2px}
+#caseList .casebtn{padding:8px 10px;font-size:14px}
+#view-case .row{margin:3px 0}
+#view-case button{min-height:36px;padding:4px 10px;font-size:13.5px}
+#caseTitle{font-size:17px;margin:2px 0 0;line-height:1.2}
+#casePatient{margin:1px 0}
+.stagebar{gap:4px;margin:4px 0}
+.stagebar span{padding:2px 8px;font-size:11.5px}
+.budgetbar{height:8px}
+#stageBody{flex:1;min-height:0;overflow-y:auto;margin-top:6px;padding-right:2px}
+#stageBody button{min-height:40px}
+#writeupBody{flex:1;min-height:0;overflow-y:auto}
+#recordBody{flex:1;min-height:0;overflow-y:auto}
+#shelvesLearn{flex:1;min-height:0;overflow-y:auto}
+#view-record h1,#view-learn h1{font-size:20px;margin:4px 0 2px}
+.faceNav{padding:2px 0}
+</style>
 </head>
 <body>
 
@@ -1643,6 +1682,60 @@ document.getElementById("forgetBtn").addEventListener("click", function(){
 /* ================= boot ================= */
 renderHome();
 showView("view-home");
+</script>
+<script id="face-js">
+function faceMkLayer(id,title){
+  var d=document.createElement('div'); d.className='faceLayer'; d.id=id;
+  var bar=document.createElement('div'); bar.className='faceCloseBar';
+  var t=document.createElement('span'); t.className='t'; t.textContent=title;
+  var b=document.createElement('button'); b.type='button'; b.className='faceClose'; b.textContent='\u2190 Back';
+  b.addEventListener('click',function(){ d.classList.remove('open'); });
+  bar.appendChild(t); bar.appendChild(b); d.appendChild(bar);
+  document.body.appendChild(d); return d;
+}
+function faceOpen(id){ document.querySelectorAll('.faceLayer').forEach(function(l){ l.classList.toggle('open', l.id===id); }); var l=document.getElementById(id); if(l) l.scrollTop=0; }
+function faceMove(layer, el){ if(el) layer.appendChild(el); }
+function faceNavBtn(label, layerId){
+  var b=document.createElement('button'); b.type='button'; b.textContent=label;
+  b.addEventListener('click',function(){ faceOpen(layerId); }); return b;
+}
+
+(function(){
+  var home=document.getElementById('view-home');
+  var Llimits=faceMkLayer('faceL-limits','Honest limits — read this first');
+  var Lhow=faceMkLayer('faceL-how','How a case works & the stakes');
+  var Lname=faceMkLayer('faceL-name','Your name, shift & shelves');
+
+  // Intro words (kicker + intro paragraph + copyleft line) go beneath the face
+  var ps=home.querySelectorAll(':scope > p');
+  ps.forEach(function(p){ faceMove(Llimits, p); });
+  faceMove(Llimits, document.getElementById('limitsPanel'));
+
+  var cards=home.querySelectorAll(':scope > .card');
+  var waiting=null;
+  cards.forEach(function(c){
+    var h=c.querySelector('h2'); var t=h?h.textContent:'';
+    if(t.indexOf('Who is playing')>-1) faceMove(Lname, c);
+    else if(t.indexOf('waiting room')>-1) waiting=c;
+    else faceMove(Lhow, c);
+  });
+  if(waiting) waiting.classList.add('faceGrow');
+  faceMove(Lname, document.getElementById('shiftPanel'));
+  faceMove(Lname, document.getElementById('shelvesHome'));
+
+  var nav=document.createElement('div'); nav.className='faceNav';
+  nav.appendChild(faceNavBtn('Limits','faceL-limits'));
+  nav.appendChild(faceNavBtn('How a case works','faceL-how'));
+  nav.appendChild(faceNavBtn('Name & shift','faceL-name'));
+  var h1=home.querySelector('h1');
+  h1.parentNode.insertBefore(nav, h1.nextSibling);
+
+  // The in-case Limits buttons: the page's own handler returns home; open the layer on top
+  ['limitsBtnCase','limitsBtnWriteup'].forEach(function(id){
+    var b=document.getElementById(id);
+    if(b) b.addEventListener('click', function(){ faceOpen('faceL-limits'); });
+  });
+})();
 </script>
 </body>
 </html>

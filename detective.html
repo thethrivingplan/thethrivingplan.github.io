@@ -531,7 +531,7 @@ function openCase(cid){
     addLog("Case opened: "+c.title+".");
   }
   renderAll();
-  el("caseArea").scrollIntoView({behavior:"smooth",block:"start"});
+  if(window.faceGo) window.faceGo("case");
 }
 function renderCaseHead(){
   var c=cur(); if(!c) return;
@@ -667,7 +667,6 @@ function showDetail(nid){
   el("detailText").textContent=info.text;
   el("detailWhy").textContent=teach(1)?("Why it might matter: "+info.why):"";
   el("detailPanel").hidden=false;
-  el("detailPanel").scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 function boardFeedback(kind,title,body){
   el("boardFeedback").innerHTML='<div class="feedback '+kind+'"><h3>'+esc(title)+"</h3><p>"+esc(body)+"</p></div>";
@@ -735,7 +734,7 @@ function doAccuse(){
   addLog("CASE SOLVED: "+target.name+", with the full chain strung.");
   fb.innerHTML='<div class="feedback good"><h3>It stands. Case solved, '+esc(S.alias)+'.</h3><p>The accusation against <strong>'+esc(target.name)+'</strong> is supported by every key link on your board. Read the full true chain in the debrief below — including how the innocent were cleared.</p></div>';
   renderAll();
-  el("debrief").scrollIntoView({behavior:"smooth",block:"start"});
+  if(window.faceGo) window.faceGo("debrief");
 }
 function renderDebrief(){
   var c=cur(); if(!c||!S.solved[c.id]) return;
@@ -846,6 +845,159 @@ setInterval(function(){
 },600);
 
 renderAll();
+</script>
+<style id="faceCss">
+/* ===== FACE REBUILD 2026-11-28: one screen, no document scroll ===== */
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+.freeline{flex:none;padding:4px 10px;font-size:.85rem;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.freeline button{min-height:34px;padding:4px 10px;font-size:.8rem;margin-left:0}
+.freeline button .gesture{display:none}
+main{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;padding:0 10px 8px}
+.hero{flex:none;padding:5px 0 1px}
+.hero h1{font-size:1.2rem;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.compass{flex:none;margin:4px 0;padding:5px 8px;gap:5px}
+.compass a{min-height:34px;padding:4px 9px;font-size:.88rem}
+#cases{flex:1;min-height:0;overflow-y:auto;padding-bottom:6px}
+#cases.face-off{display:none}
+#cases h2,#caseArea h2{font-size:1.08rem;margin:.25em 0 .25em}
+.case-grid{grid-template-columns:1fr;gap:8px}
+.case-card{padding:8px 10px;gap:3px;display:grid;grid-template-columns:1fr 92px;column-gap:10px;row-gap:3px;align-items:start}
+.case-card>button{grid-column:2;grid-row:1/-1;align-self:stretch}
+.case-card .tag{font-size:.68rem;padding:2px 7px}
+.case-card h3{font-size:.95rem;margin:0;line-height:1.2}
+.case-card p{font-size:.84rem;line-height:1.3;margin:.1em 0}
+.case-card p:not(.meta){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.case-card .meta{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.case-card button{min-height:36px;padding:5px 10px;font-size:.9rem}
+.case-card button .gesture{display:inline;margin-left:6px;font-size:.68rem}
+#caseArea{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#caseArea[hidden]{display:none!important}
+#caseTitle{flex:none}
+#fictionSlot{flex:none}
+#fictionSlot .fiction-banner{margin:4px 0;padding:7px 10px;font-size:.85rem}
+#caseNav{flex:none;display:flex;flex-wrap:wrap;gap:5px;margin:5px 0}
+#caseNav button{min-height:36px;padding:5px 10px;font-size:.86rem}
+#caseNav button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent2)}
+@media (prefers-color-scheme: dark){#caseNav button[aria-pressed="true"]{color:#0d2422}}
+.face-sub{flex:1;min-height:0;overflow-y:auto;padding-bottom:6px}
+.face-sub.off{display:none}
+#boardSection.face-sub{overflow:hidden;display:flex;flex-direction:column}
+#boardSection.face-sub.off{display:none}
+#boardSection .board-tools{flex:none;margin:4px 0}
+#boardSection .board-tools button{min-height:38px;padding:6px 10px}
+#boardWrap{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px}
+#boardGrid{flex:1;min-height:0;overflow-y:auto;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:11px;align-content:start}
+.node{padding:9px 9px 7px}
+.node .ntext{font-size:.76rem;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.node .gesture{font-size:.64rem}
+#boardFeedback{flex:none;max-height:24dvh;overflow-y:auto}
+#boardFeedback .feedback{margin:6px 0;padding:9px 12px}
+#detailPanel{position:fixed;left:8px;right:8px;bottom:8px;z-index:90;max-height:62dvh;overflow-y:auto;margin:0;box-shadow:var(--shadow)}
+.face-layer{position:fixed;inset:0;z-index:80;background:var(--paper);color:var(--ink);overflow-y:auto;padding:12px 14px 28px}
+.face-layer[hidden]{display:none!important}
+.face-layer h2{margin-top:.6em}
+.face-close{position:sticky;top:0;z-index:2;background:var(--accent);color:#fff;border-color:var(--accent2);font-weight:700;min-height:40px;padding:7px 14px}
+@media (prefers-color-scheme: dark){.face-close{color:#0d2422}}
+.panel{margin:10px 0;padding:12px}
+.stat{padding:5px 10px}
+textarea{min-height:56px}
+</style>
+<script>
+/* ===== FACE REBUILD glue: views + layers (presentation only) ===== */
+(function(){
+  "use strict";
+  function el(id){ return document.getElementById(id); }
+  function move(node, parent, first){ if(node&&parent){ if(first&&parent.firstChild) parent.insertBefore(node, parent.firstChild); else parent.appendChild(node); } }
+
+  /* --- Layers: guide (+ hero words + footer), record, setup --- */
+  var guide = el("guide"); guide.classList.add("face-layer"); guide.hidden = true;
+  var hero = document.querySelector(".hero");
+  if(hero){ move(hero.querySelector(".sub"), guide, true); move(hero.querySelector(".meta"), guide); }
+  move(document.querySelector("footer"), guide);
+  var record = el("record"); record.classList.add("face-layer"); record.hidden = true;
+  var setup = el("setupPanel"); setup.classList.add("face-layer"); setup.hidden = true;
+  /* board/scene/interview instruction lines live in the guide layer */
+  var boardMeta = document.querySelector("#boardSection > p.meta"); move(boardMeta, guide);
+  var sceneMeta = document.querySelector("#caseArea > p.meta"); move(sceneMeta, guide);
+  var casesMeta = document.querySelector("#cases > p.meta"); move(casesMeta, guide);
+  var intMeta = document.querySelector("#interviews > p.meta"); move(intMeta, guide);
+  [guide, record, setup].forEach(function(layer){
+    var b = document.createElement("button"); b.type = "button"; b.className = "face-close"; b.textContent = "✕ Close — back to the game";
+    b.addEventListener("click", function(){ layer.hidden = true; });
+    layer.insertBefore(b, layer.firstChild);
+  });
+  function openLayer(layer){ [guide, record, setup].forEach(function(l){ l.hidden = (l !== layer); }); }
+
+  /* --- Wrap scene trio into one sub-view --- */
+  var caseArea = el("caseArea");
+  var sceneGrid = el("sceneGrid");
+  var sceneView = document.createElement("div"); sceneView.id = "sceneView";
+  caseArea.insertBefore(sceneView, sceneGrid);
+  var prev = sceneGrid.previousElementSibling; /* p.meta already moved; find h2 */
+  var h2s = caseArea.querySelectorAll(":scope > h2");
+  move(sceneGrid, sceneView);
+  h2s.forEach(function(h){ if(h.textContent.indexOf("The scene") === 0) move(h, sceneView, true); });
+
+  var briefPanel = caseArea.querySelector(":scope > .panel");
+  var subs = { brief: briefPanel, scene: sceneView, people: el("interviews"), board: el("boardSection"), notes: el("notebook"), accuse: el("accuse"), debrief: el("debrief") };
+  Object.keys(subs).forEach(function(k){ if(subs[k]) subs[k].classList.add("face-sub"); });
+
+  /* --- Case sub-nav --- */
+  var nav = document.createElement("div"); nav.id = "caseNav";
+  var labels = { brief:"Brief", scene:"Scene clues", people:"Interviews", board:"Evidence board", notes:"Notebook", accuse:"Accuse", debrief:"Debrief" };
+  var navBtns = {};
+  Object.keys(labels).forEach(function(k){
+    var b = document.createElement("button"); b.type = "button"; b.textContent = labels[k];
+    b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", function(){ showSub(k); });
+    nav.appendChild(b); navBtns[k] = b;
+  });
+  caseArea.insertBefore(nav, briefPanel);
+  var currentSub = "brief";
+  function showSub(k){
+    if(k === "debrief" && el("debrief").hidden) k = "board";
+    currentSub = k;
+    Object.keys(subs).forEach(function(key){ if(subs[key]) subs[key].classList.toggle("off", key !== k); });
+    Object.keys(navBtns).forEach(function(key){ navBtns[key].setAttribute("aria-pressed", key === k ? "true" : "false"); });
+    navBtns.debrief.style.display = el("debrief").hidden ? "none" : "";
+    if(k === "board") requestAnimationFrame(function(){ if(window.drawStrings) drawStrings(); });
+  }
+
+  /* --- Face views: cases list vs open case --- */
+  var casesSec = el("cases");
+  function showCases(){ casesSec.classList.remove("face-off"); }
+  function showCase(){ casesSec.classList.add("face-off"); showSub(currentSub); }
+  new MutationObserver(function(){ if(caseArea.hidden) showCases(); else showCase(); }).observe(caseArea, { attributes: true, attributeFilter: ["hidden"] });
+  new MutationObserver(function(){ navBtns.debrief.style.display = el("debrief").hidden ? "none" : ""; }).observe(el("debrief"), { attributes: true, attributeFilter: ["hidden"] });
+
+  window.faceGo = function(dest){
+    if(dest === "case"){ showCase(); showSub("brief"); }
+    if(dest === "debrief"){ showCase(); showSub("debrief"); }
+  };
+
+  /* --- Compass becomes the face's door bar --- */
+  var setupLink = document.createElement("a"); setupLink.href = "#setupPanel"; setupLink.innerHTML = "<b>✦</b> Setup";
+  document.querySelector(".compass").appendChild(setupLink);
+  document.querySelectorAll(".compass a").forEach(function(a){
+    a.addEventListener("click", function(ev){
+      ev.preventDefault();
+      var h = a.getAttribute("href");
+      [guide, record, setup].forEach(function(l){ l.hidden = true; });
+      if(h === "#cases"){ if(!caseArea.hidden) showCase(); else showCases(); if(caseArea.hidden) showCases(); }
+      else if(h === "#guide"){ openLayer(guide); }
+      else if(h === "#record"){ openLayer(record); }
+      else if(h === "#setupPanel"){ openLayer(setup); }
+      else if(h === "#boardSection"){ if(!caseArea.hidden){ showCase(); showSub("board"); } }
+      else if(h === "#interviews"){ if(!caseArea.hidden){ showCase(); showSub("people"); } }
+      else if(h === "#notebook"){ if(!caseArea.hidden){ showCase(); showSub("notes"); } }
+    });
+  });
+
+  /* strings must follow the board's internal scroll */
+  el("boardGrid").addEventListener("scroll", function(){ if(window.drawStrings) drawStrings(); });
+  showCases(); showSub("brief");
+})();
 </script>
 </body>
 </html>

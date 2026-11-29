@@ -116,6 +116,46 @@
   @keyframes flash{0%{transform:scale(1)}40%{transform:scale(1.04)}100%{transform:scale(1)}}
   @media (prefers-reduced-motion: reduce){.flash{animation:none} html{scroll-behavior:auto}}
 </style>
+<style id="faceFixStyle">
+
+/* ===== FACE REBUILD (one-screen law, Nov 28) ===== */
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+.freeline{flex:none;font-size:.78rem;padding:.3rem .5rem}
+.freeline button{min-height:2rem!important;padding:.15rem .5rem!important;font-size:.75rem}
+header.hero,.hero{padding:.3rem 0 .05rem!important;flex:none}
+h1{font-size:1.3rem!important;margin:.1rem 0!important}
+h2{font-size:1.05rem!important;margin:.1rem 0 .25rem!important}
+nav.compass{display:none!important}
+section{margin-top:.35rem!important}
+#faceBar{display:flex;flex-wrap:wrap;gap:.3rem;padding:.25rem 0 .35rem;flex:none}
+#faceBar button{min-height:2.05rem!important;padding:.18rem .5rem!important;font-size:.79rem;border-radius:999px;font-weight:700;line-height:1.15}
+#faceCore{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:.3rem;-webkit-overflow-scrolling:touch}
+#faceCore>section{flex:none;margin-top:0!important}
+#faceLayer{position:fixed;inset:0;z-index:300;overflow-y:auto;background:var(--bg);color:var(--ink);padding:.55rem .7rem 2.5rem}
+#faceLayer .fl-head{position:sticky;top:-.55rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem;background:var(--bg);padding:.45rem 0;z-index:2;border-bottom:2px solid var(--line)}
+#faceLayerClose{min-height:2.4rem;padding:.3rem .7rem;font-weight:800;border-radius:.5rem}
+.face-panel>section{margin-top:.2rem!important}
+.face-panel .card,.face-panel .panel{margin-bottom:.6rem}
+
+body>.wrap{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;padding-bottom:.4rem}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+
+.panel{padding:.6rem .7rem}
+.stagebar{margin:.3rem 0;gap:.3rem}
+.stagebar span{padding:.15em .5em;font-size:.8rem}
+.order-card{padding:.5rem .6rem}
+.orders{gap:.5rem}
+#orderBoard{max-height:9.5rem;overflow-y:auto}
+.log{max-height:7rem}
+button{min-height:2.5rem;padding:.35em .7em}
+.tempbar{height:20px}
+#forge .grid2{gap:.5rem}
+.choice{padding:.5rem .6rem}
+.btnrow{margin:.4rem 0;gap:.45rem}
+.tempwrap{margin:.4rem 0}
+
+</style>
 </head>
 <body>
 
@@ -704,6 +744,37 @@ $("downloadBtn").addEventListener("click",function(){
 
 /* ---------- init ---------- */
 updateVariantBanner();buildOrders();renderRecord();renderCoach("idle");updateWindows();
+})();
+</script>
+
+<script id="faceFixScript">
+(function(){
+"use strict";
+var CORE=["orders-sec", "forge"], PANELS=[{"label": "Safety", "ids": ["safety"]}, {"label": "Learn", "ids": ["learn"]}, {"label": "Watch", "ids": ["videos"]}, {"label": "Record", "ids": ["record"]}, {"label": "Settings", "ids": ["settings"]}, {"label": "Coach", "ids": ["coachAside"]}], ABOUT=["header.hero p.sub", "footer", "#ordersIntro"], CORELABEL="\u25b6 Forge";
+
+var os=document.getElementById('orders-sec'); if(os){var ip=os.querySelector(':scope > p'); if(ip) ip.id='ordersIntro';}
+var ca=document.querySelector('#forge aside'); if(ca) ca.id='coachAside';
+
+var layer=document.createElement('div'); layer.id='faceLayer'; layer.hidden=true;
+layer.innerHTML='<div class="fl-head"><strong id="flTitle"></strong><button type="button" id="faceLayerClose">\u2715 Close \u2014 back to the game</button></div><div id="flBody"></div>';
+document.body.appendChild(layer);
+var body=layer.querySelector('#flBody'); var titleEl=layer.querySelector('#flTitle');
+var panelEls=[]; var idToPanel={};
+function mkPanel(label){var d=document.createElement('div');d.className='face-panel';d.hidden=true;d.dataset.label=label;body.appendChild(d);panelEls.push(d);return d;}
+if(ABOUT.length){var ap=mkPanel('About'); ABOUT.forEach(function(sel){document.querySelectorAll(sel).forEach(function(el){ap.appendChild(el);});});}
+PANELS.forEach(function(p){var d=mkPanel(p.label); (p.ids||[]).forEach(function(id){var el=document.getElementById(id); if(el){d.appendChild(el); idToPanel[id]=d;}}); (p.sels||[]).forEach(function(sel){document.querySelectorAll(sel).forEach(function(el){d.appendChild(el); if(el.id) idToPanel[el.id]=d;});});});
+var first=document.getElementById(CORE[0]); if(!first) return;
+var fc=document.createElement('div'); fc.id='faceCore'; first.parentNode.insertBefore(fc,first);
+CORE.forEach(function(id){var el=document.getElementById(id); if(el) fc.appendChild(el);});
+var bar=document.createElement('div'); bar.id='faceBar'; bar.setAttribute('aria-label','More of this page');
+function openPanel(d){panelEls.forEach(function(p){p.hidden=(p!==d);}); titleEl.textContent=d.dataset.label; layer.hidden=false; layer.scrollTop=0;}
+function closeLayer(){layer.hidden=true;}
+var cb=document.createElement('button'); cb.type='button'; cb.textContent=CORELABEL; cb.addEventListener('click',closeLayer); bar.appendChild(cb);
+panelEls.forEach(function(d){var b=document.createElement('button'); b.type='button'; b.textContent=d.dataset.label; b.addEventListener('click',function(){openPanel(d);}); bar.appendChild(b);});
+fc.parentNode.insertBefore(bar,fc);
+layer.querySelector('#faceLayerClose').addEventListener('click',closeLayer);
+document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a[href^="#"]'):null; if(!a) return; var id=a.getAttribute('href').slice(1); if(idToPanel[id]){e.preventDefault(); openPanel(idToPanel[id]);} else if(CORE.indexOf(id)>=0){e.preventDefault(); closeLayer();}});
+
 })();
 </script>
 </body>

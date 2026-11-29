@@ -93,6 +93,40 @@ footer{border-top:2px solid var(--line);margin-top:28px;padding-top:14px;color:v
 input[type=range]{width:100%;min-height:44px}
 @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
 </style>
+<style id="face-css">
+.faceLayer{position:fixed;inset:0;z-index:300;background:var(--bg,#f4f1ea);color:inherit;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 40px;display:none}
+.faceLayer.open{display:block}
+.faceLayer .card,.faceLayer .panel,.faceLayer section{max-width:860px;margin-left:auto;margin-right:auto}
+.faceCloseBar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0 10px;background:var(--bg,#f4f1ea)}
+.faceCloseBar .t{font-weight:800;font-size:17px}
+.faceClose{min-height:40px;padding:6px 14px;font-weight:700}
+.faceNav{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:4px 0;scrollbar-width:none}
+.faceNav::-webkit-scrollbar{display:none}
+.faceNav button{flex:0 0 auto;min-height:36px;padding:4px 12px;font-size:13.5px;font-weight:700;border-radius:999px}
+.faceTitle{font-size:19px;font-weight:900;line-height:1.1;margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+html,body{height:100%;overflow:hidden!important}
+body{display:flex;flex-direction:column}
+.freeline{flex:0 0 auto;font-size:12.5px;padding:5px 8px;line-height:1.25}
+.freeline button{min-height:28px;padding:2px 8px;font-size:11.5px;margin-left:6px}
+.wrap{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;padding:0 10px 6px}
+nav.compass{display:none!important}
+#drive{flex:1;min-height:0;display:flex;flex-direction:column;padding:8px 10px;margin:0;overflow:hidden}
+#drive-h{display:none}
+#scenarioBrief{font-size:12px;line-height:1.35;margin:1px 0 4px;max-height:36px;overflow-y:auto}
+#drive .hud{gap:4px;margin:3px 0}
+#drive .hud .stat{padding:2px 7px;font-size:11.5px}
+canvas#sim{width:100%;height:auto;flex:0 0 auto}
+#drive .pad{gap:6px;margin-top:6px}
+#drive .pad button{min-height:50px;font-size:14.5px;padding:4px 2px;line-height:1.15}
+#drive .pad button .small{font-size:10.5px}
+#hazardBtn{min-height:42px;margin-top:6px;font-size:15px}
+#drive .startrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+#startBtn,#parkCheckBtn{min-height:42px;padding:6px 12px;font-size:14px}
+#coachBox{margin:6px 0 0;padding:7px 10px;min-height:0;max-height:56px;overflow-y:auto;font-size:12.5px;line-height:1.35}
+#lessonBox{margin:6px 0 0;padding:8px 10px;max-height:74px;overflow-y:auto;font-size:12.5px}
+.faceHead{flex:0 0 auto;padding-top:4px}
+</style>
 </head>
 <body>
 <div class="freeline">Free — always free. No ads, no account, no paywall, ever.
@@ -983,6 +1017,69 @@ $("quizForm").addEventListener("submit",function(e){
 applyFatigue();
 renderRecord();
 resetScenario();
+})();
+</script>
+<script id="face-js">
+function faceMkLayer(id,title){
+  var d=document.createElement('div'); d.className='faceLayer'; d.id=id;
+  var bar=document.createElement('div'); bar.className='faceCloseBar';
+  var t=document.createElement('span'); t.className='t'; t.textContent=title;
+  var b=document.createElement('button'); b.type='button'; b.className='faceClose'; b.textContent='\u2190 Back';
+  b.addEventListener('click',function(){ d.classList.remove('open'); });
+  bar.appendChild(t); bar.appendChild(b); d.appendChild(bar);
+  document.body.appendChild(d); return d;
+}
+function faceOpen(id){ document.querySelectorAll('.faceLayer').forEach(function(l){ l.classList.toggle('open', l.id===id); }); var l=document.getElementById(id); if(l) l.scrollTop=0; }
+function faceMove(layer, el){ if(el) layer.appendChild(el); }
+function faceNavBtn(label, layerId){
+  var b=document.createElement('button'); b.type='button'; b.textContent=label;
+  b.addEventListener('click',function(){ faceOpen(layerId); }); return b;
+}
+
+(function(){
+  var wrap=document.querySelector('.wrap');
+  var drive=document.getElementById('drive');
+  // Face header: title + layer doors
+  var head=document.createElement('div'); head.className='faceHead';
+  var h=document.createElement('div'); h.className='faceTitle'; h.textContent='The Open Road — Driving Simulator';
+  var nav=document.createElement('div'); nav.className='faceNav';
+  head.appendChild(h); head.appendChild(nav);
+  wrap.insertBefore(head, wrap.firstChild);
+
+  var Lsetup=faceMkLayer('faceL-setup','Before you drive — setup');
+  var Llearn=faceMkLayer('faceL-learn','Learn, strategies, watch & quiz');
+  var Lrec=faceMkLayer('faceL-record','Your record');
+  var Labout=faceMkLayer('faceL-about','About — limits & the stake');
+
+  // Setup panel = the .panel containing #aliasInput
+  var alias=document.getElementById('aliasInput');
+  var setupPanel=alias?alias.closest('section.panel'):null;
+  faceMove(Lsetup, setupPanel);
+  // Control-style toggle block inside #drive (div wrapping #toggleModeBtn) + keyboard note
+  var tgl=document.getElementById('toggleModeBtn');
+  if(tgl) faceMove(Lsetup, tgl.closest('div'));
+  drive.querySelectorAll('p.small').forEach(function(p){ if(p.textContent.indexOf('Keyboard works too')>-1) faceMove(Lsetup,p); });
+
+  // About: hero, limits section, stake panel, footer
+  faceMove(Labout, wrap.querySelector('header.hero'));
+  faceMove(Labout, wrap.querySelector('section.limits'));
+  var stake=document.getElementById('stake-h'); if(stake) faceMove(Labout, stake.closest('section.panel'));
+  faceMove(Labout, wrap.querySelector('footer'));
+
+  // Learn: ladder section, learn, strategies, watch, quiz
+  var ladder=document.getElementById('ladder-h'); if(ladder) faceMove(Llearn, ladder.closest('section'));
+  faceMove(Llearn, document.getElementById('learn'));
+  faceMove(Llearn, document.getElementById('strategies'));
+  faceMove(Llearn, document.getElementById('watch'));
+  faceMove(Llearn, document.getElementById('quiz'));
+
+  // Record
+  faceMove(Lrec, document.getElementById('record'));
+
+  nav.appendChild(faceNavBtn('Setup','faceL-setup'));
+  nav.appendChild(faceNavBtn('Learn','faceL-learn'));
+  nav.appendChild(faceNavBtn('Record','faceL-record'));
+  nav.appendChild(faceNavBtn('About & limits','faceL-about'));
 })();
 </script>
 </body>
