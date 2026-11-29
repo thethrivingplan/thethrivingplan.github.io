@@ -91,6 +91,47 @@ input[type="range"]{width:100%}
 footer{margin-top:1.5rem;border-top:2px solid var(--line);padding-top:.6rem;font-size:.9rem;color:var(--muted)}
 ul{margin:.3rem 0 .3rem 1.1rem;padding:0}
 .kbd{font-size:.85rem;color:var(--muted)}
+/* === One-screen face rebuild (2026-11-28): face = stats + time/tax + tools + map.
+   Budget, Teaching, Settings, Rules, Record and About live one tap beneath as layers. === */
+html,body{height:100%}
+body{display:flex;flex-direction:column;overflow:hidden}
+.freeline{padding:.28rem .5rem;font-size:.82rem;display:flex;gap:.5rem;align-items:center;justify-content:center;flex-wrap:wrap}
+.freeline button{min-height:1.7rem;padding:.1rem .5rem;font-size:.78rem}
+.wrap{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;padding:0 .5rem .35rem}
+.compass{margin:.3rem 0;gap:.3rem;flex-wrap:nowrap;overflow:hidden}
+.compass a{padding:.2rem .5rem;min-height:1.9rem;font-size:.78rem;white-space:nowrap}
+h1{font-size:1.15rem;margin:.15rem 0 0}
+.stats{position:static;flex-wrap:nowrap;gap:.3rem;padding:.3rem 0}
+.stat{padding:.12rem .4rem;font-size:.82rem;white-space:nowrap;display:flex;gap:.3rem;align-items:baseline}
+.stat span{display:inline;font-size:.62rem}
+.stat span[id]{font-size:.86rem !important}
+.banner{margin:.3rem 0;padding:.35rem .5rem;font-size:.85rem}
+.row{margin:.25rem 0;gap:.35rem}
+button{min-height:1.9rem;padding:.2rem .5rem;font-size:.88rem}
+.row[aria-label="Time controls"] button{white-space:nowrap;font-size:.8rem;padding:.2rem .4rem}
+.row[aria-label="Time controls"] #playBtn{flex:1 1 52%}
+.row[aria-label="Time controls"] #pauseBtn{flex:0 0 auto}
+.row[aria-label="Time controls"] .small{display:none}
+.msg{margin:.25rem 0;padding:.35rem .5rem;min-height:0;max-height:3.4em;overflow:auto;font-size:.86rem}
+#taxRow label{display:flex;align-items:center;gap:.5rem;margin:0}
+#taxRow input[type="range"]{flex:1;width:auto}
+#mapSec{flex:1;min-height:0;display:flex;flex-direction:column}
+.toolbar{grid-template-columns:repeat(6,1fr);gap:.25rem;margin:.3rem 0}
+.tool{font-size:.66rem;padding:.15rem .2rem;line-height:1.12;min-height:0}
+.tool b{font-size:.68rem}
+.tool .cost{font-size:.58rem;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tool span:last-child{display:none}
+.mapwrap{flex:1;min-height:0;padding:.35rem;display:flex}
+#map{flex:1;height:100%;grid-auto-rows:1fr}
+.cell{aspect-ratio:auto;height:100%}
+.layer{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:.8rem .9rem 2rem;display:none}
+.layer.open{display:block}
+footer.layer{margin-top:0;border-top:none}
+.layerclose{position:sticky;top:0;z-index:2;background:var(--accent);color:var(--accent-ink);border-color:var(--accent);margin-bottom:.6rem}
+#inspSheet{position:fixed;left:0;right:0;bottom:0;z-index:55;display:none}
+#inspSheet.open{display:block}
+#inspSheet #inspector{max-height:52dvh;overflow:auto;border-radius:10px 10px 0 0;box-shadow:0 -4px 18px rgba(0,0,0,.25);margin:0}
+#inspClose{position:absolute;top:-2.3rem;right:.5rem;background:var(--accent);color:var(--accent-ink);border-color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.3)}
 </style>
 </head>
 <body>
@@ -104,10 +145,10 @@ ul{margin:.3rem 0 .3rem 1.1rem;padding:0}
   <a href="#rulesSec">Rules &amp; prices — tap to go</a>
   <a href="#recordSec">Your record — tap to go</a>
   <a href="#settingsSec">Settings — tap to go</a>
+  <a href="#aboutSec">About — tap to go</a>
 </nav>
 
 <h1>New Town</h1>
-<p>Build a town on the grid: lay roads, homes, shops and workplaces, give them power and water, put services near the homes, and keep the budget alive. People move in when the town works — and move out when it doesn't. Every number the game uses is printed on this page. No hidden numbers.</p>
 
 <div class="stats" role="status" aria-label="Town at a glance">
   <div class="stat"><span>Population</span><span id="stPop" style="font-size:1rem;color:var(--ink);font-weight:bold">0</span></div>
@@ -119,12 +160,6 @@ ul{margin:.3rem 0 .3rem 1.1rem;padding:0}
 
 <div id="variantBanner" class="banner" hidden>Variant in play: <span id="variantText"></span> This town's record will be labelled as a variant, never as standard.</div>
 <div id="closedBanner" class="banner" hidden>This town is closed and its record is written. Tap “Start a new town” below to play again.</div>
-
-<div class="row">
-  <label style="flex:1;min-width:180px">Town name <span class="hint">Optional — no name is ever required to play. Tap the dice for a random name.</span>
-  <input type="text" id="townName" maxlength="30" placeholder="e.g. Millbrook"></label>
-  <button id="randomName" type="button">🎲 Tap for a random name</button>
-</div>
 
 <div class="row" aria-label="Time controls">
   <button id="playBtn" type="button">▶ Tap to play — time runs month by month</button>
@@ -138,39 +173,37 @@ ul{margin:.3rem 0 .3rem 1.1rem;padding:0}
   <button id="stepBtn" type="button">Tap to step one month</button>
 </div>
 
-<div class="row">
+<div class="row" id="taxRow">
   <label style="flex:1;min-width:220px">Tax rate: <span id="taxLabel">10%</span>
-    <span class="hint">Higher taxes fund services but push people away. Lower taxes please people but starve the budget. The trade-off runs both ways — the Coach explains it on your own town below.</span>
   <input type="range" id="taxRate" min="0" max="20" step="1" value="10"></label>
 </div>
 
 <div id="msg" class="msg" role="status">Pick a tool below, then tap a tile on the map to place it. Tap a placed building to inspect it. Hold a building tile to open its full explainer.</div>
 
 <section id="mapSec">
-<h2>The map — tap a tile to place, tap a building to inspect, hold a building for its full explainer</h2>
 <div class="row">
-  <span class="small">View — tap to choose:</span>
+  <span class="small">View:</span>
   <span class="seg" id="viewSeg">
     <button type="button" data-view="normal" class="sel">Normal</button>
     <button type="button" data-view="coverage">Service coverage</button>
     <button type="button" data-view="power">Power &amp; water</button>
   </span>
-  <span class="small">Coverage view: green outline = a home reached by school, clinic, fire cover and a park; amber = some; red = none. Power &amp; water view: gold ring = powered and watered, red ring = missing one or both.</span>
+  <button type="button" id="inspOpen">Inspector — tap to open</button>
 </div>
 <div class="toolbar" id="toolbar" role="group" aria-label="Building tools — tap to select, then tap a tile to place"></div>
 <div class="mapwrap"><div id="map"></div></div>
-<p class="small">Legend: 🛣 road · 🏠 home · 🏪 shop · 🏭 workplace · ⚡ power plant · 💧 water pump · 🌳 park · 🏫 school · 🏥 clinic · 🚒 fire station · ▓ rubble (bulldoze it). A number on a home is how many people live there (a home holds up to 6).</p>
-<div class="panel" id="inspector"><b>Inspector</b><p class="small" style="margin:.2rem 0">Tap any placed building and its story appears here in plain words — why it is empty, why people are unhappy, what would fix it. Hold a building tile and this opens with the full checklist.</p></div>
+<div id="inspSheet"><button type="button" id="inspClose">✕ Close inspector</button><div class="panel" id="inspector"><b>Inspector</b><p class="small" style="margin:.2rem 0">Tap any placed building and its story appears here in plain words — why it is empty, why people are unhappy, what would fix it. Hold a building tile and this opens with the full checklist.</p></div></div>
 </section>
 
 <div class="cols">
-<section id="budgetSec" class="panel">
+<section id="budgetSec" class="panel layer">
 <h2 style="border:none;margin-top:0">Budget — last month, every line named</h2>
 <div id="budgetBody"><p class="small">No month has run yet. Press play or step a month and every income and upkeep line will be listed here with its amount.</p></div>
 <p class="small">How money works, in plain words: each resident pays tax of $3 a month at a 10% tax rate (it scales with the rate you set). An open shop pays $20 a month at 10%, an open workplace $30. Upkeep is charged per building at the prices printed on the tools above. If the treasury falls below $0 the town does not instantly end — but the Coach will warn you, and a town that stays broke cannot build.</p>
+<p class="small">The tax trade-off: higher taxes fund services but push people away. Lower taxes please people but starve the budget. The trade-off runs both ways — the Coach explains it on your own town.</p>
 </section>
 
-<section id="coachSec" class="panel">
+<section id="coachSec" class="panel layer">
 <h2 style="border:none;margin-top:0">Teaching</h2>
 <label>Teaching dial — tap to choose. Saved on this device only.
 <span class="seg" id="teachSeg">
@@ -182,8 +215,13 @@ ul{margin:.3rem 0 .3rem 1.1rem;padding:0}
 </section>
 </div>
 
-<section id="settingsSec">
+<section id="settingsSec" class="layer">
 <h2>Settings — rules are settings</h2>
+<div class="row">
+  <label style="flex:1;min-width:180px">Town name <span class="hint">Optional — no name is ever required to play. Tap the dice for a random name.</span>
+  <input type="text" id="townName" maxlength="30" placeholder="e.g. Millbrook"></label>
+  <button id="randomName" type="button">🎲 Tap for a random name</button>
+</div>
 <p class="small">Standard play is: standard map, standard funds, disasters on. Anything else is a variant, and the game says so with a banner and labels the record as a variant. Changing a setting starts a new town.</p>
 <div class="cols">
 <label>Map size
@@ -212,8 +250,12 @@ ul{margin:.3rem 0 .3rem 1.1rem;padding:0}
 </div>
 </section>
 
-<section id="rulesSec">
+<section id="rulesSec" class="layer">
 <h2>Rules &amp; prices — everything printed, nothing hidden</h2>
+<p>Build a town on the grid: lay roads, homes, shops and workplaces, give them power and water, put services near the homes, and keep the budget alive. People move in when the town works — and move out when it doesn't. Every number the game uses is printed on this page. No hidden numbers.</p>
+<p><b>The map</b> — tap a tile to place, tap a building to inspect, hold a building for its full explainer.</p>
+<p class="small">Legend: 🛣 road · 🏠 home · 🏪 shop · 🏭 workplace · ⚡ power plant · 💧 water pump · 🌳 park · 🏫 school · 🏥 clinic · 🚒 fire station · ▓ rubble (bulldoze it). A number on a home is how many people live there (a home holds up to 6).</p>
+<p class="small">Coverage view: green outline = a home reached by school, clinic, fire cover and a park; amber = some; red = none. Power &amp; water view: gold ring = powered and watered, red ring = missing one or both.</p>
 <div class="cols">
 <div class="panel">
 <h3 style="margin-top:0">What a home needs</h3>
@@ -248,7 +290,7 @@ ul{margin:.3rem 0 .3rem 1.1rem;padding:0}
 </div>
 </section>
 
-<section id="recordSec">
+<section id="recordSec" class="layer">
 <h2>Your record — your towns, on this device only</h2>
 <p class="small">Every finished or given-up town writes one record here: its name, months played, population peak, treasury low and high, how it ended, and which settings were in play. Saved on this device only. Nothing is sent anywhere; there is no account.</p>
 <div id="recordBody"><p class="small">No towns recorded yet. Finish or give up a town and it will appear here.</p></div>
@@ -258,12 +300,30 @@ ul{margin:.3rem 0 .3rem 1.1rem;padding:0}
 </div>
 </section>
 
-<footer>
+<footer id="aboutSec" class="layer">
 <p><b>About this game.</b> The city-building game is a documented form: in 1989 a landmark city simulator defined the genre — a grid, zones and buildings, power and water, taxes against upkeep, and citizens who arrive when a city works and leave when it doesn't. New Town is our own original work in that form: our own name, art, text and building designs, written from scratch. Nothing here copies that classic's name, art, or text.</p>
 <p>Copyleft: this page and its text are free to share and adapt under CC BY-SA 4.0; its code under GPL. Free — always free. No ads, ever.</p>
 </footer>
 </div>
 
+<script>
+/* One-screen face: compass doors open one-tap-beneath layers; the inspector is a bottom sheet. Presentation only — no game logic. */
+(function(){
+"use strict";
+function closeLayers(){ Array.prototype.forEach.call(document.querySelectorAll('.layer.open'),function(el){ el.classList.remove('open'); }); }
+Array.prototype.forEach.call(document.querySelectorAll('.compass a[href^="#"]'),function(a){
+  a.addEventListener('click',function(e){ e.preventDefault(); var t=document.getElementById(a.getAttribute('href').slice(1)); closeLayers(); if(t&&t.classList.contains('layer')) t.classList.add('open'); });
+});
+Array.prototype.forEach.call(document.querySelectorAll('.layer'),function(s){
+  var b=document.createElement('button'); b.type='button'; b.className='layerclose'; b.textContent='✕ Close — back to the town';
+  b.addEventListener('click',function(){ s.classList.remove('open'); }); s.insertBefore(b,s.firstChild);
+});
+var sheet=document.getElementById('inspSheet'), insp=document.getElementById('inspector');
+document.getElementById('inspClose').addEventListener('click',function(){ sheet.classList.remove('open'); });
+document.getElementById('inspOpen').addEventListener('click',function(){ sheet.classList.add('open'); });
+new MutationObserver(function(){ sheet.classList.add('open'); }).observe(insp,{childList:true});
+})();
+</script>
 <script>
 (function(){
 "use strict";
