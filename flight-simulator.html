@@ -138,6 +138,53 @@ footer{border-top:1px solid var(--line);margin-top:26px;padding-top:14px;color:v
 .log{font-size:14px;max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--panel2)}
 .log p{margin:.25em 0}
 </style>
+<style id="face-css">
+.faceLayer{position:fixed;inset:0;z-index:300;background:var(--bg,#f4f1ea);color:inherit;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 40px;display:none}
+.faceLayer.open{display:block}
+.faceLayer .card,.faceLayer .panel,.faceLayer section{max-width:860px;margin-left:auto;margin-right:auto}
+.faceCloseBar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0 10px;background:var(--bg,#f4f1ea)}
+.faceCloseBar .t{font-weight:800;font-size:17px}
+.faceClose{min-height:40px;padding:6px 14px;font-weight:700}
+.faceNav{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:4px 0;scrollbar-width:none}
+.faceNav::-webkit-scrollbar{display:none}
+.faceNav button{flex:0 0 auto;min-height:36px;padding:4px 12px;font-size:13.5px;font-weight:700;border-radius:999px}
+.faceTitle{font-size:19px;font-weight:900;line-height:1.1;margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+html,body{height:100%;overflow:hidden!important}
+body{display:flex;flex-direction:column}
+.freebar{flex:0 0 auto;font-size:12.5px;padding:5px 8px;line-height:1.25}
+.freebar .wrap{padding:0}
+.wrap{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;padding:0 10px 6px}
+.grid.sim{display:block;flex:1;min-height:0}
+#fly{height:100%;display:flex;flex-direction:column;padding:6px 10px;margin:0;overflow:hidden}
+#fly-h{display:none}
+#variant-banner{margin:0;font-size:11.5px}
+canvas#skyview{width:74%;height:auto;flex:0 0 auto;margin:0 auto}
+.inst-row{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:6px}
+.inst{padding:3px 5px}
+.inst .lab{font-size:9.5px;line-height:1.2}
+.inst .val{font-size:15px;line-height:1.1}
+.inst .unit{font-size:8.5px;line-height:1.2}
+.inst:last-child{grid-column:1/-1;display:flex;align-items:center;gap:8px}
+.inst:last-child .lab{flex:0 0 auto}
+.inst:last-child canvas#attitude{flex:1;height:22px;width:auto;object-fit:contain}
+.inst:last-child .unit{white-space:nowrap}
+.inst:last-child .unit{flex:0 0 auto}
+.badges{flex-wrap:nowrap;overflow-x:auto;margin-top:5px;padding-bottom:2px;scrollbar-width:none}
+.badges::-webkit-scrollbar{display:none}
+.badge{white-space:nowrap;font-size:10.5px;padding:2px 7px}
+.controls{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.controls .ctl{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+.controls .cap{grid-column:1/-1;font-size:9px;line-height:1.2}
+.controls .ctl button.big{font-size:12.5px;min-height:38px;padding:4px;line-height:1.12}
+#thr-slider{grid-column:1/-1;width:100%;height:20px!important;margin:0}
+#btn-reset{grid-column:1/-1;font-size:11.5px;min-height:30px;padding:3px}
+#faceCoach{flex:0 0 auto;margin-top:5px;font-size:11.5px;line-height:1.25;max-height:30px;overflow-y:auto;border-left:4px solid var(--teal,#0f5f5c);padding:3px 8px;background:var(--panel2,#ece7db);border-radius:0 8px 8px 0}
+.faceHead{flex:0 0 auto;padding-top:2px;display:flex;align-items:center;gap:8px}
+.faceHead .faceTitle{font-size:15.5px;flex:0 1 auto}
+.faceHead .faceNav{flex:1;padding:2px 0}
+#toast{position:fixed;left:10px;right:10px;bottom:10px;z-index:400}
+</style>
 </head>
 <body>
 <div class="freebar">
@@ -1195,6 +1242,72 @@ renderChecklist("to"); renderChecklist("land");
 resetFlight(false);
 renderRecord(); paintVariant();
 requestAnimationFrame(frame);
+</script>
+<script id="face-js">
+function faceMkLayer(id,title){
+  var d=document.createElement('div'); d.className='faceLayer'; d.id=id;
+  var bar=document.createElement('div'); bar.className='faceCloseBar';
+  var t=document.createElement('span'); t.className='t'; t.textContent=title;
+  var b=document.createElement('button'); b.type='button'; b.className='faceClose'; b.textContent='\u2190 Back';
+  b.addEventListener('click',function(){ d.classList.remove('open'); });
+  bar.appendChild(t); bar.appendChild(b); d.appendChild(bar);
+  document.body.appendChild(d); return d;
+}
+function faceOpen(id){ document.querySelectorAll('.faceLayer').forEach(function(l){ l.classList.toggle('open', l.id===id); }); var l=document.getElementById(id); if(l) l.scrollTop=0; }
+function faceMove(layer, el){ if(el) layer.appendChild(el); }
+function faceNavBtn(label, layerId){
+  var b=document.createElement('button'); b.type='button'; b.textContent=label;
+  b.addEventListener('click',function(){ faceOpen(layerId); }); return b;
+}
+
+(function(){
+  var wrap=document.querySelectorAll('.wrap')[1] || document.querySelector('.wrap');
+  var grid=document.querySelector('.grid.sim');
+  var fly=document.getElementById('fly');
+  var head=document.createElement('div'); head.className='faceHead';
+  var h=document.createElement('div'); h.className='faceTitle'; h.textContent='First Flight — Flight Simulator';
+  var nav=document.createElement('div'); nav.className='faceNav';
+  head.appendChild(h); head.appendChild(nav);
+  wrap.insertBefore(head, grid);
+
+  var Lcoach=faceMkLayer('faceL-coach','Coach & map');
+  var Lchk=faceMkLayer('faceL-check','Checklists, challenges & purpose flights');
+  var Llearn=faceMkLayer('faceL-learn','Learn — the why, strategies & weather');
+  var Lrec=faceMkLayer('faceL-record','Your record & settings');
+  var Labout=faceMkLayer('faceL-about','About — limits first');
+
+  // Side column (coach + map) is the sibling div of #fly inside .grid.sim
+  var side=null;
+  grid.querySelectorAll(':scope > div').forEach(function(d){ side=d; });
+  faceMove(Lcoach, side);
+
+  faceMove(Lchk, document.getElementById('checklists'));
+  faceMove(Lchk, document.getElementById('challenges'));
+  faceMove(Lchk, document.getElementById('purpose'));
+  faceMove(Llearn, document.getElementById('learn'));
+  faceMove(Llearn, document.getElementById('strategies'));
+  faceMove(Llearn, document.getElementById('weather'));
+  faceMove(Lrec, document.getElementById('record'));
+  faceMove(Lrec, document.getElementById('settings'));
+  faceMove(Labout, wrap.querySelector('header.hero'));
+  faceMove(Labout, wrap.querySelector('section.limits'));
+  faceMove(Labout, wrap.querySelector('footer'));
+  var flyNote=fly.querySelector('p.small'); if(flyNote) faceMove(Labout, flyNote);
+
+  // Compact live coach strip on the face, mirroring #coach-text (presentation only)
+  var strip=document.createElement('div'); strip.id='faceCoach'; strip.setAttribute('aria-live','polite');
+  var ct=document.getElementById('coach-text');
+  function sync(){ strip.textContent='Coach: '+(ct?ct.textContent:''); }
+  sync();
+  if(ct && window.MutationObserver){ new MutationObserver(sync).observe(ct,{childList:true,characterData:true,subtree:true}); }
+  fly.appendChild(strip);
+
+  nav.appendChild(faceNavBtn('Coach & map','faceL-coach'));
+  nav.appendChild(faceNavBtn('Checklists','faceL-check'));
+  nav.appendChild(faceNavBtn('Learn','faceL-learn'));
+  nav.appendChild(faceNavBtn('Record & settings','faceL-record'));
+  nav.appendChild(faceNavBtn('About & limits','faceL-about'));
+})();
 </script>
 </body>
 </html>

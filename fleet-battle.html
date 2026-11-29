@@ -131,31 +131,61 @@
       footer{ margin-top:26px; border-top:1px solid var(--line); padding-top:14px; font-size:13.5px; color:var(--ink-soft); }
       .statusline{ font-size:14.5px; margin-top:8px; min-height:22px; }
       .salvo{ font-weight:700; color:var(--brass); }
+      /* === One-screen face rebuild (2026-11-28): face = turn banner + both charts + fleet
+         status + shot log + game controls. Setup, rule settings, strategy, honesty, record
+         and the documented-game notes live one tap beneath in the Setup layer. === */
+      html,body{ height:100%; }
+      body{ display:flex; flex-direction:column; overflow:hidden; }
+      .wrap{ flex:1; min-height:0; display:flex; flex-direction:column; width:100%; padding:8px 10px 6px; }
+      header.top h1{ font-size:21px; margin:0; display:inline-block; }
+      header.top .btnrow{ margin:6px 0 0; gap:6px; flex-wrap:nowrap; }
+      header.top .btn{ flex:1; font-size:11.5px; padding:5px 6px; line-height:1.25; }
+      .btn{ min-height:34px; padding:5px 10px; font-size:13px; border-radius:8px; }
+      .playgrid{ display:flex; flex-direction:column; flex:1; min-height:0; margin-top:8px; }
+      .boardscol{ display:flex; flex-direction:column; flex:1; min-height:0; }
+      .turnbanner{ font-size:13.5px; line-height:1.25; padding:6px 10px; }
+      .variantbanner{ font-size:12.5px; padding:5px 10px; margin-bottom:6px; }
+      .boardblock{ display:flex; flex-direction:column; flex:1; min-height:0; margin-top:6px; }
+      .boardtitle h2{ font-size:14px; }
+      .boardtitle .small{ font-size:11.5px; }
+      .boardframe{ flex:1; min-height:0; display:flex; flex-direction:column; padding:6px; margin-top:4px; }
+      .board{ flex:1; height:100%; grid-auto-rows:1fr; }
+      .cell{ aspect-ratio:auto; height:100%; }
+      .cell.hit::after, .cell.sunk::after{ font-size:12px; }
+      .axisrow span{ font-size:9.5px; }
+      .fleetstatus{ gap:4px; margin-top:4px; flex-wrap:nowrap; overflow:hidden; }
+      .shipchip{ font-size:10px; padding:0 5px; white-space:nowrap; line-height:1.7; }
+      .placebar{ margin-top:8px; padding:8px 10px; }
+      .placebar .small{ font-size:11.5px; line-height:1.25; }
+      .placebar .btnrow{ flex-wrap:wrap; }
+      .placebar .btn{ min-height:28px; font-size:11px; padding:3px 6px; flex:1 1 40%; line-height:1.2; }
+      .placeships{ gap:5px; margin:5px 0; }
+      .placeship{ min-height:26px; padding:2px 7px; font-size:11.5px; }
+      .teachnote{ margin-top:6px; padding:6px 10px; font-size:13px; max-height:40px; overflow:auto; flex:0 1 auto; }
+      .logbox{ margin-top:6px; padding:5px 9px; font-size:12.5px; height:36px; flex:0 0 36px; }
+      .logbox p{ margin:2px 0; }
+      .boardscol .btnrow{ margin:6px 0 0; gap:6px; flex-wrap:nowrap; }
+      .boardscol .btnrow .btn{ font-size:12px; white-space:nowrap; padding:5px 8px; }
+      .statusline{ font-size:12.5px; margin-top:3px; min-height:16px; }
+      .layer{ position:fixed; inset:0; z-index:60; background:var(--bg); overflow:auto; padding:12px 12px 32px; display:none; }
+      .layer.open{ display:block; }
+      .layerclose{ position:sticky; top:0; z-index:2; margin-bottom:10px; }
     </style>
   </head>
   <body>
     <div class="wrap">
       <header class="top">
         <h1>Fleet Battle<span>.</span></h1>
-        <p class="lede">Hide your fleet on the chart, then hunt the other side's — shot by shot, every hit, miss and sinking called out loud and honest. It's a deduction duel: the spraying player loses to the thinking player, and this page teaches the thinking while you play, as much or as little as you want.</p>
-        <div class="freebar">
-          <span class="pill hot"><strong>Free — always free</strong></span>
-          <span class="pill">No ads · No account · No sign-up</span>
-          <span class="pill">Works offline once loaded</span>
-          <span class="pill"><strong>vs Bot</strong> — Learning to Pro, proven by simulation</span>
-          <span class="pill"><strong>No name needed</strong> — Player 1 &amp; Player 2 play fine</span>
-          <span class="pill"><strong>Teaching built in</strong> — Off · Light · Coach, your choice</span>
-        </div>
         <div class="btnrow">
+          <button class="btn gold" id="setupOpenBtn" type="button">⚙ Setup &amp; rules — tap to open</button>
           <button class="btn" id="offlineBtn" type="button">Download a copy for offline play — tap to download</button>
           <a class="btn secondary" href="#settingsFold" style="text-decoration:none; display:inline-flex; align-items:center;">Rule settings — tap to jump</a>
         </div>
-        <p class="small">The download is this same page as one file: open it with no connection and it plays exactly the same. Once this page has loaded, it also keeps playing if your connection drops. Everything happens on this one device — fleets, record and settings never leave it.</p>
       </header>
 
       <div class="playgrid">
         <!-- BOARDS COLUMN -->
-        <section aria-label="The battle charts">
+        <section class="boardscol" aria-label="The battle charts">
           <div id="variantBanner" class="variantbanner hidden" role="status"></div>
           <div id="turnBanner" class="turnbanner">Set up your fleet to begin.</div>
           <div id="placeBar" class="placebar hidden">
@@ -201,8 +231,18 @@
           <p class="statusline" id="actionMsg" role="status"></p>
         </section>
 
-        <!-- SETUP COLUMN -->
-        <section aria-label="Game setup">
+        <!-- SETUP COLUMN — one tap beneath the face -->
+        <section id="setupSec" class="layer" aria-label="Game setup">
+          <p class="lede">Hide your fleet on the chart, then hunt the other side's — shot by shot, every hit, miss and sinking called out loud and honest. It's a deduction duel: the spraying player loses to the thinking player, and this page teaches the thinking while you play, as much or as little as you want.</p>
+          <div class="freebar">
+            <span class="pill hot"><strong>Free — always free</strong></span>
+            <span class="pill">No ads · No account · No sign-up</span>
+            <span class="pill">Works offline once loaded</span>
+            <span class="pill"><strong>vs Bot</strong> — Learning to Pro, proven by simulation</span>
+            <span class="pill"><strong>No name needed</strong> — Player 1 &amp; Player 2 play fine</span>
+            <span class="pill"><strong>Teaching built in</strong> — Off · Light · Coach, your choice</span>
+          </div>
+          <p class="small">The download is this same page as one file: open it with no connection and it plays exactly the same. Once this page has loaded, it also keeps playing if your connection drops. Everything happens on this one device — fleets, record and settings never leave it.</p>
           <div class="card">
             <h2>Play — pick how, then play</h2>
             <p class="small" style="margin:0">Change anything here, then place your fleet on the chart. Settings you pick are saved on this device only.</p>
@@ -363,12 +403,11 @@
             </div>
             <p class="small">On the games shelf beside this one: Bowling, Chess, Checkers, Solitaire, Blackjack and Poker — same house rules: free, no ads, a bot whose level you pick, teaching as an option, and no name required.</p>
           </details>
+          <footer>
+            Free forever · No ads, ever · Copyleft — the words and design are CC BY-SA 4.0 and the code is GPL: share it, improve it, pass it on. Played entirely on this device.
+          </footer>
         </section>
       </div>
-
-      <footer>
-        Free forever · No ads, ever · Copyleft — the words and design are CC BY-SA 4.0 and the code is GPL: share it, improve it, pass it on. Played entirely on this device.
-      </footer>
     </div>
 
     <!-- PASS-THE-DEVICE PRIVACY SCREEN -->
@@ -937,6 +976,23 @@ $("offlineBtn").addEventListener("click",function(){
 syncSettingsUI();
 renderRecord();
 if(!restoreGame()) startSetup();
+})();
+</script>
+<script>
+/* One-screen face: the Setup layer holds setup, rule settings, strategy, honesty and record. Presentation only — no game logic. */
+(function(){
+"use strict";
+var layer=document.getElementById('setupSec');
+function open(){ layer.classList.add('open'); }
+function close(){ layer.classList.remove('open'); }
+var b=document.createElement('button'); b.type='button'; b.className='btn gold layerclose'; b.textContent='✕ Close — back to the battle';
+b.addEventListener('click',close); layer.insertBefore(b,layer.firstChild);
+document.getElementById('setupOpenBtn').addEventListener('click',open);
+Array.prototype.forEach.call(document.querySelectorAll('a[href="#settingsFold"]'),function(a){
+  a.addEventListener('click',function(e){ e.preventDefault(); open(); document.getElementById('settingsFold').open=true; });
+});
+document.getElementById('applyBtn').addEventListener('click',close);
+document.getElementById('applyBtn2').addEventListener('click',close);
 })();
 </script>
   </body>
