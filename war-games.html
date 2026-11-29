@@ -81,6 +81,40 @@ footer{border-top:2px solid var(--gold);margin-top:26px;padding-top:12px;font-si
 .winbanner.won{background:#dfeccf;color:#24401a}
 .winbanner.lost{background:#f3d5cb;color:#5f1e10}
 @media (prefers-color-scheme: dark){.winbanner.won{background:#2c4423;color:#d8ecc4}.winbanner.lost{background:#4a271c;color:#f3d5cb}}
+/* === One-screen face rebuild (2026-11-28): face = turn status + hex map + unit
+   controls + selected unit + teaching tip + battle log. Setup, How it works, the
+   bot proof, Strategy shelves and the Campaign record live one tap beneath as layers. === */
+html,body{height:100%}
+body{display:flex;flex-direction:column;overflow:hidden}
+.freebar{padding:4px 6px;font-size:.78rem;line-height:1.3}
+.freebar strong{font-size:.88rem}
+.freebar br{display:none}
+.freebar button{min-height:28px;padding:2px 8px;font-size:.74rem;margin-left:6px}
+.wrap{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;padding:0 8px 6px}
+h1{font-size:1.3rem;margin-top:.3rem !important;margin-bottom:.1rem}
+nav.compass{margin:4px 0;gap:4px;flex-wrap:nowrap}
+nav.compass a{flex:1;justify-content:center;text-align:center;min-height:38px;padding:.15rem .2rem;font-size:.72rem;line-height:1.15}
+.explainbar{margin:4px 0;padding:6px 9px;font-size:.85rem}
+#play{display:flex;flex-direction:column;flex:1;min-height:0;gap:8px}
+.boardbox{display:flex;flex-direction:column;flex:1;min-height:0;padding:8px}
+.boardbox .rowflex{gap:6px}
+.boardbox .rowflex:last-child{flex-wrap:nowrap}
+.boardbox button{min-height:36px;padding:.25rem .4rem;font-size:.78rem;line-height:1.15}
+.boardbox .rowflex:last-child button{flex:1}
+#turnLabel{font-size:.92rem}
+#objLabel{font-size:.72rem;line-height:1.2}
+svg#board{flex:1 1 0;min-height:0;width:100%}
+#play>div:last-child{display:flex;flex-direction:column;gap:6px}
+#play .panel{padding:6px 9px;margin-bottom:0}
+#play .panel h3{font-size:.85rem;margin:0 0 2px}
+#unitInfo{font-size:.85rem;max-height:56px;overflow:auto}
+.tipbox{min-height:0;max-height:40px;overflow:auto;padding:6px 8px;font-size:.85rem}
+.log{height:54px;font-size:.8rem;padding:5px 8px}
+#logPanel .log{height:auto;max-height:60dvh}
+.layer{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:12px 12px 32px;display:none}
+.layer.open{display:block}
+footer.layer{margin-top:0;border-top:none}
+.layerclose{position:sticky;top:0;z-index:2;margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -93,20 +127,19 @@ footer{border-top:2px solid var(--gold);margin-top:26px;padding-top:12px;font-si
 
 <div class="wrap">
   <h1 style="text-align:center;margin-top:18px">The General's Table</h1>
-  <p class="plainline">This is an abstract strategy game; real war is not a game.</p>
-  <p class="principle">“Amateurs study tactics. Professionals study logistics.”</p>
-  <p style="text-align:center" class="small">That saying is the heart of this game. Battles here are won less by brave charges than by supply lines — the path of food, fuel and ammunition back to your base. Cut that path, and even the strongest unit fades.</p>
 
   <nav class="compass" aria-label="Compass">
     <a href="#play"><span class="dir">N ↑</span> Play the battle</a>
+    <a href="#setupSec"><span class="dir">⚙</span> Set up your command</a>
     <a href="#how"><span class="dir">E →</span> How it works</a>
     <a href="#strategy"><span class="dir">S ↓</span> Strategy shelves</a>
+    <a href="#honesty"><span class="dir">✓</span> The bot proof</a>
     <a href="#record"><span class="dir">W ←</span> Campaign record</a>
   </nav>
 
   <div id="explainBar" class="explainbar" role="status"></div>
 
-  <section class="panel" aria-label="Game setup">
+  <section id="setupSec" class="panel layer" aria-label="Game setup">
     <h2>Set up your command</h2>
     <div class="rowflex">
       <div class="field">
@@ -152,9 +185,8 @@ footer{border-top:2px solid var(--gold);margin-top:26px;padding-top:12px;font-si
       <div class="rowflex" style="margin-top:8px">
         <button id="endTurnBtn" type="button" data-hold="Ends your turn. The enemy commander then moves every enemy unit, supply is checked for both sides, and any unit cut off for a third turn surrenders.">End turn — Tap when done</button>
         <button id="undoBtn" class="secondary" type="button" data-hold="Takes back your last single move or attack this turn, before you end the turn.">Undo last action — Tap to undo</button>
-        <span class="small">Tap a blue unit to select it. Gold hexes = it can move there. Red ring = enemy in range, tap it to attack. Hold any button to hear what it does.</span>
+        <button id="logOpenBtn" class="secondary" type="button">📜 Battle log — Tap to open</button>
       </div>
-      <p class="small" style="margin-bottom:0"><strong>Map key:</strong> ▲ hill · ♣ woods · ▦ town · blue band = river (cross only at a bridge) · ★ = base · T in a circle = objective town. A unit marked <strong>CUT OFF 1/2/3</strong> has no supply path home — see “How supply works” below.</p>
     </div>
 
     <div>
@@ -166,15 +198,20 @@ footer{border-top:2px solid var(--gold);margin-top:26px;padding-top:12px;font-si
         <h3 style="margin-top:0">Teaching</h3>
         <div id="tipBox" class="tipbox">Teaching is on Light. Tips will appear here as the battle turns.</div>
       </div>
-      <div class="panel">
+      <div class="panel layer" id="logPanel">
         <h3 style="margin-top:0">Battle log — every roll shown</h3>
         <div id="log" class="log" aria-live="polite"></div>
       </div>
     </div>
   </section>
 
-  <section id="how">
+  <section id="how" class="layer">
     <h2>How it works — nothing hidden</h2>
+    <p class="plainline" style="text-align:left">This is an abstract strategy game; real war is not a game.</p>
+    <p class="principle" style="text-align:left">“Amateurs study tactics. Professionals study logistics.”</p>
+    <p class="small">That saying is the heart of this game. Battles here are won less by brave charges than by supply lines — the path of food, fuel and ammunition back to your base. Cut that path, and even the strongest unit fades.</p>
+    <p class="small">Playing: tap a blue unit to select it. Gold hexes = it can move there. Red ring = enemy in range, tap it to attack. Hold any button to hear what it does.</p>
+    <p class="small"><strong>Map key:</strong> ▲ hill · ♣ woods · ▦ town · blue band = river (cross only at a bridge) · ★ = base · T in a circle = objective town. A unit marked <strong>CUT OFF 1/2/3</strong> has no supply path home — see “How supply works” below.</p>
     <div class="grid2">
       <div class="card">
         <h3>The three units</h3>
@@ -210,7 +247,7 @@ footer{border-top:2px solid var(--gold);margin-top:26px;padding-top:12px;font-si
     </div>
   </section>
 
-  <section id="honesty" class="panel">
+  <section id="honesty" class="panel layer">
     <h2>Is the bot honestly harder at higher levels? The self-play proof</h2>
     <p>The four commanders use the <em>same</em> rules and the <em>same</em> armies. They differ only in judgement: <strong>Learning</strong> mostly picks moves at random and often hesitates; <strong>Steady</strong> advances and takes clear shots but blunders about a quarter of the time; <strong>Sharp</strong> weighs attacks, terrain and supply, and blunders rarely; <strong>General</strong> does all of that, never blunders, focus-fires, and deliberately moves to cut enemy supply lines.</p>
     <p>Don't take our word for it. The table printed below is the result of a verification run of this page's own simulation — the bots in this exact file playing complete games against each other, no human involved, <strong>20 games per pairing, 240 games in all, run on 18 November 2026</strong>. Read it by rows: each commander as first player against each other commander. Learning loses heavily to everyone; General beats everyone overall; Sharp and Steady sit honestly in between, and the dice still let the weaker commander steal games — that's what honest numbers look like. You can also re-run the simulation yourself, live on this device, with the button under the table — as a smaller spot-check sample, labelled as such where it appears.</p>
@@ -227,7 +264,7 @@ footer{border-top:2px solid var(--gold);margin-top:26px;padding-top:12px;font-si
     <div id="simResults"></div>
   </section>
 
-  <section id="strategy">
+  <section id="strategy" class="layer">
     <h2>Strategy shelves — the Full Why</h2>
     <p class="small">One tap down, nothing removed. Every principle is printed with its trade-off. Where more than one strategy can work, more than one is given — none of these is sold as the one answer.</p>
 
@@ -278,7 +315,7 @@ footer{border-top:2px solid var(--gold);margin-top:26px;padding-top:12px;font-si
     </details>
   </section>
 
-  <section id="record" class="panel">
+  <section id="record" class="panel layer">
     <h2>Your campaign record — the stakes of this game</h2>
     <p>There is no money in this game, and there never will be. The stakes are the campaign: battles won, a running record against each enemy commander, and standing earned over time. The record lives <strong>on this device only</strong>, in one clean shape, and standard and variant games are kept separate — always labelled, never mixed.</p>
     <div id="recordStats" class="statgrid"></div>
@@ -289,14 +326,29 @@ footer{border-top:2px solid var(--gold);margin-top:26px;padding-top:12px;font-si
       <button id="forgetBtn" class="danger" type="button" data-hold="One tap erases your campaign record, your table name and your teaching choice from this device, completely and at once. There is no copy anywhere else and no way back — that is what one-tap Forget means.">Forget everything — one tap, gone for good</button>
     </div>
     <p class="small">Record shape (version 1): each game is one entry — <em>date, name at the table, enemy commander, result (won/lost/draw), turns played, standard or variant, which variants were on</em>. Nothing else is kept. Nothing leaves this device unless you export it yourself.</p>
+    <footer>
+      <p><strong>Copyleft.</strong> The General's Table is free to copy, share and adapt under <strong>CC BY-SA 4.0</strong> — keep it free and credit the source. No ads ever. This page makes no external requests: everything you see was in the one file you downloaded.</p>
+      <p>Why? → How? → Act. Why does this game exist? Because supply decides wars and almost nobody teaches it. How? A small honest game where the supply line is the weapon. Act: play a battle, then read the shelves and play it again with your eyes open.</p>
+    </footer>
   </section>
-
-  <footer>
-    <p><strong>Copyleft.</strong> The General's Table is free to copy, share and adapt under <strong>CC BY-SA 4.0</strong> — keep it free and credit the source. No ads ever. This page makes no external requests: everything you see was in the one file you downloaded.</p>
-    <p>Why? → How? → Act. Why does this game exist? Because supply decides wars and almost nobody teaches it. How? A small honest game where the supply line is the weapon. Act: play a battle, then read the shelves and play it again with your eyes open.</p>
-  </footer>
 </div>
 
+<script>
+/* One-screen face: compass doors open one-tap-beneath layers; "Play the battle" returns to the face. Presentation only — no game logic. */
+(function(){
+"use strict";
+function closeLayers(){ Array.prototype.forEach.call(document.querySelectorAll('.layer.open'),function(el){ el.classList.remove('open'); }); }
+Array.prototype.forEach.call(document.querySelectorAll('nav.compass a[href^="#"]'),function(a){
+  a.addEventListener('click',function(e){ e.preventDefault(); var t=document.getElementById(a.getAttribute('href').slice(1)); closeLayers(); if(t&&t.classList.contains('layer')) t.classList.add('open'); });
+});
+Array.prototype.forEach.call(document.querySelectorAll('.layer'),function(s){
+  var b=document.createElement('button'); b.type='button'; b.className='layerclose'; b.textContent='✕ Close — back to the battle';
+  b.addEventListener('click',function(){ s.classList.remove('open'); }); s.insertBefore(b,s.firstChild);
+});
+document.getElementById('newGameBtn').addEventListener('click',function(){ closeLayers(); });
+document.getElementById('logOpenBtn').addEventListener('click',function(){ closeLayers(); document.getElementById('logPanel').classList.add('open'); });
+})();
+</script>
 <script>
 "use strict";
 /* ============ helpers ============ */

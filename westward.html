@@ -392,7 +392,7 @@ $("departBtn").addEventListener("click",function(){
  S.phase="trail"; S.started=true; S.day=1; S.moneyBonus=0;
  log("Left Independence under "+($("aliasInput").value.trim()||"the captain")+". "+aliveCount()+" souls, "+(S.inv.ox)+" oxen, "+foodLb()+" lb of food, $"+(420-spent())+" left in the purse.");
  $("outfitMsg").textContent="You are on the trail. Set pace and rations at Camp, then travel the first leg.";
- renderAll(); document.getElementById("trail").scrollIntoView({behavior:"smooth"});
+ renderAll(); if(window.faceGo)window.faceGo("trail");
 });
 
 /* ---------- Pace & rations ---------- */
@@ -454,7 +454,7 @@ function showEvent(ev){
   ch.appendChild(b);
  });
  renderStats();
- document.getElementById("eventBox").scrollIntoView({behavior:"smooth",block:"center"});
+ if(window.faceGo)window.faceGo("trail");
 }
 $("eventDoneBtn").addEventListener("click",function(){ pendingEvent=false; $("eventBox").classList.add("hidden"); checkEnd(); renderAll(); });
 
@@ -497,7 +497,7 @@ function endJourney(arrived,why){
  (why?"<p>"+esc(why)+"</p>":"")+
  "<p><button type='button' class='primary' onclick='document.getElementById(\"forgetBtn\").click()'>Start a new journey<span class='gesture'>Tap to clear and outfit again</span></button></p>";
  log(arrived?"Arrived in the Willamette Valley on day "+S.day+". Who arrived: "+alive.map(function(p){return p.name;}).join(", ")+".":(why||"The journey ended."));
- renderAll(); box.scrollIntoView({behavior:"smooth"});
+ renderAll(); if(window.faceGo)window.faceGo("record");
 }
 
 /* ---------- Camp actions ---------- */
@@ -553,6 +553,126 @@ $("forgetBtn").addEventListener("click",function(){
 });
 
 reset();
+})();
+</script>
+<style id="faceCss">
+/* ===== FACE REBUILD 2026-11-28: one screen, no document scroll ===== */
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;font-size:16px}
+.freebar{flex:none;padding:5px 10px;font-size:.78rem;line-height:1.3}
+.freebar .wrap{gap:6px}
+.freebar p{flex:1}
+.freebar button{min-height:32px;padding:4px 9px;font-size:.8rem;white-space:nowrap}
+.freebar button .gesture{display:inline;font-size:.68rem;margin:0 0 0 4px}
+main{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;padding:0 10px 8px}
+.hero{flex:none;padding:6px 0 0}
+.hero h1{font-size:1.3rem;margin:0}
+nav.compass{flex:none;position:static;padding:5px 0;gap:5px}
+nav.compass a{min-height:34px;padding:5px 8px;font-size:.84rem}
+.face-view{flex:1;min-height:0;display:none;padding:4px 0 2px}
+.face-view.on{display:block;overflow-y:auto}
+.face-view.on.flex{display:flex;flex-direction:column;overflow:hidden}
+.face-view h2{font-size:1.18rem;margin:.15em 0 .35em}
+.face-view .card{margin:8px 0;padding:12px}
+.statbar{gap:7px}
+.stat{padding:6px 9px}
+.stat .v{font-size:1.08rem}
+.stat .k{font-size:.74rem}
+/* Outfit view */
+#shop{flex:1;min-height:0;overflow-y:auto}
+.shoprow{padding:7px 0}
+.qty button{width:40px;height:40px;min-height:40px}
+#outfitMsg{flex:none;margin:.3em 0;font-size:.92rem}
+#departBtn{flex:none;width:100%}
+/* Party view */
+.person{padding:6px 0}
+.person .face{font-size:1.35rem}
+/* Trail view */
+#trail .card{flex:none}
+#trail .statbar{grid-template-columns:repeat(4,1fr)}
+#trail .stat .v{font-size:.98rem}
+#trail .stat .k{font-size:.66rem;line-height:1.25}
+#trailCaption{font-size:.86rem;line-height:1.35;max-height:2.7em;overflow-y:auto}
+#trail .statbar{flex:none}
+#trail>h3{flex:none;margin:.4em 0 .2em;font-size:1rem}
+#log{flex:1;min-height:0;max-height:none}
+#travelBtn{width:100%}
+#eventBox{position:absolute;inset:6px;z-index:30;overflow-y:auto;margin:0}
+#trail{position:relative}
+/* Camp view */
+.seg{gap:6px}
+.seg button{min-height:40px;padding:6px 10px;font-size:.92rem}
+#camp .card p{margin:.35em 0}
+#camp .card button{width:100%}
+/* Layers */
+.face-layer{position:fixed;inset:0;z-index:60;background:var(--bg);overflow-y:auto;padding:10px 12px 30px}
+.face-layer[hidden]{display:none!important}
+.face-layer h2{font-size:1.25rem}
+.face-close{position:sticky;top:0;z-index:2;background:var(--rust);color:var(--rust-ink);border-color:var(--rust);font-weight:700;min-height:40px;padding:7px 14px}
+#aboutLayer .hero-words{margin-bottom:14px}
+</style>
+<script>
+/* ===== FACE REBUILD glue: views + layers (presentation only) ===== */
+(function(){
+  "use strict";
+  function $(id){ return document.getElementById(id); }
+  function move(node, parent, first){ if(node&&parent){ if(first&&parent.firstChild) parent.insertBefore(node, parent.firstChild); else parent.appendChild(node); } }
+
+  /* --- About layer: hero words, teaching blocks, footer --- */
+  var about = document.createElement("div"); about.className = "face-layer"; about.id = "aboutLayer"; about.hidden = true;
+  about.innerHTML = "<h2>About Westward — the words behind the game</h2>";
+  document.body.appendChild(about);
+  var words = document.createElement("div"); words.className = "hero-words"; about.appendChild(words);
+  move(document.querySelector(".hero .lede"), words);
+  move(document.querySelector(".hero .homage"), words);
+  move(document.querySelector("#party > p"), about);
+  move(document.querySelector("#party .teach"), about);
+  move(document.querySelector("#outfit > p"), about);
+  move(document.querySelector("#outfit .teach"), about);
+  document.querySelectorAll("#camp .teach").forEach(function(t){ move(t, about); });
+  move(document.querySelector("main > footer"), about);
+
+  /* --- Layers: shelves + record --- */
+  var shelves = $("shelves"), record = $("record");
+  [shelves, record, about].forEach(function(layer){
+    layer.classList.add("face-layer"); layer.hidden = true;
+    var b = document.createElement("button"); b.type = "button"; b.className = "face-close"; b.textContent = "✕ Close — back to the game";
+    b.addEventListener("click", function(){ layer.hidden = true; });
+    layer.insertBefore(b, layer.firstChild);
+  });
+  function openLayer(layer){ [shelves, record, about].forEach(function(l){ l.hidden = (l !== layer); }); }
+  function closeLayers(){ [shelves, record, about].forEach(function(l){ l.hidden = true; }); }
+
+  /* --- Face views --- */
+  var views = { party: $("party"), outfit: $("outfit"), trail: $("trail"), camp: $("camp") };
+  Object.keys(views).forEach(function(k){ views[k].classList.add("face-view"); });
+  views.outfit.classList.add("flex"); views.trail.classList.add("flex");
+  var current = "party";
+  function showView(k){
+    current = k;
+    Object.keys(views).forEach(function(key){ views[key].classList.toggle("on", key === k); });
+  }
+  window.faceGo = function(dest){
+    if(dest === "trail"){ closeLayers(); showView("trail"); }
+    if(dest === "record"){ openLayer(record); }
+  };
+
+  /* --- Compass becomes the face's door bar --- */
+  var aboutLink = document.createElement("a"); aboutLink.href = "#about"; aboutLink.textContent = "📖 About";
+  document.querySelector("nav.compass").appendChild(aboutLink);
+  document.querySelectorAll("nav.compass a").forEach(function(a){
+    a.addEventListener("click", function(ev){
+      var h = a.getAttribute("href"); ev.preventDefault();
+      if(h === "#party"){ closeLayers(); showView("party"); }
+      else if(h === "#outfit"){ closeLayers(); showView("outfit"); }
+      else if(h === "#trail"){ closeLayers(); showView("trail"); }
+      else if(h === "#camp"){ closeLayers(); showView("camp"); }
+      else if(h === "#shelves"){ openLayer(shelves); }
+      else if(h === "#record"){ openLayer(record); }
+      else if(h === "#about"){ openLayer(about); }
+    });
+  });
+  showView("party");
 })();
 </script>
 </body>

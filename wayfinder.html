@@ -883,5 +883,100 @@
         renderTrips();
       })();
     </script>
-  </body>
+  <!--FACE-REBUILD--><style>html,body{height:100dvh!important;overflow:hidden!important}
+body{display:flex!important;flex-direction:column!important}
+.face-layer{position:fixed;inset:0;z-index:9990;background:#fff8ec;color:#16233f;display:none;flex-direction:column}
+.face-layer.open{display:flex!important}
+.face-layer-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:#16233f;color:#fff;flex:none}
+.face-layer-bar strong{font-size:16px}
+.face-layer-bar button{background:#ff6b57;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-size:15px;font-weight:700;cursor:pointer}
+.face-layer-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px}
+.face-layer-body>*{max-width:100%}
+.face-bar{display:flex;flex-wrap:wrap;gap:5px;padding:5px 0;flex:none}
+.face-bar button{flex:1 1 30%;padding:8px 4px;border-radius:10px;border:2px solid #16233f;background:#ffd166;color:#16233f;font-size:13px;font-weight:700;cursor:pointer}
+.face-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+main{flex:1;min-height:0;display:flex!important;flex-direction:column;padding:6px 8px!important;box-sizing:border-box}
+main h1{font-size:22px!important;margin:2px 0!important;line-height:1.1!important}
+.where-btn{flex:none;padding:10px!important;font-size:16px!important}
+section.nextturn{flex:none;padding:6px 10px!important;margin:4px 0!important}
+section.nextturn .nt-dist{font-size:22px!important}
+.controls{flex:none;display:flex;flex-wrap:wrap;gap:4px!important;padding:2px 0!important}
+.controls button{padding:5px 7px!important;font-size:12px!important}
+#gpsStatus{flex:none;font-size:11px!important;max-height:32px;overflow:hidden;margin:2px 0!important}
+#mapSection{flex:1;min-height:150px}
+#map{height:100%!important;width:100%!important}
+.panel{margin:0!important}
+</style><script>window.__mkLayer=function(els,label){
+  var ov=document.createElement('div'); ov.className='face-layer';
+  var bar=document.createElement('div'); bar.className='face-layer-bar';
+  var t=document.createElement('strong'); t.textContent=label;
+  var x=document.createElement('button'); x.type='button'; x.textContent='✕ Close';
+  x.addEventListener('click',function(){ov.classList.remove('open');});
+  bar.appendChild(t); bar.appendChild(x); ov.appendChild(bar);
+  var body=document.createElement('div'); body.className='face-layer-body';
+  (Array.isArray(els)?els:[els]).forEach(function(e){ if(e) body.appendChild(e); });
+  ov.appendChild(body); document.body.appendChild(ov); return ov;
+};
+window.__mkBar=function(labels,ovs,parent,before){
+  var bar=document.createElement('div'); bar.className='face-bar';
+  labels.forEach(function(l,i){ var b=document.createElement('button'); b.type='button'; b.textContent=l;
+    b.addEventListener('click',function(){ document.querySelectorAll('.face-layer.open').forEach(function(o){o.classList.remove('open');}); if(ovs[i]) ovs[i].classList.add('open'); });
+    bar.appendChild(b); });
+  if(before) parent.insertBefore(bar,before); else parent.appendChild(bar); return bar;
+};
+window.__closeLayers=function(){ document.querySelectorAll('.face-layer.open').forEach(function(o){o.classList.remove('open');}); };
+(function(){
+ var main=document.querySelector('main'); if(!main) return;
+ var kids=[...main.children];
+ var subP=kids.filter(function(e){return e.classList.contains('sub');})[0];
+ var freeLine=kids.filter(function(e){return e.classList.contains('free-line');})[0];
+ var safetyP=kids.filter(function(e){return e.classList.contains('safety');})[0];
+ var creditP=kids.filter(function(e){return e.classList.contains('status')&&e.id!=='gpsStatus';})[0];
+ var limitsSec=kids.filter(function(e){return e.classList.contains('limits');})[0];
+ var planOv=window.__mkLayer(document.getElementById('planSection'),'Plan a route');
+ var savedOv=window.__mkLayer(document.getElementById('savedSection'),'Recent destinations');
+ var tripsOv=window.__mkLayer(document.getElementById('tripsSection'),'Your trip record');
+ var limitsEls=[]; if(safetyP)limitsEls.push(safetyP); if(limitsSec)limitsEls.push(limitsSec);
+ var limitsOv=window.__mkLayer(limitsEls,'Honest limits & safety');
+ var helpOv=window.__mkLayer(document.getElementById('helpSection'),'How this works');
+ var aboutEls=[]; if(subP)aboutEls.push(subP); if(freeLine)aboutEls.push(freeLine); if(creditP)aboutEls.push(creditP);
+ var aboutOv=window.__mkLayer(aboutEls,'About Wayfinder');
+ var mapSec=document.getElementById('mapSection');
+ window.__mkBar(['🧭 Plan route','⭐ Recents','🧾 Trips','⚠️ Limits','❓ Help','ℹ️ About'],
+   [planOv,savedOv,tripsOv,limitsOv,helpOv,aboutOv], main, mapSec);
+ var wb=document.getElementById('whereBtn');
+ if(wb) wb.addEventListener('click',function(){ setTimeout(function(){ window.__closeLayers(); planOv.classList.add('open'); var ti=document.getElementById('toInput'); if(ti) ti.focus({preventScroll:true}); },60); });
+ // bottom nav interception
+ document.querySelectorAll('nav button, footer button').forEach(function(b){
+   var tx=b.textContent||'';
+   var ov=null;
+   if(/Saved|⭐/.test(tx)) ov=savedOv; else if(/Trips|🧾/.test(tx)) ov=tripsOv;
+   else if(/Help|❓/.test(tx)) ov=helpOv; else if(/Search|🔍/.test(tx)) ov=planOv;
+   if(ov) b.addEventListener('click',function(ev){ ev.preventDefault(); window.__closeLayers(); ov.classList.add('open'); });
+   else if(/Map|🗺️/.test(tx)) b.addEventListener('click',function(){ window.__closeLayers(); });
+ });
+ setTimeout(function(){ window.dispatchEvent(new Event('resize')); },900);
+ setTimeout(function(){ window.dispatchEvent(new Event('resize')); },2000);
+})();
+</script><!--FACE-REBUILD-2--><style>
+main .controls{flex-direction:row!important;align-items:stretch!important}
+main .controls button{flex:1 1 45%!important;width:auto!important;min-height:0!important;height:auto!important;padding:6px!important;font-size:12px!important;margin:0!important}
+section.nextturn{padding:5px 8px!important}
+section.nextturn .nt-label{font-size:11px!important}
+section.nextturn .nt-dist{font-size:20px!important;line-height:1.1!important}
+section.nextturn .nt-inst{font-size:15px!important;line-height:1.2!important;margin:0!important}
+section.nextturn .nt-then{font-size:12px!important;margin:0!important}
+section.nextturn p{margin:2px 0!important}
+.face-bar button{padding:6px 4px!important}
+main>footer{display:none!important}
+</style><!--FACE-REBUILD-3--><style>
+.face-bar button{min-height:0!important;height:38px!important;padding:4px!important;font-size:12px!important}
+main .controls button{min-height:0!important;height:44px!important;overflow:hidden}
+.where-btn{min-height:0!important;height:54px!important;padding:6px!important}
+#mapSection{display:block!important}
+#map{height:100%!important}
+</style><!--FACE-REBUILD-4--><style>
+#mapSection{position:relative!important;overflow:hidden!important}
+#map{position:absolute!important;inset:0!important;height:auto!important;width:auto!important}
+</style></body>
 </html>
