@@ -921,5 +921,99 @@ renderRecord();
 freshGame();
 if (settings.teaching === 'light') teach('<div class="t-head">Teaching on Light</div><p>One idea to carry into your first game: <strong>the biggest flip is often the worst move</strong>. Flips can be flipped back — corners can\u2019t. Play, and the tips will point at the moments that matter.</p>', 'tip');
 </script>
+<style id="bf-style">
+/* ===== BF one-screen face kit (2026-11-28) ===== */
+html,body{height:100%;}
+body{overflow:hidden;}
+.bf-wrap{height:100dvh;max-height:100dvh;display:flex;flex-direction:column;overflow:hidden;}
+.bf-toolbar{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px;flex:none;}
+.bf-tbtn{min-height:36px;padding:5px 12px;font-size:.85rem;border-radius:999px;cursor:pointer;font-weight:700;}
+.bf-layer{position:fixed;inset:0;z-index:45;background:var(--bg,#f3efe4);color:var(--ink,inherit);overflow-y:auto;padding:0 12px 48px;display:none;}
+.bf-layer.open{display:block;}
+.bf-layer>*{max-width:880px;margin-left:auto;margin-right:auto;}
+.bf-bar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 2px;background:var(--bg,#f3efe4);}
+.bf-close{min-height:40px;padding:6px 14px;border-radius:999px;cursor:pointer;font-weight:700;}
+.bf-main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden;}
+
+  .bf-wrap{padding:6px 10px;}
+  .bf-wrap > nav{flex:none;}
+  .freebar{flex:none;}
+  .bf-wrap > h1{font-size:1.5rem;margin:0;line-height:1.05;flex:none;}
+  .layout{display:block;margin-top:0;flex:1 1 auto;min-height:0;}
+  .layout > div:first-child{display:flex;flex-direction:column;min-height:0;height:100%;}
+  .scorestrip{flex:none;}
+  .scorecard .num{font-size:1.3rem;}
+  .statusline{flex:none;margin:4px 0;}
+  .boardframe{flex:none;width:min(100%, calc(100dvh - 330px));margin:0 auto;padding:8px;}
+  .boardgesture{flex:none;margin:4px 0 0;font-size:.8rem;}
+  .teachbox{flex:none;max-height:72px;overflow-y:auto;margin-top:6px;}
+  .layout .row{flex:none;margin-top:8px;}
+  .layout .row .btn{min-height:42px;padding:6px 12px;}
+  .layout .row .btn small{display:none;}
+  
+
+/* bf patch 2 */
+.compass{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:.82rem;margin:0;}
+.compass a,.compass span{min-height:0!important;padding:2px 0;}
+.freebar{margin:2px 0;padding:4px 8px;font-size:.78rem;line-height:1.3;}
+.freebar small{font-size:.78rem;}
+.bf-tbtn{flex:1 1 42%;}
+.scorestrip{gap:6px;}
+.scorecard{padding:5px 10px;}
+.boardframe{width:min(100%, calc(100dvh - 425px));}
+.boardgesture{font-size:.75rem;}
+.teachbox{max-height:56px;font-size:.85rem;padding:6px 8px;}
+
+/* bf patch 3 */
+.wrap nav.compass{flex-wrap:nowrap!important;white-space:nowrap;overflow:hidden;font-size:.75rem;gap:10px;}
+.freebar{padding:2px 6px!important;}
+.freebar small{display:block;margin:0!important;line-height:1.25;}
+.bf-tbtn{font-size:.78rem;white-space:nowrap;flex:1 1 46%;padding:5px 6px;}
+.scorecard{padding:3px 8px!important;}
+.boardframe{width:min(100%, calc(100dvh - 460px));}
+.boardgesture{font-size:.72rem;line-height:1.2;}
+
+/* bf patch 4 */
+.boardframe{width:min(100%, calc(100dvh - 480px));}
+</style>
+<script>window.__BF={"wrap": ".wrap", "main": ".layout", "toolbarAfter": ".wrap > h1", "layers": [{"label": "Set up & rules settings", "sels": [".layout > div:nth-child(2) > section.panel[aria-label=\"Game setup\"]", ".layout > div:nth-child(2) > section.panel[aria-label=\"Rule settings\"]"]}, {"label": "Pro tools & how to play", "sels": ["#proTools", ".layout > div:nth-child(1) > details.deep"]}, {"label": "Your record & levels", "sels": [".layout > div:nth-child(2) > section.panel[aria-label=\"Your strategy record\"]", ".layout > div:nth-child(2) > section.panel[aria-label=\"Do the bot levels really differ\"]"]}, {"label": "About", "sels": [".wrap > p.sub", ".wrap > p.src", ".wrap > footer"]}]};</script>
+
+<script id="bf-kit">
+(function(){
+  var cfg = window.__BF;
+  function $$(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
+  var wrap = document.querySelector(cfg.wrap);
+  if (wrap) wrap.classList.add('bf-wrap');
+  if (cfg.main){ var m = document.querySelector(cfg.main); if (m) m.classList.add('bf-main'); }
+  var anchor = document.querySelector(cfg.toolbarAfter);
+  var tb = document.createElement('div');
+  tb.className = 'bf-toolbar'; tb.setAttribute('aria-label','More about this game');
+  if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(tb, anchor.nextSibling);
+  else if (wrap) wrap.insertBefore(tb, wrap.firstChild);
+  cfg.layers.forEach(function(L){
+    var layer = document.createElement('div');
+    layer.className = 'bf-layer'; layer.setAttribute('aria-label', L.label);
+    var bar = document.createElement('div'); bar.className = 'bf-bar';
+    var t = document.createElement('strong'); t.textContent = L.label; bar.appendChild(t);
+    var close = document.createElement('button'); close.type = 'button'; close.className = 'bf-close';
+    close.textContent = '\u2715 Back to the game';
+    close.addEventListener('click', function(){ layer.classList.remove('open'); });
+    bar.appendChild(close); layer.appendChild(bar);
+    L.sels.forEach(function(sel){ $$ (sel).forEach(function(el){ layer.appendChild(el); }); });
+    document.body.appendChild(layer);
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'bf-tbtn'; b.textContent = L.label;
+    b.addEventListener('click', function(){ layer.classList.add('open'); });
+    tb.appendChild(b);
+  });
+  if (cfg.closeOn){
+    document.addEventListener('click', function(e){
+      var t = e.target;
+      if (t && t.closest && t.closest(cfg.closeOn)){
+        setTimeout(function(){ $$('.bf-layer.open').forEach(function(l){ l.classList.remove('open'); }); }, 400);
+      }
+    });
+  }
+})();
+</script>
 </body>
 </html>

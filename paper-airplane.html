@@ -600,5 +600,108 @@ document.getElementById('forgetBtn').addEventListener('click',function(){
 refresh(); renderRecord(); drawSky(null,null);
 })();
 </script>
-</body>
+<!--FACE-REBUILD--><style>html,body{height:100dvh!important;overflow:hidden!important}
+body{display:flex!important;flex-direction:column!important}
+.face-layer{position:fixed;inset:0;z-index:9990;background:#fff8ec;color:#16233f;display:none;flex-direction:column}
+.face-layer.open{display:flex!important}
+.face-layer-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:#16233f;color:#fff;flex:none}
+.face-layer-bar strong{font-size:16px}
+.face-layer-bar button{background:#ff6b57;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-size:15px;font-weight:700;cursor:pointer}
+.face-layer-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px}
+.face-layer-body>*{max-width:100%}
+.face-bar{display:flex;flex-wrap:wrap;gap:5px;padding:5px 0;flex:none}
+.face-bar button{flex:1 1 30%;padding:8px 4px;border-radius:10px;border:2px solid #16233f;background:#ffd166;color:#16233f;font-size:13px;font-weight:700;cursor:pointer}
+.face-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.wrap{flex:1;min-height:0;display:flex!important;flex-direction:column;padding:6px 8px!important;box-sizing:border-box;max-width:100%!important}
+.wrap h1{font-size:19px!important;margin:2px 0!important;line-height:1.15!important}
+nav.compass{display:none!important}
+#sky{width:100%!important;height:auto!important;display:block;flex:none;border-radius:8px}
+.face-throw{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:5px 0;flex:none}
+.face-throw button{flex:1 1 40%;padding:10px!important;font-size:15px!important}
+.face-throw label{font-size:12px;flex:1 1 40%}
+.face-throw input{width:100%}
+#flightVerdict{flex:none;font-size:13px;margin:2px 0!important}
+#coachBox{flex:none;max-height:56px;overflow-y:auto;font-size:12px}
+.face-scroll .why{font-size:12px!important;padding:4px!important}
+.face-scroll h3{font-size:15px!important;margin:6px 0 2px!important}
+.preset-row{gap:5px!important}
+.preset-row button{padding:6px!important;font-size:12px!important}
+input[type=range]{height:28px}
+.card{margin:0!important}
+</style><script>window.__mkLayer=function(els,label){
+  var ov=document.createElement('div'); ov.className='face-layer';
+  var bar=document.createElement('div'); bar.className='face-layer-bar';
+  var t=document.createElement('strong'); t.textContent=label;
+  var x=document.createElement('button'); x.type='button'; x.textContent='✕ Close';
+  x.addEventListener('click',function(){ov.classList.remove('open');});
+  bar.appendChild(t); bar.appendChild(x); ov.appendChild(bar);
+  var body=document.createElement('div'); body.className='face-layer-body';
+  (Array.isArray(els)?els:[els]).forEach(function(e){ if(e) body.appendChild(e); });
+  ov.appendChild(body); document.body.appendChild(ov); return ov;
+};
+window.__mkBar=function(labels,ovs,parent,before){
+  var bar=document.createElement('div'); bar.className='face-bar';
+  labels.forEach(function(l,i){ var b=document.createElement('button'); b.type='button'; b.textContent=l;
+    b.addEventListener('click',function(){ document.querySelectorAll('.face-layer.open').forEach(function(o){o.classList.remove('open');}); if(ovs[i]) ovs[i].classList.add('open'); });
+    bar.appendChild(b); });
+  if(before) parent.insertBefore(bar,before); else parent.appendChild(bar); return bar;
+};
+window.__closeLayers=function(){ document.querySelectorAll('.face-layer.open').forEach(function(o){o.classList.remove('open');}); };
+(function(){
+ var wrap=document.querySelector('.wrap'); if(!wrap) return;
+ var kids=[...wrap.children];
+ var h1=wrap.querySelector('h1');
+ var introP=kids.filter(function(e){return e.tagName==='P';})[0];
+ var nameCard=kids.filter(function(e){return e.classList.contains('card')&&e.querySelector&&e.querySelector('#aliasInput');})[0];
+ var noteDiv=kids.filter(function(e){return e.classList.contains('note');})[0];
+ var lab=document.getElementById('lab');
+ var fold=document.getElementById('fold');
+ // collect lab siblings from #lab up to #fold (exclusive)
+ var range=[]; var n=lab;
+ while(n && n!==fold){ range.push(n); n=n.nextElementSibling; }
+ var sky=document.getElementById('sky');
+ var throwBtn=document.getElementById('throwBtn');
+ var resetBtn=document.getElementById('resetViewBtn');
+ var verdict=document.getElementById('flightVerdict');
+ var coach=document.getElementById('coachBox');
+ // face bar first (after h1)
+ var foldOv=window.__mkLayer(fold,'Fold-along designs');
+ var whyOv=window.__mkLayer(document.getElementById('why'),'The Full Why — how paper flight works');
+ var chalOv=window.__mkLayer(document.getElementById('challenges'),'Challenges & personal bests');
+ var recOv=window.__mkLayer(document.getElementById('record'),'Your record');
+ var nameEls=[]; if(nameCard)nameEls.push(nameCard); if(noteDiv)nameEls.push(noteDiv);
+ var nameOv=window.__mkLayer(nameEls,'Name, teaching & honest note');
+ var aboutEls=[]; if(introP)aboutEls.push(introP);
+ var ft=wrap.querySelector('footer'); if(ft)aboutEls.push(ft);
+ var aboutOv=window.__mkLayer(aboutEls,'About Paper Wings');
+ var bar=window.__mkBar(['✂️ Fold designs','🪽 The Why','🎯 Challenges','🏆 Record','🏷️ Name & notes','ℹ️ About'],
+   [foldOv,whyOv,chalOv,recOv,nameOv,aboutOv], wrap, lab);
+ // sky onto face after bar
+ if(sky) wrap.insertBefore(sky, bar.nextSibling);
+ // throw row
+ var throwRow=document.createElement('div'); throwRow.className='face-throw';
+ if(sky) wrap.insertBefore(throwRow, sky.nextSibling); else wrap.insertBefore(throwRow, bar.nextSibling);
+ ['throwAngle','throwPower'].forEach(function(id){ var inp=document.getElementById(id); if(!inp) return;
+   var labEl=inp.previousElementSibling; if(labEl&&labEl.tagName==='LABEL') throwRow.appendChild(labEl);
+   throwRow.appendChild(inp); });
+ if(throwBtn) throwRow.appendChild(throwBtn);
+ if(resetBtn) throwRow.appendChild(resetBtn);
+ if(verdict) wrap.insertBefore(verdict, throwRow.nextSibling);
+ if(coach) wrap.insertBefore(coach, verdict?verdict.nextSibling:throwRow.nextSibling);
+ // remaining range into scroll region
+ var scroll=document.createElement('div'); scroll.className='face-scroll';
+ var anchor=coach||verdict||throwRow;
+ wrap.insertBefore(scroll, anchor.nextSibling);
+ range.forEach(function(e){ if(e!==sky&&e!==throwBtn&&e!==resetBtn&&e!==verdict&&e!==coach) scroll.appendChild(e); });
+})();
+</script><!--FACE-REBUILD-2--><script>
+(function(){ var row=document.querySelector('.face-throw'); if(!row) return;
+ ['throwAngle','throwPower'].forEach(function(id){ var inp=document.getElementById(id); if(!inp) return;
+   var labEl=inp.previousElementSibling;
+   if(labEl&&labEl.tagName==='LABEL') row.appendChild(labEl);
+   row.appendChild(inp); });
+ var tb=document.getElementById('throwBtn'); if(tb) row.appendChild(tb);
+ var rb=document.getElementById('resetViewBtn'); if(rb) row.appendChild(rb);
+})();
+</script></body>
 </html>
