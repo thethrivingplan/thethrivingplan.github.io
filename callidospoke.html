@@ -142,6 +142,15 @@
   .preview, .shareview video{
     width:100%; max-height:180px; border-radius:10px; background:#000; display:block; object-fit:contain;
   }
+  .video-note{ font-size:.8rem; color:var(--navy-soft); font-weight:600; }
+  .videogrid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; }
+  .vtile{ position:relative; border-radius:10px; overflow:hidden; background:#000; aspect-ratio:4/3; }
+  .vtile video{ width:100%; height:100%; display:block; object-fit:cover; }
+  .vtile .vname{
+    position:absolute; left:6px; bottom:6px; background:rgba(16,29,51,.78); color:#fff;
+    font-size:.72rem; font-weight:700; padding:2px 8px; border-radius:999px; max-width:calc(100% - 12px);
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
   .shareview{ border:2px solid var(--line); border-radius:12px; padding:7px; display:flex; flex-direction:column; gap:6px; }
   .shareview .sv-head{ display:flex; align-items:center; gap:8px; font-size:.83rem; font-weight:700; }
   .shareview .sv-head .btn{ margin-left:auto; min-height:36px; padding:2px 10px; }
@@ -196,6 +205,10 @@
   #heard{
     flex:1 1 100%; min-width:0; margin:0; font-size:.8rem; font-weight:600; color:var(--navy-soft);
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  #earnote{
+    margin:-2px 0 0; font-size:.82rem; line-height:1.4; font-weight:600; color:var(--navy-soft);
+    background:rgba(16,29,51,.05); border-radius:9px; padding:6px 10px;
   }
   .cwrow label{ font-weight:700; font-size:.85rem; }
   .cwrow input[type="text"]{
@@ -264,10 +277,11 @@
 
   <div class="vcrow">
     <button type="button" class="btn" id="voicecmd" aria-pressed="false">🗣 Voice commands</button>
-    <button type="button" id="cmdbtn" disabled>🎙 Command — hold</button>
+    <button type="button" id="cmdbtn">🎙 Hold to give a command</button>
     <span id="earstate">Ear: off</span>
     <p id="heard" aria-live="polite"></p>
   </div>
+  <p id="earnote" aria-live="polite"></p>
 
   <div class="vcrow cwrow">
     <label for="codeword">Code word</label>
@@ -309,6 +323,8 @@
       <li><strong>Replays live only in memory.</strong> Each channel keeps a short replay list of transmissions that arrived while you were on the line. Those recordings exist only as that on-device replay list, held in memory on your own device — nothing is saved to disk, nothing leaves the device, and the list is gone when you leave the channel or close the page.</li>
       <li><strong>Voice commands wake on your key — conversation is never acted on.</strong> While the voice-commands toggle is on, the ear wakes only for your own code word — a word you choose, one that never comes up in conversation; there is no built-in wake word — or while you hold the Command button or the L key. Everything else the ear hears is ignored. Full command listening happens only after that key, takes one command, and goes back to sleep. Your code word is kept on your device only and is never sent anywhere; it is only matched against what the browser hears. The recognition itself is done by your browser, not by Callidospoke — on Android Chrome it runs through Google's speech service, so words spoken while the ear is awake do leave the device. That is different from channel audio, which travels peer to peer and never touches a speech service.</li>
       <li><strong>Listening may pause while you talk.</strong> The voice-command listener and your channel mic share the one microphone. On some devices, listening pauses while a live transmission holds the mic, and picks back up when you let go.</li>
+      <li><strong>Video is a call, not a share.</strong> Tapping 🎥 Video on a line starts your camera and sends it to that line only, as a video call — separate from screen and camera sharing, which stay their own doors. It travels peer to peer, encrypted the same way as voice. Tapping it again ends the video call; the voice line is untouched. If this browser doesn't offer a camera, the button says so in words instead of failing quietly.</li>
+      <li><strong>The ear depends on your browser.</strong> Speech recognition is your browser's, not Callidospoke's — some browsers and in-app viewers don't offer it at all, and on Android it runs through Google's online speech service, so it needs a connection and microphone permission, and the mic must not be held by something else. When the ear can't run, the page prints why, in plain words, right under the Voice commands button — it never fails silently. The "Hold to give a command" button works whether or not the Voice commands toggle is on: the hold itself is the key.</li>
       <li>The ear wakes only on the whole code word — 'spoke' won't do it, and neither will 'scope'.</li>
     </ul>
     <button type="button" class="btn primary" id="limitsclose">Close</button>
@@ -451,6 +467,11 @@ function buildCard(ch){
     '</div>' +
     '<button type="button" class="talk">HOLD TO TALK</button>' +
     '<div class="row">' +
+      '<button type="button" class="btn video-btn" aria-pressed="false">🎥 Video</button>' +
+      '<span class="video-note"></span>' +
+    '</div>' +
+    '<div class="videogrid" style="display:none"></div>' +
+    '<div class="row">' +
       '<button type="button" class="btn share-screen">Share screen</button>' +
       '<button type="button" class="btn share-cam">Share camera</button>' +
     '</div>' +
@@ -481,6 +502,9 @@ function buildCard(ch){
     talk: card.querySelector('.talk'),
     micliveWrap: card.querySelector('.miclive'),
     micliveBox: card.querySelector('.miclive-box'),
+    videoBtn: card.querySelector('.video-btn'),
+    videoNote: card.querySelector('.video-note'),
+    videoGrid: card.querySelector('.videogrid'),
     shareScreen: card.querySelector('.share-screen'),
     shareCam: card.querySelector('.share-cam'),
     shareNote: card.querySelector('.share-note'),
@@ -542,6 +566,12 @@ function buildCard(ch){
     document.body.appendChild(ta); ta.select();
     try { document.execCommand('copy'); } catch(e){}
     document.body.removeChild(ta);
+  }
+  /* video call — its own door, separate from sharing */
+  ch.els.videoBtn.addEventListener('click', function(){ if (ch.video) stopVideo(ch); else startVideo(ch); });
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    ch.els.videoBtn.disabled = true;
+    ch.els.videoNote.textContent = "Video calls aren't available on this device — this browser doesn't offer a camera.";
   }
   /* share */
   ch.els.shareScreen.addEventListener('click', function(){ startShare(ch, 'screen'); });
@@ -687,6 +717,11 @@ function cleanupCall(ch, peerId){
   if (sc) { try { sc.close(); } catch(e){} ch.shareCalls.delete(peerId); }
   var isc = ch.inShares.get(peerId);
   if (isc) { try { isc.close(); } catch(e){} ch.inShares.delete(peerId); }
+  var vout = ch.videoCalls.get(peerId);
+  if (vout) { try { vout.close(); } catch(e){} ch.videoCalls.delete(peerId); }
+  var vin = ch.inVideos.get(peerId);
+  if (vin) { try { vin.close(); } catch(e){} ch.inVideos.delete(peerId); }
+  removeVideoTile(ch, peerId);
 }
 function placeCall(ch, member){
   if (!ch.peer || ch.calls.has(member.id)) return;
@@ -695,6 +730,7 @@ function placeCall(ch, member){
     if (call) wireCall(ch, call, member.name);
   } catch(e){}
   if (ch.share && ch.share.stream && !ch.shareCalls.has(member.id)) placeShareCall(ch, member.id);
+  if (ch.video && !ch.videoCalls.has(member.id) && !ch.inVideos.has(member.id)) placeVideoCall(ch, member.id);
 }
 
 function reconcile(ch){
@@ -710,6 +746,7 @@ function reconcile(ch){
     ch.roster.forEach(function(m){
       if (m.id !== ch.myId && m.seq < ch.seq) placeCall(ch, m);
       if (m.id !== ch.myId && ch.share && ch.share.stream && !ch.shareCalls.has(m.id)) placeShareCall(ch, m.id);
+      if (m.id !== ch.myId && ch.video && !ch.videoCalls.has(m.id) && !ch.inVideos.has(m.id)) placeVideoCall(ch, m.id);
     });
   }
   if (!ch.left && ch.roster.length) {
@@ -878,6 +915,110 @@ function removeShareView(ch, peerId){
   if (el) el.parentNode.removeChild(el);
 }
 
+/* ---------- video calls (per line; a call, not a share) ----------
+   The 🎥 Video door starts your camera and publishes it to this
+   line's peers as a video call, on its own connections (metadata
+   kind 'video'), separate from the Share doors. Peers answer with
+   their own camera stream if their video is on, an empty stream if
+   not — so one tap can be one-way or two-way. Remote cameras render
+   as named tiles in the card's video grid; yours is the "You" tile.
+   Audio rule: the voice line already carries your voice, so the
+   video call is video-only — UNLESS the voice line has no mic
+   (listen-only), in which case the video call asks for the mic too
+   so you can still be heard on camera. Stopping ends the video
+   call on this line for you; the voice line is untouched. */
+function placeVideoCall(ch, peerId){
+  if (!ch.peer || !ch.video || ch.videoCalls.has(peerId)) return;
+  try {
+    var call = ch.peer.call(peerId, ch.video.stream, { metadata: { name: myName(), kind: 'video' } });
+    if (call) {
+      ch.videoCalls.set(peerId, call);
+      call.on('stream', function(stream){
+        var m = ch.roster.find(function(x){ return x.id === peerId; });
+        addVideoTile(ch, peerId, stream, m ? m.name : 'Someone');
+      });
+      call.on('close', function(){ ch.videoCalls.delete(peerId); removeVideoTile(ch, peerId); });
+      call.on('error', function(){ ch.videoCalls.delete(peerId); removeVideoTile(ch, peerId); });
+    }
+  } catch(e){}
+}
+function startVideo(ch){
+  if (ch.video || ch.videoStarting) return;
+  var md = navigator.mediaDevices;
+  if (!md || !md.getUserMedia) {
+    ch.els.videoNote.textContent = "Video calls aren't available on this device — this browser doesn't offer a camera.";
+    return;
+  }
+  ch.videoStarting = true;
+  var wantAudio = !micOK; /* the voice line has no mic — let the video call carry your voice */
+  var constraints = { video: true, audio: wantAudio ? { noiseSuppression: true, echoCancellation: true, autoGainControl: true } : false };
+  md.getUserMedia(constraints).catch(function(err){
+    if (wantAudio) return md.getUserMedia({ video: true, audio: false }); /* no mic to carry — video only */
+    throw err;
+  }).then(function(stream){
+    ch.videoStarting = false;
+    if (ch.left) { stream.getTracks().forEach(function(t){ t.stop(); }); return; }
+    ch.video = { stream: stream };
+    var track = stream.getVideoTracks()[0];
+    if (track) track.addEventListener('ended', function(){ if (ch.video) stopVideo(ch); });
+    ch.els.videoBtn.setAttribute('aria-pressed', 'true');
+    ch.els.videoBtn.textContent = '🎥 Stop video';
+    ch.els.videoNote.textContent = 'Your camera is on — this line can see you.';
+    addVideoTile(ch, 'you', stream, 'You', true);
+    ch.roster.forEach(function(m){ if (m.id !== ch.myId) placeVideoCall(ch, m.id); });
+    cardStatus(ch, 'Video call on — this line only.');
+  }).catch(function(err){
+    ch.videoStarting = false;
+    if (err && err.name === 'NotAllowedError') {
+      cardStatus(ch, 'Camera was not allowed — no video is being sent.', true);
+    } else if (err && (err.name === 'NotFoundError' || err.name === 'OverconstrainedError')) {
+      cardStatus(ch, 'No camera was found on this device.', true);
+    } else {
+      cardStatus(ch, 'Could not start the camera: ' + (err && err.message ? err.message : 'not available on this device') + '.', true);
+    }
+  });
+}
+function stopVideo(ch){
+  if (!ch.video) return;
+  var stream = ch.video.stream;
+  ch.video = null;
+  ch.videoCalls.forEach(function(call){ try { call.close(); } catch(e){} });
+  ch.videoCalls.clear();
+  ch.inVideos.forEach(function(call){ try { call.close(); } catch(e){} });
+  ch.inVideos.clear();
+  if (stream) stream.getTracks().forEach(function(t){ try { t.stop(); } catch(e){} });
+  ch.els.videoGrid.innerHTML = '';
+  ch.els.videoGrid.style.display = 'none';
+  ch.els.videoBtn.setAttribute('aria-pressed', 'false');
+  ch.els.videoBtn.textContent = '🎥 Video';
+  ch.els.videoNote.textContent = '';
+  if (!ch.left) cardStatus(ch, 'Video call ended — the voice line is untouched.');
+}
+function addVideoTile(ch, peerId, stream, name, isLocal){
+  removeVideoTile(ch, peerId);
+  var tile = document.createElement('div');
+  tile.className = 'vtile'; tile.setAttribute('data-peer', peerId);
+  var v = document.createElement('video');
+  v.autoplay = true; v.playsInline = true; v.srcObject = stream;
+  if (isLocal) v.muted = true;
+  var lab = document.createElement('span');
+  lab.className = 'vname'; lab.textContent = name;
+  tile.appendChild(v); tile.appendChild(lab);
+  ch.els.videoGrid.appendChild(tile);
+  ch.els.videoGrid.style.display = '';
+  var p = v.play(); if (p && p.catch) p.catch(function(){});
+  if (!isLocal) {
+    var vt = stream.getVideoTracks()[0];
+    if (vt) vt.addEventListener('ended', function(){ removeVideoTile(ch, peerId); });
+  }
+}
+function removeVideoTile(ch, peerId){
+  if (!ch.els) return;
+  var el = ch.els.videoGrid.querySelector('[data-peer="' + peerId + '"]');
+  if (el) el.parentNode.removeChild(el);
+  if (!ch.els.videoGrid.children.length && !ch.video) ch.els.videoGrid.style.display = 'none';
+}
+
 /* ---------- greeter (door) logic ---------- */
 function broadcastRoster(ch){
   var msg = { t: 'roster', roster: ch.roster };
@@ -1000,7 +1141,13 @@ function tryClaimGate(ch){
 function attachPeerHandlers(ch, peer){
   peer.on('call', function(call){
     var meta = call.metadata || {};
-    if (meta.kind === 'share') {
+    if (meta.kind === 'video') {
+      try { call.answer(ch.video ? ch.video.stream : new MediaStream()); } catch(e){}
+      ch.inVideos.set(call.peer, call);
+      call.on('stream', function(stream){ addVideoTile(ch, call.peer, stream, meta.name || 'Someone'); });
+      call.on('close', function(){ ch.inVideos.delete(call.peer); removeVideoTile(ch, call.peer); });
+      call.on('error', function(){ ch.inVideos.delete(call.peer); removeVideoTile(ch, call.peer); });
+    } else if (meta.kind === 'share') {
       try { call.answer(); } catch(e){}
       ch.inShares.set(call.peer, call);
       call.on('stream', function(stream){ addShareView(ch, call.peer, stream, meta.name || 'Someone', meta.shareType); });
@@ -1041,6 +1188,7 @@ function joinChannel(name){
       peer: null, gatePeer: null, gateConn: null,
       gateConns: new Map(), connToMember: new Map(),
       roster: [], calls: new Map(), shareCalls: new Map(), inShares: new Map(),
+      video: null, videoStarting: false, videoCalls: new Map(), inVideos: new Map(),
       personVol: new Map(), monitors: new Map(), txLog: [],
       muted: false, vol: 0.8, mode: 'ptt', micLive: false,
       gate: null, dest: null, outStream: null, share: null,
@@ -1115,6 +1263,7 @@ function leaveChannel(ch){
     try { ch.gateConn.send({ t: 'leave', id: ch.myId }); } catch(e){}
   }
   stopShare(ch);
+  stopVideo(ch);
   ch.calls.forEach(function(rec){ try { rec.call.close(); } catch(e){} });
   ch.calls.clear();
   ch.inShares.forEach(function(call){ try { call.close(); } catch(e){} });
@@ -1315,6 +1464,8 @@ function runVoice(rawTranscript){
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 var vcBtn = $('voicecmd');
 var recog = null, vcOn = false, vcRunning = false, vcPausedByTx = false, vcRestartTimer = null;
+var earNoteOverride = null;   /* a failure reason the ear note keeps printing until the next toggle */
+var vcNetErrors = 0;          /* consecutive speech-service ('network') errors */
 function vcStart(){
   if (!recog || vcRunning) return;
   try { recog.start(); } catch(e){}
@@ -1334,7 +1485,6 @@ function vcTxCheck(){
   if (transmitting && !vcPausedByTx) {
     vcPausedByTx = true;
     if (earMode === 'awake') { earMode = 'wake'; holdActive = false; if (wakeTimer) { clearTimeout(wakeTimer); wakeTimer = null; } }
-    heardEl.textContent = 'Listening paused while you talk';
     refreshEar();
     vcStop();
   } else if (!transmitting && vcPausedByTx) {
@@ -1344,7 +1494,7 @@ function vcTxCheck(){
   }
 }
 if (!SR) {
-  vcBtn.textContent = "Voice commands aren't available in this browser";
+  vcBtn.textContent = "🗣 Voice commands — not in this browser";
   vcBtn.disabled = true;
 } else {
   recog = new SR();
@@ -1354,21 +1504,45 @@ if (!SR) {
   recog.onstart = function(){ vcRunning = true; };
   recog.onend = function(){
     vcRunning = false;
-    if (vcOn && !vcPausedByTx) {
+    if ((vcOn || earMode === 'awake') && !vcPausedByTx) {
       if (vcRestartTimer) clearTimeout(vcRestartTimer);
       vcRestartTimer = setTimeout(function(){ vcStart(); }, 350);
     }
   };
+  /* THE EAR SAYS WHY. Every recognition failure lands here; none of
+     them may pass silently (the Announcing Law). Benign codes
+     ('no-speech', 'aborted') stay quiet — the wake timer speaks for
+     those. A 'network' error gets two retries with the reason
+     printed, then the ear turns off and keeps the reason on its
+     face. Everything else turns the ear off at once, in words. */
   recog.onerror = function(e){
-    if (e && (e.error === 'not-allowed' || e.error === 'service-not-allowed')) {
-      vcOn = false;
-      vcBtn.setAttribute('aria-pressed', 'false');
-      earMode = 'wake'; holdActive = false;
-      heardEl.textContent = 'Voice commands need microphone permission — they are off.';
+    var code = (e && e.error) || '';
+    if (code === 'no-speech' || code === 'aborted') return;
+    if (code === 'network' && vcNetErrors < 2) {
+      vcNetErrors += 1;
+      earNoteOverride = 'The ear lost its speech service for a moment — on Android it runs through Google\'s online service. Retrying…';
       refreshEar();
+      return;
     }
+    var notes = {
+      'not-allowed': 'Voice commands need microphone permission, so they are off. Allow the mic for this site in your browser settings, then tap Voice commands again.',
+      'service-not-allowed': 'This browser\'s speech service refused to run — voice commands are off here. Everything else works by tap.',
+      'audio-capture': 'The ear couldn\'t reach the microphone — something is holding it (the line\'s own mic, or another app). Voice commands are off; taps still work.',
+      'network': 'The ear couldn\'t reach its speech service — on Android it runs through Google\'s online service, so it needs a connection. Voice commands are off for now; tap Voice commands to try again.',
+      'language-not-supported': 'The ear doesn\'t support this language setting — voice commands are off.'
+    };
+    vcOn = false;
+    vcBtn.setAttribute('aria-pressed', 'false');
+    earMode = 'wake'; holdActive = false;
+    if (wakeTimer) { clearTimeout(wakeTimer); wakeTimer = null; }
+    earNoteOverride = notes[code] || ('The ear stopped with an error ("' + code + '") — voice commands are off. Everything else works by tap.');
+    heardEl.textContent = earNoteOverride;
+    refreshEar();
+    vcStop();
   };
   recog.onresult = function(ev){
+    vcNetErrors = 0;
+    if (earNoteOverride) { earNoteOverride = null; refreshEar(); }
     var i, t;
     if (earMode === 'awake') {
       /* awake: take exactly ONE command (the first final result),
@@ -1394,6 +1568,7 @@ if (!SR) {
   };
   vcBtn.addEventListener('click', function(){
     vcOn = !vcOn;
+    earNoteOverride = null; vcNetErrors = 0;
     vcBtn.setAttribute('aria-pressed', vcOn ? 'true' : 'false');
     earMode = 'wake'; holdActive = false;
     if (wakeTimer) { clearTimeout(wakeTimer); wakeTimer = null; }
@@ -1492,15 +1667,32 @@ function stripCodeWord(t){
   }
   return t;
 }
+/* The ear's face: a short state pill plus a full sentence in the
+   ear note, at all times — including WHY it can't run, when it
+   can't. The Command button is never disabled: where recognition
+   doesn't exist, pressing it prints the reason instead of failing
+   silently; where it does, holding it is a wake key on its own,
+   toggle or no toggle (the hold is the key). */
 function refreshEar(){
   var e = $('earstate');
+  var note = $('earnote');
+  if (!SR) {
+    if (e) { e.textContent = 'Ear: unavailable here'; e.classList.remove('on'); }
+    if (note) note.textContent = 'Ear: this browser doesn\'t offer speech recognition, so voice commands can\'t run here. Everything else works by tap.';
+    return;
+  }
   if (e) {
-    if (!vcOn) { e.textContent = 'Ear: off'; e.classList.remove('on'); }
-    else if (earMode === 'awake') { e.textContent = 'Ear: listening…'; e.classList.add('on'); }
+    if (earMode === 'awake') { e.textContent = 'Ear: listening…'; e.classList.add('on'); }
+    else if (!vcOn) { e.textContent = 'Ear: off'; e.classList.remove('on'); }
     else { e.textContent = 'Ear: asleep'; e.classList.remove('on'); }
   }
-  var cb = $('cmdbtn');
-  if (cb) cb.disabled = !vcOn || !recog;
+  if (note) {
+    if (earNoteOverride) note.textContent = earNoteOverride;
+    else if (vcPausedByTx) note.textContent = 'Ear: paused while you talk — it picks back up when you let go.';
+    else if (earMode === 'awake') note.textContent = 'Ear: listening… speak one command now.';
+    else if (vcOn) note.textContent = 'Ear: asleep. Say your code word — "' + codeWord + '" — and it wakes for one command. Or hold "Hold to give a command".';
+    else note.textContent = 'Ear: off. Tap Voice commands to let it wake on your code word — or hold "Hold to give a command" any time for one command by voice.';
+  }
 }
 function blip(){
   if (!actx) return;
@@ -1522,7 +1714,7 @@ function wakeTimeout(){
   goSleep();
 }
 function goAwake(source){
-  if (!vcOn || !recog || vcPausedByTx) return;
+  if (!recog || vcPausedByTx) return;
   earMode = 'awake';
   holdActive = (source === 'hold');
   refreshEar();
@@ -1534,6 +1726,7 @@ function goSleep(){
   earMode = 'wake';
   holdActive = false;
   if (wakeTimer) { clearTimeout(wakeTimer); wakeTimer = null; }
+  if (!vcOn) vcStop(); /* a hold-only session leaves no listening behind it */
   refreshEar();
 }
 function holdRelease(){
@@ -1547,7 +1740,14 @@ function holdRelease(){
 /* held door 1: the on-screen Command button */
 var cmdBtn = $('cmdbtn');
 if (cmdBtn) {
-  cmdBtn.addEventListener('pointerdown', function(e){ e.preventDefault(); goAwake('hold'); });
+  cmdBtn.addEventListener('pointerdown', function(e){
+    e.preventDefault();
+    if (!recog) {
+      heardEl.textContent = 'Voice commands can\'t run here — this browser doesn\'t offer speech recognition. Everything else works by tap.';
+      return;
+    }
+    goAwake('hold');
+  });
   cmdBtn.addEventListener('pointerup', holdRelease);
   cmdBtn.addEventListener('pointerleave', holdRelease);
   cmdBtn.addEventListener('pointercancel', holdRelease);
