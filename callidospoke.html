@@ -1,0 +1,1607 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>Callidospoke</title>
+<meta name="description" content="Callidospoke — peer-to-peer voice lines for your people. The number is for outsiders. Your people get a line.">
+<link rel="manifest" href="manifest-callidospoke.json">
+<meta name="theme-color" content="#101d33">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Callidospoke">
+<link rel="apple-touch-icon" href="app-icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root{
+    --cream:#faf3e1; --paper:#fffaf0; --navy:#101d33; --navy-soft:rgba(16,29,51,.72);
+    --coral:#ff6a55; --coral-dark:#e04a36; --line:rgba(16,29,51,.16);
+    --good:#1e7d4f;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0; background:var(--cream); color:var(--navy);
+    font-family:'Archivo',system-ui,sans-serif;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button, input, select{ font-family:inherit; }
+  button, input:not([type="range"]):not([type="radio"]):not([type="checkbox"]){ min-height:40px; }
+  button{ cursor:pointer; }
+  :focus-visible{ outline:3px solid var(--coral); outline-offset:2px; }
+
+  .app{
+    height:100dvh; max-width:560px; margin:0 auto; padding:10px 14px 8px;
+    display:flex; flex-direction:column; overflow:hidden; gap:8px;
+  }
+  .app > *{ flex:0 0 auto; }
+
+  /* Header */
+  .toprow{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .pill{
+    display:inline-flex; align-items:center; min-height:36px; padding:4px 14px;
+    border:2px solid var(--navy); border-radius:999px; background:var(--paper);
+    color:var(--navy); font-weight:700; font-size:.85rem; text-decoration:none;
+  }
+  .pill:active{ background:var(--navy); color:var(--paper); }
+  h1{
+    margin:2px 0 0; text-align:center; font-size:2rem; font-weight:800; letter-spacing:.01em; line-height:1.05;
+  }
+  /* Wordmark — call arcs off the C of CALL, the final e drawn as an ear */
+  .wm{ position:relative; display:inline-block; white-space:nowrap; }
+  .wm-arcs{
+    position:absolute; left:-.34em; top:-.36em; width:.82em; height:.82em; overflow:visible; pointer-events:none;
+  }
+  .wm-ear{
+    display:inline-block; height:.8em; width:auto; margin-left:.015em; vertical-align:-.07em;
+  }
+  .tagline{
+    margin:2px 0 0; text-align:center; font-size:.95rem; font-weight:600; color:var(--navy-soft);
+  }
+
+  /* Bars */
+  .bar{
+    background:var(--paper); border:2px solid var(--navy); border-radius:14px;
+    padding:8px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;
+  }
+  .bar label{ font-weight:700; font-size:.85rem; }
+  .bar input[type="text"]{
+    flex:1 1 130px; min-width:0; border:2px solid var(--line); border-radius:10px;
+    padding:6px 10px; font-size:1rem; background:#fff; color:var(--navy);
+  }
+  .btn{
+    border:2px solid var(--navy); border-radius:10px; background:var(--paper);
+    color:var(--navy); font-weight:700; font-size:.9rem; padding:6px 12px; min-height:40px;
+  }
+  .btn[aria-pressed="true"]{ background:var(--coral); border-color:var(--coral-dark); color:#fff; }
+  .btn.primary{ background:var(--coral); border-color:var(--coral-dark); color:#fff; font-size:1rem; padding:6px 18px; }
+  .btn:disabled{ opacity:.45; cursor:not-allowed; }
+  #status{ margin:0; font-size:.85rem; font-weight:600; color:var(--navy-soft); min-height:1.1em; }
+  #status.err{ color:var(--coral-dark); }
+  .hint{ margin:0; font-size:.82rem; line-height:1.35; color:var(--navy-soft); }
+
+  /* Cards area — the only part that scrolls */
+  #cards{ flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:2px 2px 6px; -webkit-overflow-scrolling:touch; }
+  #emptyhint{
+    border:2px dashed var(--line); border-radius:14px; padding:18px 14px; text-align:center;
+    color:var(--navy-soft); font-size:.92rem; line-height:1.45; background:rgba(255,250,240,.5);
+  }
+  .card{
+    background:var(--paper); border:2px solid var(--navy); border-radius:16px; padding:12px;
+    display:flex; flex-direction:column; gap:9px; flex:0 0 auto;
+  }
+  .cardhead{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+  .cardhead h2{ margin:0; font-size:1.2rem; font-weight:800; overflow-wrap:anywhere; }
+  .count{ font-weight:700; font-size:.82rem; color:var(--navy-soft); white-space:nowrap; }
+  .cardstatus{ margin:0; font-size:.83rem; font-weight:600; color:var(--navy-soft); }
+  .cardstatus.err{ color:var(--coral-dark); }
+  .members{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:5px; }
+  .members li{
+    display:flex; align-items:center; gap:8px; font-size:.92rem; font-weight:600;
+    background:rgba(16,29,51,.045); border-radius:9px; padding:5px 9px; min-height:36px;
+  }
+  .members .who{ flex:1 1 auto; overflow-wrap:anywhere; }
+  .members .you-tag{ color:var(--coral-dark); font-weight:800; font-size:.78rem; }
+  .members input[type="range"]{ flex:0 0 92px; accent-color:var(--coral); height:28px; }
+  .members .pvol-label{ font-size:.72rem; font-weight:700; color:var(--navy-soft); white-space:nowrap; }
+  .row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .row .spacer{ flex:1; }
+  .vol-wrap{ display:flex; align-items:center; gap:7px; font-size:.8rem; font-weight:700; color:var(--navy-soft); }
+  .vol-wrap input[type="range"]{ width:110px; accent-color:var(--coral); height:32px; }
+  .mode{ display:flex; gap:6px; flex-wrap:wrap; }
+  .mode label{
+    display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:4px 12px;
+    border:2px solid var(--line); border-radius:999px; font-weight:700; font-size:.85rem; cursor:pointer;
+  }
+  .mode label:has(input:checked){ border-color:var(--navy); background:rgba(255,106,85,.14); }
+  .mode input{ accent-color:var(--coral); width:18px; height:18px; }
+  .talk{
+    border:3px solid var(--coral-dark); background:var(--coral); color:#fff;
+    font-size:1.25rem; font-weight:800; letter-spacing:.06em; border-radius:14px;
+    min-height:64px; width:100%; touch-action:none; user-select:none; -webkit-user-select:none;
+  }
+  .talk.hot{ background:var(--navy); border-color:var(--navy); }
+  .talk:disabled{ opacity:.45; }
+  .miclive{
+    display:inline-flex; align-items:center; gap:7px; min-height:40px; font-weight:700; font-size:.9rem; cursor:pointer;
+  }
+  .miclive input{ width:20px; height:20px; accent-color:var(--coral); }
+  .share-note{ font-size:.8rem; color:var(--coral-dark); font-weight:600; margin:0; }
+  .sharing-banner{
+    display:none; align-items:center; gap:8px; background:var(--navy); color:#fff;
+    border-radius:10px; padding:7px 10px; font-weight:700; font-size:.88rem;
+  }
+  .sharing-banner.on{ display:flex; }
+  .sharing-banner .btn{ margin-left:auto; min-height:36px; }
+  .preview, .shareview video{
+    width:100%; max-height:180px; border-radius:10px; background:#000; display:block; object-fit:contain;
+  }
+  .shareview{ border:2px solid var(--line); border-radius:12px; padding:7px; display:flex; flex-direction:column; gap:6px; }
+  .shareview .sv-head{ display:flex; align-items:center; gap:8px; font-size:.83rem; font-weight:700; }
+  .shareview .sv-head .btn{ margin-left:auto; min-height:36px; padding:2px 10px; }
+  .log h3{ margin:2px 0 0; font-size:.9rem; font-weight:800; }
+  .lognote{ margin:0; font-size:.76rem; color:var(--navy-soft); line-height:1.35; }
+  .loglist{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; max-height:132px; overflow-y:auto; }
+  .loglist li{ display:flex; align-items:center; gap:8px; font-size:.83rem; font-weight:600; background:rgba(16,29,51,.045); border-radius:8px; padding:4px 8px; min-height:36px; }
+  .loglist .when{ color:var(--navy-soft); font-size:.75rem; white-space:nowrap; }
+  .loglist .btn{ margin-left:auto; min-height:34px; padding:2px 12px; }
+  .logempty{ font-size:.8rem; color:var(--navy-soft); margin:0; }
+  .leave{ align-self:flex-start; color:var(--coral-dark); border-color:var(--coral-dark); }
+  .card.active{ outline:4px solid var(--coral); outline-offset:2px; }
+  .active-tag{ display:none; font-size:.72rem; font-weight:800; color:var(--coral-dark); letter-spacing:.04em; }
+  .card.active .active-tag{ display:inline; }
+  #jumpbar{ display:flex; gap:8px; align-items:center; }
+  #jumpstrip{ flex:1 1 auto; display:flex; gap:6px; overflow-x:auto; overflow-y:hidden; padding:2px; scrollbar-width:none; }
+  #jumpstrip::-webkit-scrollbar{ display:none; }
+  .chip{
+    flex:0 0 auto; min-height:36px; padding:4px 13px; border:2px solid var(--line); border-radius:999px;
+    background:var(--paper); color:var(--navy); font-weight:700; font-size:.85rem; white-space:nowrap;
+  }
+  .chip.on{ background:var(--coral); border-color:var(--coral-dark); color:#fff; }
+  .chip-none{ font-size:.82rem; color:var(--navy-soft); font-weight:600; padding:6px 2px; white-space:nowrap; }
+  #globaltalk{
+    flex:0 0 auto; min-height:44px; padding:6px 16px; border:3px solid var(--coral-dark); border-radius:12px;
+    background:var(--coral); color:#fff; font-weight:800; font-size:.95rem; letter-spacing:.04em;
+    touch-action:none; user-select:none; -webkit-user-select:none;
+  }
+  #globaltalk.hot{ background:var(--navy); border-color:var(--navy); }
+  #globaltalk:disabled{ opacity:.45; }
+  .merge-notice{
+    display:none; border:2px solid var(--coral-dark); background:rgba(255,106,85,.13); border-radius:12px;
+    padding:9px 10px; font-weight:700; font-size:.9rem;
+  }
+  .merge-notice.on{ display:block; }
+  .merge-notice .row{ margin-top:7px; }
+  .txlist audio{ height:32px; flex:1 1 auto; min-width:0; }
+  .vcrow{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  #voicecmd{ flex:0 0 auto; min-height:36px; }
+  #cmdbtn{
+    flex:0 0 auto; min-height:48px; padding:6px 16px; border:3px solid var(--coral-dark); border-radius:12px;
+    background:var(--paper); color:var(--navy); font-weight:800; font-size:.92rem;
+    touch-action:none; user-select:none; -webkit-user-select:none;
+  }
+  #cmdbtn:disabled{ opacity:.45; }
+  #cmdbtn:active{ background:var(--coral); color:#fff; }
+  #earstate{
+    flex:0 0 auto; font-size:.78rem; font-weight:800; padding:5px 11px; border-radius:999px;
+    border:2px solid var(--line); color:var(--navy-soft); background:rgba(16,29,51,.05);
+  }
+  #earstate.on{ background:var(--coral); border-color:var(--coral-dark); color:#fff; }
+  #heard{
+    flex:1 1 100%; min-width:0; margin:0; font-size:.8rem; font-weight:600; color:var(--navy-soft);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .cwrow label{ font-weight:700; font-size:.85rem; }
+  .cwrow input[type="text"]{
+    flex:1 1 120px; min-width:0; min-height:38px; border:2px solid var(--line); border-radius:10px;
+    padding:5px 10px; font-size:.95rem; background:#fff; color:var(--navy);
+  }
+  .cwhint{ margin:-2px 0 0; font-size:.76rem; line-height:1.35; color:var(--navy-soft); }
+  #cmdhelp{ margin-top:-5px; }
+
+  /* Footer */
+  .honesty{ margin:0; font-size:.8rem; line-height:1.4; color:var(--navy-soft); text-align:center; }
+  footer{ display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; justify-content:center; text-align:center; }
+  footer .free{ font-weight:800; font-size:.9rem; }
+  footer .credit{ font-size:.82rem; color:var(--navy-soft); font-weight:600; }
+  #limitsopen{ margin:0 auto; }
+
+  /* Limits overlay */
+  #limits{
+    position:fixed; inset:0; background:rgba(16,29,51,.55); display:none;
+    align-items:center; justify-content:center; padding:16px; z-index:50;
+  }
+  #limits.open{ display:flex; }
+  .limits-panel{
+    background:var(--paper); border:3px solid var(--navy); border-radius:18px; max-width:520px; width:100%;
+    max-height:88dvh; overflow-y:auto; padding:18px; display:flex; flex-direction:column; gap:10px;
+  }
+  .limits-panel h2{ margin:0; font-size:1.3rem; font-weight:800; }
+  .limits-panel ul{ margin:0; padding-left:20px; display:flex; flex-direction:column; gap:9px; }
+  .limits-panel li{ font-size:.92rem; line-height:1.45; }
+  #limitsclose{ align-self:flex-start; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="toprow">
+      <a class="pill" href="https://thethrivingplan.github.io/">Start page</a>
+      <a class="pill" href="my-library.html">📚 My Library</a>
+    </div>
+    <h1 aria-label="Callidospoke"><span class="wm" aria-hidden="true"><svg class="wm-arcs" viewBox="0 0 40 40" fill="none" stroke="#ff6a55" stroke-width="3.6" stroke-linecap="round" aria-hidden="true"><path d="M28 40 A12 12 0 0 1 40 28"/><path d="M18 40 A22 22 0 0 1 40 18"/><path d="M8 40 A32 32 0 0 1 40 8"/></svg><span class="wm-word">Callidospok</span><svg class="wm-ear" viewBox="0 0 30 38" fill="none" stroke="#101d33" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 3.2 C20 1.8 27 7 27.5 15.5 C28 22.5 25 28 21.5 31.8 C19.3 34.2 18.8 36.2 19.9 37.4"/><path d="M13.2 11.2 C18.2 10 22.6 13.2 22.9 18 C23.1 21.5 21.1 24.1 18.9 25.9 C17.3 27.2 16.9 29.3 18.1 30.7"/><path d="M9.9 19.5 C9.3 22.3 10.1 24.8 12.3 26.2"/></svg></span></h1>
+    <p class="tagline">The number is for outsiders. Your people get a line.</p>
+  </header>
+
+  <div class="bar" aria-label="You">
+    <label for="myname">You</label>
+    <input type="text" id="myname" placeholder="Your name" autocomplete="name" maxlength="40" />
+    <button type="button" class="btn" id="micmaster" aria-pressed="false">🎤 Mic on</button>
+    <button type="button" class="btn" id="muteall" aria-pressed="false">Mute all</button>
+  </div>
+
+  <form class="bar" id="joinform">
+    <label for="channame">Line</label>
+    <input type="text" id="channame" placeholder="Channel name" autocomplete="off" maxlength="80" />
+    <button type="submit" class="btn primary" id="joinbtn">Join</button>
+  </form>
+
+  <p id="status" aria-live="polite"></p>
+
+  <p class="hint">Anyone who types the same channel name lands on the same line. A line is a small circle — about six voices. Join as many lines as you like; each one mutes on its own.</p>
+
+  <div id="jumpbar">
+    <div id="jumpstrip" aria-label="Jump between lines"><span class="chip-none">No lines joined</span></div>
+    <button type="button" id="globaltalk" disabled>🎙 TALK</button>
+  </div>
+
+  <div class="vcrow">
+    <button type="button" class="btn" id="voicecmd" aria-pressed="false">🗣 Voice commands</button>
+    <button type="button" id="cmdbtn" disabled>🎙 Command — hold</button>
+    <span id="earstate">Ear: off</span>
+    <p id="heard" aria-live="polite"></p>
+  </div>
+
+  <div class="vcrow cwrow">
+    <label for="codeword">Code word</label>
+    <input type="text" id="codeword" value="Callidospoke" readonly autocomplete="off" maxlength="30" />
+    <button type="button" class="btn" id="cwchange">Change</button>
+  </div>
+  <p class="cwhint">Your code word wakes the ear. Default: Callidospoke — a coined word, said only to address Callidospoke. Change it to any word you'd never say by accident.</p>
+  <p class="cwhint">Say the name, and the ear wakes.</p>
+  <p class="cwhint" id="cmdhelp">After the code word: “collide the rooms”, “collide with …”, “collide … and …” — or “merge the rooms”, “merge with …”, “merge … and …” (invitations only, nobody moved silently).</p>
+
+  <div id="cards">
+    <div id="emptyhint">No lines yet. Type a channel name above and tap Join — anyone who types the same name lands on the same line.</div>
+  </div>
+
+  <p class="honesty">Your voice travels directly between the people in a channel — peer to peer. Nothing is recorded; there is no server copy.</p>
+
+  <button type="button" class="btn" id="limitsopen">The honest limits</button>
+
+  <footer>
+    <span class="free">Free. Always free.</span>
+    <span class="credit">The Thriving Plan</span>
+  </footer>
+</div>
+
+<div id="limits" role="dialog" aria-modal="true" aria-labelledby="limits-title">
+  <div class="limits-panel">
+    <h2 id="limits-title">The honest limits</h2>
+    <ul>
+      <li><strong>A phone call wins.</strong> While a cell phone call is live, it takes the mic and the speaker. Callidospoke waits in the background — still connected, just silent — and its sound returns on its own when the call ends.</li>
+      <li><strong>Locking the screen can pause it.</strong> On a phone, locking the screen may pause Callidospoke after a while. That is a web page's limit; wrapping Callidospoke as a native app is the future fix.</li>
+      <li><strong>A channel is as private as its name.</strong> Anyone who knows a channel's exact name can join it. For a private line, use a name like a password — long, odd, and shared only with your people.</li>
+      <li><strong>Small circles only.</strong> Callidospoke is a mesh — every voice connects straight to every other — so it suits small groups, about six voices per channel.</li>
+      <li><strong>Introductions pass through public doors.</strong> Meeting up goes through the public PeerJS broker, and finding the path uses Google's public STUN servers. They can hear that a line formed, but never what is said on it.</li>
+      <li><strong>Your voice is encrypted on the way.</strong> WebRTC audio is encrypted in transit by default (DTLS-SRTP) — the people in the channel hear you; the path between you does not get plain sound.</li>
+      <li><strong>Built for weak Wi-Fi — a hope, not a promise.</strong> Callidospoke uses WebRTC's own voice codec and handling, which are made to hold up on rough connections. Bad enough Wi-Fi will still break it up; no page can promise otherwise.</li>
+      <li><strong>Someone holds the door.</strong> The first person on a channel is the greeter — they hold the door and hand out places in line. If their page closes, everyone already talking keeps talking (the voices are peer to peer), and someone still on the line picks the door up within a few seconds; only new joins pause. One rare snag: two people opening a brand-new channel in the very same second can occasionally land apart — if a line looks emptier than it should, leave and rejoin.</li>
+      <li><strong>Sharing asks permission every time.</strong> Screen sharing asks the system's permission every time — the browser shows its own picker and you choose what to share. Nothing is shared until you pick it.</li>
+      <li><strong>Sharing on a phone is limited.</strong> On phones, sharing runs through the browser's capture prompt and may be limited to the browser tab or app, depending on the device. The page can only offer what the device's own tools actually give — and it says so plainly when it can't.</li>
+      <li><strong>Replays live only in memory.</strong> Each channel keeps a short replay list of transmissions that arrived while you were on the line. Those recordings exist only as that on-device replay list, held in memory on your own device — nothing is saved to disk, nothing leaves the device, and the list is gone when you leave the channel or close the page.</li>
+      <li><strong>Voice commands wake on your key — conversation is never acted on.</strong> While the voice-commands toggle is on, the ear wakes only for your own code word — a word you choose, one that never comes up in conversation; there is no built-in wake word — or while you hold the Command button or the L key. Everything else the ear hears is ignored. Full command listening happens only after that key, takes one command, and goes back to sleep. Your code word is kept on your device only and is never sent anywhere; it is only matched against what the browser hears. The recognition itself is done by your browser, not by Callidospoke — on Android Chrome it runs through Google's speech service, so words spoken while the ear is awake do leave the device. That is different from channel audio, which travels peer to peer and never touches a speech service.</li>
+      <li><strong>Listening may pause while you talk.</strong> The voice-command listener and your channel mic share the one microphone. On some devices, listening pauses while a live transmission holds the mic, and picks back up when you let go.</li>
+      <li>The ear wakes only on the whole code word — 'spoke' won't do it, and neither will 'scope'.</li>
+    </ul>
+    <button type="button" class="btn primary" id="limitsclose">Close</button>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var PEER_OPTS = { config: { iceServers: [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' }
+] } };
+
+function cyrb53(str, seed){
+  var h1 = 0xdeadbeef ^ (seed|0), h2 = 0x41c6ce57 ^ (seed|0);
+  for (var i = 0, ch; i < str.length; i++) {
+    ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1>>>16), 2246822507) ^ Math.imul(h2 ^ (h2>>>13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2>>>16), 2246822507) ^ Math.imul(h1 ^ (h1>>>13), 3266489909);
+  return (h2>>>0).toString(16).padStart(8,'0') + (h1>>>0).toString(16).padStart(8,'0');
+}
+function rand6(){
+  var c = 'abcdefghjkmnpqrstuvwxyz23456789', s = '';
+  for (var i = 0; i < 6; i++) s += c[Math.floor(Math.random()*c.length)];
+  return s;
+}
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
+
+var statusEl = $('status');
+function setStatus(msg, isErr){
+  statusEl.textContent = msg || '';
+  statusEl.classList.toggle('err', !!isErr);
+}
+
+/* ---------- global audio pipeline ---------- */
+var actx = null, micStream = null, micSource = null, masterGain = null;
+var micTried = false, micOK = false, micMuted = false, muteAll = false;
+
+function ensureAudio(){
+  if (!actx) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) { actx = new AC(); masterGain = actx.createGain(); masterGain.gain.value = micMuted ? 0 : 1; }
+  }
+  if (actx && actx.state === 'suspended') actx.resume();
+  if (micTried) return Promise.resolve();
+  micTried = true;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !actx) { micOK = false; return Promise.resolve(); }
+  return navigator.mediaDevices.getUserMedia({ audio: { noiseSuppression: true, echoCancellation: true, autoGainControl: true } })
+    .then(function(stream){
+      micStream = stream; micOK = true;
+      micSource = actx.createMediaStreamSource(stream);
+      micSource.connect(masterGain);
+    })
+    .catch(function(){ micOK = false; });
+}
+
+/* ---------- channels ---------- */
+var channels = new Map();   // name -> channel
+var activeName = null;
+var pttHot = null;          // channel held by its own card TALK button
+var globalHot = false;      // global TALK button held
+var uidCounter = 0;
+
+function myName(){ var v = $('myname').value.trim(); return v || 'Someone'; }
+function gateIdFor(ch){ return 'ttp-line-' + ch.hash + '-gate'; }
+
+function cardStatus(ch, msg, isErr){
+  ch.els.status.textContent = msg || '';
+  ch.els.status.classList.toggle('err', !!isErr);
+}
+
+function updateGate(ch){
+  if (!ch.gate) return;
+  var open = micOK && !ch.left && (
+    (ch.mode === 'open' && ch.micLive) ||
+    pttHot === ch ||
+    (globalHot && activeName === ch.name)
+  );
+  try { ch.gate.gain.setTargetAtTime(open ? 1 : 0, actx.currentTime, 0.02); } catch(e){ ch.gate.gain.value = open ? 1 : 0; }
+  ch.els.talk.classList.toggle('hot', pttHot === ch || (globalHot && activeName === ch.name));
+  $('globaltalk').classList.toggle('hot', globalHot && !!activeName);
+}
+function updateAllGates(){ channels.forEach(updateGate); vcTxCheck(); }
+
+/* ---------- jump strip / active target ---------- */
+function setActive(name){
+  activeName = name;
+  renderJumpStrip();
+  channels.forEach(function(ch){
+    ch.els.card.classList.toggle('active', ch.name === activeName);
+  });
+  var gt = $('globaltalk');
+  var ch = name ? channels.get(name) : null;
+  gt.disabled = !ch || !micOK;
+  gt.textContent = ch ? ('🎙 TALK — ' + ch.name) : '🎙 TALK';
+  updateAllGates();
+}
+function renderJumpStrip(){
+  var strip = $('jumpstrip');
+  strip.innerHTML = '';
+  if (!channels.size) {
+    var s = document.createElement('span'); s.className = 'chip-none'; s.textContent = 'No lines joined';
+    strip.appendChild(s); return;
+  }
+  channels.forEach(function(ch){
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip' + (ch.name === activeName ? ' on' : '');
+    b.textContent = ch.name + ' · ' + ch.roster.length;
+    b.setAttribute('aria-pressed', ch.name === activeName ? 'true' : 'false');
+    b.addEventListener('click', function(){ setActive(ch.name); });
+    strip.appendChild(b);
+  });
+}
+
+/* ---------- card DOM ---------- */
+function buildCard(ch){
+  var uid = 'c' + (++uidCounter);
+  var card = document.createElement('article');
+  card.className = 'card';
+  card.innerHTML =
+    '<div class="cardhead"><h2>' + esc(ch.name) + '</h2><span><span class="active-tag">● YOUR VOICE IS HERE&nbsp;&nbsp;</span><span class="count"></span></span></div>' +
+    '<p class="cardstatus"></p>' +
+    '<div class="merge-notice"><span class="mn-text"></span><div class="row"><button type="button" class="btn primary mn-join">Join</button><button type="button" class="btn mn-stay">Stay</button></div></div>' +
+    '<ul class="members"></ul>' +
+    '<div class="row">' +
+      '<button type="button" class="btn mute-btn" aria-pressed="false">Mute</button>' +
+      '<span class="vol-wrap">Volume <input type="range" class="vol" min="0" max="100" value="80" aria-label="Channel volume"></span>' +
+      '<span class="spacer"></span>' +
+      '<button type="button" class="btn invite-btn">Copy invite link</button>' +
+    '</div>' +
+    '<div class="row mode" role="radiogroup" aria-label="Talk mode">' +
+      '<label><input type="radio" name="mode-' + uid + '" value="ptt" checked> Push-to-talk</label>' +
+      '<label><input type="radio" name="mode-' + uid + '" value="open"> Open line</label>' +
+      '<label class="miclive" style="display:none"><input type="checkbox" class="miclive-box"> Mic live</label>' +
+    '</div>' +
+    '<button type="button" class="talk">HOLD TO TALK</button>' +
+    '<div class="row">' +
+      '<button type="button" class="btn share-screen">Share screen</button>' +
+      '<button type="button" class="btn share-cam">Share camera</button>' +
+    '</div>' +
+    '<p class="share-note" style="display:none"></p>' +
+    '<div class="sharing-banner"><span class="sb-text"></span><button type="button" class="btn stop-share">Stop share</button></div>' +
+    '<video class="preview" style="display:none" autoplay muted playsinline></video>' +
+    '<div class="shares-in" style="display:flex;flex-direction:column;gap:8px"></div>' +
+    '<div class="row">' +
+      '<label style="font-weight:700;font-size:.85rem">Merge into… <select class="merge-sel" aria-label="Merge into channel"></select></label>' +
+      '<button type="button" class="btn merge-btn">Merge</button>' +
+      '<span class="spacer"></span>' +
+      '<button type="button" class="btn leave">Leave</button>' +
+    '</div>' +
+    '<div class="log"><h3>Transmissions</h3>' +
+      '<p class="lognote">This list only holds what arrived while you were on the line. It lives in memory on this device only — nothing is saved, nothing leaves the device — and it clears when you leave.</p>' +
+      '<p class="logempty">Nothing heard yet.</p>' +
+      '<ul class="loglist txlist"></ul>' +
+    '</div>' +
+    '<div class="audios" style="display:none"></div>';
+  $('cards').appendChild(card);
+  ch.els = {
+    card: card,
+    status: card.querySelector('.cardstatus'),
+    count: card.querySelector('.count'),
+    members: card.querySelector('.members'),
+    muteBtn: card.querySelector('.mute-btn'),
+    vol: card.querySelector('.vol'),
+    talk: card.querySelector('.talk'),
+    micliveWrap: card.querySelector('.miclive'),
+    micliveBox: card.querySelector('.miclive-box'),
+    shareScreen: card.querySelector('.share-screen'),
+    shareCam: card.querySelector('.share-cam'),
+    shareNote: card.querySelector('.share-note'),
+    banner: card.querySelector('.sharing-banner'),
+    bannerText: card.querySelector('.sb-text'),
+    stopShare: card.querySelector('.stop-share'),
+    preview: card.querySelector('.preview'),
+    sharesIn: card.querySelector('.shares-in'),
+    mergeSel: card.querySelector('.merge-sel'),
+    mergeBtn: card.querySelector('.merge-btn'),
+    mergeNotice: card.querySelector('.merge-notice'),
+    mnText: card.querySelector('.mn-text'),
+    mnJoin: card.querySelector('.mn-join'),
+    mnStay: card.querySelector('.mn-stay'),
+    inviteBtn: card.querySelector('.invite-btn'),
+    leaveBtn: card.querySelector('.leave'),
+    txList: card.querySelector('.txlist'),
+    txEmpty: card.querySelector('.logempty'),
+    audios: card.querySelector('.audios')
+  };
+  var radios = card.querySelectorAll('input[name="mode-' + uid + '"]');
+  radios.forEach(function(r){
+    r.addEventListener('change', function(){
+      ch.mode = r.value;
+      ch.els.micliveWrap.style.display = (ch.mode === 'open') ? '' : 'none';
+      if (ch.mode !== 'open') { ch.micLive = false; ch.els.micliveBox.checked = false; }
+      updateGate(ch);
+    });
+  });
+  ch.els.micliveBox.addEventListener('change', function(){ ch.micLive = ch.els.micliveBox.checked; updateGate(ch); });
+  ch.els.muteBtn.addEventListener('click', function(){
+    ch.muted = !ch.muted;
+    ch.els.muteBtn.setAttribute('aria-pressed', ch.muted ? 'true' : 'false');
+    ch.els.muteBtn.textContent = ch.muted ? 'Unmute' : 'Mute';
+    applyAllVolumes(ch);
+  });
+  ch.els.vol.addEventListener('input', function(){ ch.vol = ch.els.vol.value / 100; applyAllVolumes(ch); });
+  /* push-to-talk */
+  var startPTT = function(e){ if (e) e.preventDefault(); if (!micOK) return; setActive(ch.name); pttHot = ch; updateAllGates(); };
+  var endPTT = function(){ if (pttHot === ch) { pttHot = null; updateAllGates(); } };
+  ch.els.talk.addEventListener('pointerdown', startPTT);
+  ch.els.talk.addEventListener('pointerup', endPTT);
+  ch.els.talk.addEventListener('pointerleave', endPTT);
+  ch.els.talk.addEventListener('pointercancel', endPTT);
+  ch.els.talk.addEventListener('keydown', function(e){ if (e.code === 'Space' && !e.repeat) { e.preventDefault(); startPTT(); } });
+  ch.els.talk.addEventListener('keyup', function(e){ if (e.code === 'Space') { e.preventDefault(); endPTT(); } });
+  ch.els.talk.addEventListener('blur', endPTT);
+  /* invite */
+  ch.els.inviteBtn.addEventListener('click', function(){
+    var url = 'https://thethrivingplan.github.io/callidospoke.html?line=' + encodeURIComponent(ch.name);
+    var done = function(){ cardStatus(ch, 'Invite link copied — send it to your people.'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done, function(){ fallbackCopy(url); done(); });
+    } else { fallbackCopy(url); done(); }
+  });
+  function fallbackCopy(text){
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch(e){}
+    document.body.removeChild(ta);
+  }
+  /* share */
+  ch.els.shareScreen.addEventListener('click', function(){ startShare(ch, 'screen'); });
+  ch.els.shareCam.addEventListener('click', function(){ startShare(ch, 'camera'); });
+  ch.els.stopShare.addEventListener('click', function(){ stopShare(ch); });
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+    ch.els.shareScreen.disabled = true;
+    ch.els.shareNote.style.display = '';
+    ch.els.shareNote.textContent = "Screen sharing isn't available on this device.";
+  }
+  /* merge */
+  ch.els.mergeBtn.addEventListener('click', function(){ doMerge(ch); });
+  ch.els.mnStay.addEventListener('click', function(){ ch.els.mergeNotice.classList.remove('on'); });
+  ch.els.mnJoin.addEventListener('click', function(){
+    var target = ch.pendingMerge;
+    ch.els.mergeNotice.classList.remove('on');
+    if (!target) return;
+    joinChannel(target).then(function(){ leaveChannel(ch); });
+  });
+  ch.els.leaveBtn.addEventListener('click', function(){ leaveChannel(ch); });
+  if (!micOK) {
+    cardStatus(ch, 'No mic — listening only');
+    ch.els.talk.disabled = true;
+    ch.els.micliveBox.disabled = true;
+  } else {
+    cardStatus(ch, 'Connecting…');
+  }
+}
+
+function updateMergeControls(){
+  channels.forEach(function(ch){
+    var sel = ch.els.mergeSel;
+    var prev = sel.value;
+    sel.innerHTML = '';
+    var any = false;
+    channels.forEach(function(other){
+      if (other === ch) return;
+      any = true;
+      var o = document.createElement('option');
+      o.value = other.name; o.textContent = other.name;
+      sel.appendChild(o);
+    });
+    if (prev && channels.has(prev) && prev !== ch.name) sel.value = prev;
+    sel.disabled = !any;
+    ch.els.mergeBtn.disabled = !any;
+  });
+}
+
+function showMergeNotice(ch, from, to){
+  if (ch.left) return;
+  ch.pendingMerge = to;
+  ch.els.mnText.textContent = '— ' + from + ' is merging into ' + to + ' —';
+  ch.els.mergeNotice.classList.add('on');
+}
+
+function doMerge(ch, targetOverride){
+  var target = targetOverride || ch.els.mergeSel.value;
+  if (!target || !channels.has(target)) return;
+  var others = ch.roster.filter(function(m){ return m.id !== ch.myId; });
+  if (others.length) {
+    var msg = { t: 'merge-invite', from: ch.name, to: target };
+    if (ch.holdsGate) {
+      ch.gateConns.forEach(function(conn){ try { conn.send(msg); } catch(e){} });
+    } else if (ch.gateConn && ch.gateConn.open) {
+      try { ch.gateConn.send(msg); } catch(e){}
+    }
+  }
+  leaveChannel(ch);
+  setStatus('Merged "' + ch.name + '" into "' + target + '". The invitation went to everyone on the line — joining is their choice.');
+}
+
+/* ---------- roster / members UI ---------- */
+function renderMembers(ch){
+  ch.els.count.textContent = ch.roster.length + (ch.roster.length === 1 ? ' person' : ' people');
+  var ul = ch.els.members;
+  ul.innerHTML = '';
+  ch.roster.forEach(function(m){
+    var li = document.createElement('li');
+    var who = document.createElement('span');
+    who.className = 'who';
+    who.textContent = m.name;
+    li.appendChild(who);
+    if (m.id === ch.myId) {
+      var tag = document.createElement('span');
+      tag.className = 'you-tag'; tag.textContent = 'YOU';
+      li.appendChild(tag);
+    } else {
+      var lab = document.createElement('span');
+      lab.className = 'pvol-label'; lab.textContent = 'Vol';
+      var slider = document.createElement('input');
+      slider.type = 'range'; slider.min = '0'; slider.max = '100';
+      slider.value = String(Math.round((ch.personVol.has(m.id) ? ch.personVol.get(m.id) : 1) * 100));
+      slider.setAttribute('aria-label', 'Volume for ' + m.name);
+      slider.addEventListener('input', function(){
+        ch.personVol.set(m.id, slider.value / 100);
+        applyVolume(ch, m.id);
+      });
+      li.appendChild(lab); li.appendChild(slider);
+    }
+    ul.appendChild(li);
+  });
+  renderJumpStrip();
+}
+
+/* ---------- incoming audio ---------- */
+function applyVolume(ch, peerId){
+  var rec = ch.calls.get(peerId);
+  if (!rec || !rec.audioEl) return;
+  var pv = ch.personVol.has(peerId) ? ch.personVol.get(peerId) : 1;
+  rec.audioEl.volume = (ch.muted || muteAll) ? 0 : Math.min(1, ch.vol * pv);
+}
+function applyAllVolumes(ch){ ch.calls.forEach(function(rec, id){ applyVolume(ch, id); }); }
+function applyVolumesEverywhere(){ channels.forEach(applyAllVolumes); }
+
+function wireCall(ch, call, knownName){
+  var peerId = call.peer;
+  if (ch.calls.has(peerId)) { try { call.close(); } catch(e){} return; }
+  var rec = { call: call, name: knownName || 'Someone', audioEl: null, stream: null };
+  ch.calls.set(peerId, rec);
+  call.on('stream', function(stream){
+    rec.stream = stream;
+    var a = document.createElement('audio');
+    a.autoplay = true; a.srcObject = stream;
+    ch.els.audios.appendChild(a);
+    rec.audioEl = a;
+    var m = ch.roster.find(function(x){ return x.id === peerId; });
+    if (m) rec.name = m.name;
+    applyVolume(ch, peerId);
+    var p = a.play(); if (p && p.catch) p.catch(function(){});
+    startMonitor(ch, peerId, stream, rec.name);
+  });
+  call.on('close', function(){ cleanupCall(ch, peerId); });
+  call.on('error', function(){ cleanupCall(ch, peerId); });
+}
+function cleanupCall(ch, peerId){
+  var rec = ch.calls.get(peerId);
+  if (!rec) return;
+  ch.calls.delete(peerId);
+  stopMonitor(ch, peerId);
+  if (rec.audioEl) { try { rec.audioEl.srcObject = null; } catch(e){} if (rec.audioEl.parentNode) rec.audioEl.parentNode.removeChild(rec.audioEl); }
+  removeShareView(ch, peerId);
+  var sc = ch.shareCalls.get(peerId);
+  if (sc) { try { sc.close(); } catch(e){} ch.shareCalls.delete(peerId); }
+  var isc = ch.inShares.get(peerId);
+  if (isc) { try { isc.close(); } catch(e){} ch.inShares.delete(peerId); }
+}
+function placeCall(ch, member){
+  if (!ch.peer || ch.calls.has(member.id)) return;
+  try {
+    var call = ch.peer.call(member.id, ch.outStream, { metadata: { name: myName() } });
+    if (call) wireCall(ch, call, member.name);
+  } catch(e){}
+  if (ch.share && ch.share.stream && !ch.shareCalls.has(member.id)) placeShareCall(ch, member.id);
+}
+
+function reconcile(ch){
+  renderMembers(ch);
+  var me = ch.roster.find(function(m){ return m.id === ch.myId; });
+  if (me) ch.seq = me.seq;
+  var ids = {};
+  ch.roster.forEach(function(m){ ids[m.id] = true; });
+  /* close calls to anyone gone */
+  Array.from(ch.calls.keys()).forEach(function(id){ if (!ids[id]) { var r = ch.calls.get(id); if (r) { try { r.call.close(); } catch(e){} } cleanupCall(ch, id); } });
+  /* call lower-sequence members not yet connected */
+  if (ch.seq != null) {
+    ch.roster.forEach(function(m){
+      if (m.id !== ch.myId && m.seq < ch.seq) placeCall(ch, m);
+      if (m.id !== ch.myId && ch.share && ch.share.stream && !ch.shareCalls.has(m.id)) placeShareCall(ch, m.id);
+    });
+  }
+  if (!ch.left && ch.roster.length) {
+    cardStatus(ch, ch.holdsGate ? 'You hold the door on this line.' : (micOK ? 'On the line.' : 'No mic — listening only'));
+  }
+}
+
+/* ---------- transmissions log (in-memory replay) ---------- */
+function startMonitor(ch, peerId, stream, name){
+  if (!window.MediaRecorder || !actx) return;
+  stopMonitor(ch, peerId);
+  var src, an;
+  try {
+    src = actx.createMediaStreamSource(stream);
+    an = actx.createAnalyser(); an.fftSize = 512;
+    src.connect(an);
+  } catch(e){ return; }
+  ch.monitors.set(peerId, { src: src, an: an, stream: stream, name: name, rec: null, chunks: [], silence: 0, started: 0, discard: false });
+}
+function stopMonitor(ch, peerId){
+  var mon = ch.monitors.get(peerId);
+  if (!mon) return;
+  ch.monitors.delete(peerId);
+  if (mon.rec && mon.rec.state !== 'inactive') { mon.discard = true; try { mon.rec.stop(); } catch(e){} }
+  try { mon.src.disconnect(); } catch(e){}
+}
+function pollMonitors(ch){
+  var buf = new Uint8Array(256);
+  ch.monitors.forEach(function(mon, peerId){
+    mon.an.getByteTimeDomainData(buf);
+    var sum = 0;
+    for (var i = 0; i < buf.length; i++) { var v = (buf[i] - 128) / 128; sum += v * v; }
+    var rms = Math.sqrt(sum / buf.length);
+    var now = Date.now();
+    if (rms > 0.02) {
+      mon.silence = 0;
+      if (!mon.rec) {
+        try {
+          var rec = new MediaRecorder(mon.stream);
+          mon.chunks = [];
+          rec.ondataavailable = function(e){ if (e.data && e.data.size) mon.chunks.push(e.data); };
+          rec.onstop = function(){
+            var chunks = mon.chunks, wasDiscard = mon.discard, mime = rec.mimeType;
+            mon.rec = null; mon.chunks = []; mon.discard = false;
+            if (wasDiscard || ch.left || !chunks.length) return;
+            var blob = new Blob(chunks, { type: mime || 'audio/webm' });
+            if (blob.size < 1200) return;
+            addTxEntry(ch, mon.name, blob);
+          };
+          mon.rec = rec; mon.started = now;
+          rec.start(250);
+        } catch(e){ mon.rec = null; }
+      } else if (now - mon.started > 45000) {
+        try { mon.rec.stop(); } catch(e){}
+      }
+    } else if (mon.rec) {
+      mon.silence += 220;
+      if (mon.silence >= 900) { try { mon.rec.stop(); } catch(e){} }
+    }
+  });
+}
+function addTxEntry(ch, name, blob){
+  var entry = { name: name, when: new Date(), url: URL.createObjectURL(blob) };
+  ch.txLog.unshift(entry);
+  while (ch.txLog.length > 20) { var old = ch.txLog.pop(); try { URL.revokeObjectURL(old.url); } catch(e){} }
+  renderTx(ch);
+}
+function renderTx(ch){
+  var ul = ch.els.txList;
+  ul.innerHTML = '';
+  ch.els.txEmpty.style.display = ch.txLog.length ? 'none' : '';
+  ch.txLog.forEach(function(entry){
+    var li = document.createElement('li');
+    var who = document.createElement('span'); who.textContent = entry.name;
+    var when = document.createElement('span'); when.className = 'when';
+    when.textContent = entry.when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+    var audio = document.createElement('audio');
+    audio.controls = true; audio.src = entry.url; audio.preload = 'metadata';
+    li.appendChild(who); li.appendChild(when); li.appendChild(audio);
+    ul.appendChild(li);
+  });
+}
+
+/* ---------- screen / camera share ---------- */
+function placeShareCall(ch, peerId){
+  if (!ch.peer || !ch.share || !ch.share.stream || ch.shareCalls.has(peerId)) return;
+  try {
+    var call = ch.peer.call(peerId, ch.share.stream, { metadata: { name: myName(), kind: 'share', shareType: ch.share.type } });
+    if (call) {
+      ch.shareCalls.set(peerId, call);
+      call.on('close', function(){ ch.shareCalls.delete(peerId); });
+      call.on('error', function(){ ch.shareCalls.delete(peerId); });
+    }
+  } catch(e){}
+}
+function startShare(ch, type){
+  if (ch.share) { cardStatus(ch, 'You are already sharing on this line — stop it first to switch.'); return; }
+  var md = navigator.mediaDevices;
+  if (!md) { cardStatus(ch, 'Sharing is not available on this device.', true); return; }
+  var p;
+  if (type === 'screen') {
+    if (!md.getDisplayMedia) {
+      ch.els.shareNote.style.display = '';
+      ch.els.shareNote.textContent = "Screen sharing isn't available on this device.";
+      return;
+    }
+    p = md.getDisplayMedia({ video: true });
+  } else {
+    if (!md.getUserMedia) { cardStatus(ch, 'Camera is not available on this device.', true); return; }
+    p = md.getUserMedia({ video: true, audio: false });
+  }
+  p.then(function(stream){
+    if (ch.left) { stream.getTracks().forEach(function(t){ t.stop(); }); return; }
+    ch.share = { stream: stream, type: type };
+    var track = stream.getVideoTracks()[0];
+    if (track) track.addEventListener('ended', function(){ stopShare(ch); });
+    ch.els.bannerText.textContent = type === 'screen' ? 'You are sharing your screen' : 'You are sharing your camera';
+    ch.els.banner.classList.add('on');
+    ch.els.preview.srcObject = stream;
+    ch.els.preview.style.display = '';
+    ch.roster.forEach(function(m){ if (m.id !== ch.myId) placeShareCall(ch, m.id); });
+    cardStatus(ch, 'Sharing your ' + (type === 'screen' ? 'screen' : 'camera') + ' on this line only.');
+  }).catch(function(err){
+    if (err && err.name === 'NotAllowedError') {
+      cardStatus(ch, type === 'screen' ? 'Screen share was not allowed — nothing is being shared.' : 'Camera was not allowed — nothing is being shared.', true);
+    } else {
+      cardStatus(ch, 'Could not start the ' + (type === 'screen' ? 'screen share' : 'camera') + ': ' + (err && err.message ? err.message : 'not available on this device') + '.', true);
+    }
+  });
+}
+function stopShare(ch){
+  if (!ch.share) return;
+  var stream = ch.share.stream;
+  ch.share = null;
+  ch.shareCalls.forEach(function(call){ try { call.close(); } catch(e){} });
+  ch.shareCalls.clear();
+  if (stream) stream.getTracks().forEach(function(t){ try { t.stop(); } catch(e){} });
+  ch.els.banner.classList.remove('on');
+  ch.els.preview.style.display = 'none';
+  try { ch.els.preview.srcObject = null; } catch(e){}
+  if (!ch.left) cardStatus(ch, 'Share stopped.');
+}
+function addShareView(ch, peerId, stream, name, shareType){
+  removeShareView(ch, peerId);
+  var wrap = document.createElement('div');
+  wrap.className = 'shareview'; wrap.setAttribute('data-peer', peerId);
+  var head = document.createElement('div'); head.className = 'sv-head';
+  var label = document.createElement('span');
+  label.textContent = name + ' — ' + (shareType === 'camera' ? 'camera' : 'screen');
+  var btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'btn'; btn.textContent = 'Hide';
+  var video = document.createElement('video');
+  video.autoplay = true; video.playsInline = true; video.srcObject = stream;
+  btn.addEventListener('click', function(){
+    var hidden = video.style.display === 'none';
+    video.style.display = hidden ? '' : 'none';
+    btn.textContent = hidden ? 'Hide' : 'Show';
+  });
+  head.appendChild(label); head.appendChild(btn);
+  wrap.appendChild(head); wrap.appendChild(video);
+  ch.els.sharesIn.appendChild(wrap);
+  var p = video.play(); if (p && p.catch) p.catch(function(){});
+}
+function removeShareView(ch, peerId){
+  var el = ch.els.sharesIn.querySelector('[data-peer="' + peerId + '"]');
+  if (el) el.parentNode.removeChild(el);
+}
+
+/* ---------- greeter (door) logic ---------- */
+function broadcastRoster(ch){
+  var msg = { t: 'roster', roster: ch.roster };
+  ch.gateConns.forEach(function(conn){ try { conn.send(msg); } catch(e){} });
+  reconcile(ch);
+}
+function attachGreeter(ch, peerObj){
+  peerObj.on('connection', function(conn){
+    conn.on('data', function(msg){ greeterData(ch, conn, msg); });
+    conn.on('close', function(){
+      var mid = ch.connToMember.get(conn);
+      if (mid) {
+        ch.connToMember.delete(conn);
+        ch.gateConns.delete(mid);
+        removeMember(ch, mid);
+      }
+    });
+  });
+}
+function greeterData(ch, conn, msg){
+  if (!msg || ch.left) return;
+  if (msg.t === 'join') {
+    var existing = ch.roster.find(function(m){ return m.id === msg.id; });
+    if (!existing) {
+      ch.seqCounter += 1;
+      ch.roster.push({ id: msg.id, name: String(msg.name || 'Someone').slice(0, 40), seq: ch.seqCounter });
+    } else {
+      existing.name = String(msg.name || existing.name).slice(0, 40);
+    }
+    ch.gateConns.set(msg.id, conn);
+    ch.connToMember.set(conn, msg.id);
+    try { conn.send({ t: 'roster', roster: ch.roster }); } catch(e){}
+    broadcastRoster(ch);
+  } else if (msg.t === 'leave') {
+    var mid = msg.id || ch.connToMember.get(conn);
+    if (mid) { ch.gateConns.delete(mid); ch.connToMember.delete(conn); removeMember(ch, mid); }
+  } else if (msg.t === 'merge-invite') {
+    var out = { t: 'merge-invite', from: String(msg.from || ch.name), to: String(msg.to || '') };
+    ch.gateConns.forEach(function(c2){ if (c2 !== conn) { try { c2.send(out); } catch(e){} } });
+    showMergeNotice(ch, out.from, out.to);
+  }
+}
+function removeMember(ch, mid){
+  var before = ch.roster.length;
+  ch.roster = ch.roster.filter(function(m){ return m.id !== mid; });
+  if (ch.roster.length !== before) broadcastRoster(ch);
+}
+
+/* ---------- member side: gate connection & failover ---------- */
+function memberData(ch, msg){
+  if (!msg || ch.left) return;
+  if (msg.t === 'roster') {
+    ch.roster = msg.roster;
+    var maxSeq = 0;
+    msg.roster.forEach(function(m){ if (m.seq > maxSeq) maxSeq = m.seq; });
+    if (maxSeq > ch.seqCounter) ch.seqCounter = maxSeq;
+    ch.gateFailures = 0;
+    reconcile(ch);
+  } else if (msg.t === 'gate-down') {
+    gateLost(ch, 300);
+  } else if (msg.t === 'merge-invite') {
+    showMergeNotice(ch, String(msg.from || ch.name), String(msg.to || ''));
+  }
+}
+function connectGate(ch){
+  if (ch.left || ch.holdsGate || !ch.peer) return;
+  var conn;
+  try { conn = ch.peer.connect(gateIdFor(ch), { reliable: true }); } catch(e){ gateLost(ch); return; }
+  ch.gateConn = conn;
+  var opened = false;
+  conn.on('open', function(){
+    opened = true;
+    try { conn.send({ t: 'join', id: ch.myId, name: myName() }); } catch(e){}
+  });
+  conn.on('data', function(msg){ memberData(ch, msg); });
+  conn.on('close', function(){ if (!ch.left && !ch.holdsGate) gateLost(ch); });
+  conn.on('error', function(){ if (!ch.left && !ch.holdsGate) gateLost(ch); });
+  setTimeout(function(){
+    if (!opened && !ch.left && !ch.holdsGate && ch.gateConn === conn) {
+      ch.gateFailures += 1;
+      if (ch.gateFailures >= 2) tryClaimGate(ch); else gateLost(ch);
+    }
+  }, 5000);
+}
+function gateLost(ch, fastMs){
+  if (ch.left || ch.holdsGate || ch.reconnectTimer) return;
+  cardStatus(ch, 'The door changed hands — re-seating you. Talking keeps working.');
+  var delay = fastMs != null ? fastMs + Math.random() * 400 : 700 + Math.random() * 1200;
+  ch.reconnectTimer = setTimeout(function(){
+    ch.reconnectTimer = null;
+    connectGate(ch);
+  }, delay);
+}
+function tryClaimGate(ch){
+  if (ch.left || ch.holdsGate || ch.gatePeer) return;
+  var p;
+  try { p = new Peer(gateIdFor(ch), PEER_OPTS); } catch(e){ gateLost(ch); return; }
+  ch.gatePeer = p;
+  p.on('open', function(){
+    if (ch.left) { try { p.destroy(); } catch(e){} return; }
+    ch.holdsGate = true;
+    var maxSeq = ch.seqCounter;
+    ch.roster.forEach(function(m){ if (m.seq > maxSeq) maxSeq = m.seq; });
+    ch.seqCounter = maxSeq;
+    attachGreeter(ch, p);
+    cardStatus(ch, 'You hold the door on this line now.');
+    reconcile(ch);
+  });
+  p.on('error', function(err){
+    if (err && err.type === 'unavailable-id') {
+      try { p.destroy(); } catch(e){}
+      if (ch.gatePeer === p) ch.gatePeer = null;
+      ch.gateFailures = 0;
+      gateLost(ch);
+    }
+  });
+}
+
+/* ---------- peer wiring ---------- */
+function attachPeerHandlers(ch, peer){
+  peer.on('call', function(call){
+    var meta = call.metadata || {};
+    if (meta.kind === 'share') {
+      try { call.answer(); } catch(e){}
+      ch.inShares.set(call.peer, call);
+      call.on('stream', function(stream){ addShareView(ch, call.peer, stream, meta.name || 'Someone', meta.shareType); });
+      call.on('close', function(){ ch.inShares.delete(call.peer); removeShareView(ch, call.peer); });
+      call.on('error', function(){ ch.inShares.delete(call.peer); removeShareView(ch, call.peer); });
+    } else {
+      try { call.answer(ch.outStream); } catch(e){}
+      wireCall(ch, call, meta.name);
+    }
+  });
+  peer.on('error', function(err){
+    if (!err || ch.left) return;
+    if (err.type === 'peer-unavailable' && !ch.holdsGate) {
+      ch.gateFailures += 1;
+      if (ch.gateFailures >= 2) tryClaimGate(ch); else gateLost(ch);
+    } else if (err.type === 'network' || err.type === 'server-error') {
+      cardStatus(ch, 'Connection trouble — the broker could not be reached. Talking may pause.', true);
+    }
+  });
+  peer.on('disconnected', function(){ try { peer.reconnect(); } catch(e){} });
+}
+
+/* ---------- join / leave ---------- */
+function joinChannel(name){
+  name = String(name || '').trim();
+  if (!name) { setStatus('Type a channel name first.', true); return Promise.resolve(null); }
+  if (channels.has(name)) { setStatus('You are already on "' + name + '".'); setActive(name); return Promise.resolve(channels.get(name)); }
+  if (typeof Peer === 'undefined') {
+    setStatus('Callidospoke could not load its connection tool (PeerJS) — you may be offline. Check your connection and reload the page.', true);
+    return Promise.resolve(null);
+  }
+  try { localStorage.setItem('ttpline.name', myName()); localStorage.setItem('ttpline.chan', name); } catch(e){}
+  return ensureAudio().then(function(){
+    var hash = cyrb53(name);
+    var ch = {
+      name: name, hash: hash, myId: 'ttp-line-' + hash + '-' + rand6(),
+      seq: null, seqCounter: 0, isGreeterMain: false, holdsGate: false,
+      peer: null, gatePeer: null, gateConn: null,
+      gateConns: new Map(), connToMember: new Map(),
+      roster: [], calls: new Map(), shareCalls: new Map(), inShares: new Map(),
+      personVol: new Map(), monitors: new Map(), txLog: [],
+      muted: false, vol: 0.8, mode: 'ptt', micLive: false,
+      gate: null, dest: null, outStream: null, share: null,
+      gateFailures: 0, reconnectTimer: null, pollTimer: null,
+      left: false, pendingMerge: null, els: null
+    };
+    channels.set(name, ch);
+    $('emptyhint').style.display = 'none';
+    /* per-channel gate: master mic -> gate -> destination stream */
+    if (actx) {
+      ch.gate = actx.createGain(); ch.gate.gain.value = 0;
+      ch.dest = actx.createMediaStreamDestination();
+      masterGain.connect(ch.gate); ch.gate.connect(ch.dest);
+      ch.outStream = ch.dest.stream;
+    } else {
+      ch.outStream = new MediaStream();
+    }
+    buildCard(ch);
+    updateMergeControls();
+    setActive(name);
+    ch.pollTimer = setInterval(function(){ pollMonitors(ch); }, 220);
+    /* rendezvous: try to claim the greeter ID first */
+    var gatePeer;
+    try { gatePeer = new Peer(gateIdFor(ch), PEER_OPTS); } catch(e){
+      cardStatus(ch, 'Could not start the connection for this line.', true);
+      setStatus('Could not start the connection for "' + name + '".', true);
+      return ch;
+    }
+    var settled = false;
+    gatePeer.on('open', function(){
+      if (ch.left) { try { gatePeer.destroy(); } catch(e){} return; }
+      settled = true;
+      ch.peer = gatePeer; ch.isGreeterMain = true; ch.holdsGate = true;
+      ch.myId = gateIdFor(ch);
+      ch.seq = 1; ch.seqCounter = 1;
+      ch.roster = [{ id: ch.myId, name: myName(), seq: 1 }];
+      attachPeerHandlers(ch, gatePeer);
+      attachGreeter(ch, gatePeer);
+      reconcile(ch);
+      setStatus('On "' + name + '" — you are the first here, so you hold the door.');
+    });
+    gatePeer.on('error', function(err){
+      if (ch.left || settled) return;
+      if (err && err.type === 'unavailable-id') {
+        settled = true;
+        try { gatePeer.destroy(); } catch(e){}
+        var memberPeer;
+        try { memberPeer = new Peer(ch.myId, PEER_OPTS); } catch(e){
+          cardStatus(ch, 'Could not start the connection for this line.', true);
+          return;
+        }
+        ch.peer = memberPeer;
+        attachPeerHandlers(ch, memberPeer);
+        memberPeer.on('open', function(){ connectGate(ch); });
+      } else {
+        cardStatus(ch, 'Connection trouble joining this line' + (err && err.type ? ' (' + err.type + ')' : '') + '.', true);
+      }
+    });
+    return ch;
+  });
+}
+
+function leaveChannel(ch){
+  if (!ch || ch.left) return;
+  ch.left = true;
+  if (ch.reconnectTimer) { clearTimeout(ch.reconnectTimer); ch.reconnectTimer = null; }
+  if (ch.pollTimer) { clearInterval(ch.pollTimer); ch.pollTimer = null; }
+  /* graceful door handoff / departure notice */
+  if (ch.holdsGate) {
+    ch.gateConns.forEach(function(conn){ try { conn.send({ t: 'gate-down' }); } catch(e){} });
+  } else if (ch.gateConn && ch.gateConn.open) {
+    try { ch.gateConn.send({ t: 'leave', id: ch.myId }); } catch(e){}
+  }
+  stopShare(ch);
+  ch.calls.forEach(function(rec){ try { rec.call.close(); } catch(e){} });
+  ch.calls.clear();
+  ch.inShares.forEach(function(call){ try { call.close(); } catch(e){} });
+  ch.inShares.clear();
+  ch.monitors.forEach(function(mon, id){ stopMonitor(ch, id); });
+  ch.txLog.forEach(function(entry){ try { URL.revokeObjectURL(entry.url); } catch(e){} });
+  ch.txLog = [];
+  if (pttHot === ch) pttHot = null;
+  if (ch.gate) { try { masterGain.disconnect(ch.gate); ch.gate.disconnect(); ch.dest.disconnect(); } catch(e){} }
+  if (ch.gatePeer) { try { ch.gatePeer.destroy(); } catch(e){} ch.gatePeer = null; }
+  if (ch.peer) { try { ch.peer.destroy(); } catch(e){} ch.peer = null; }
+  if (ch.els && ch.els.card.parentNode) ch.els.card.parentNode.removeChild(ch.els.card);
+  channels.delete(ch.name);
+  if (activeName === ch.name) {
+    var next = channels.size ? channels.keys().next().value : null;
+    setActive(next);
+  }
+  renderJumpStrip();
+  updateMergeControls();
+  if (!channels.size) $('emptyhint').style.display = '';
+  setStatus('Left "' + ch.name + '".');
+}
+
+/* ---------- top bars ---------- */
+function setMicMuted(v){
+  micMuted = !!v;
+  if (masterGain) masterGain.gain.value = micMuted ? 0 : 1;
+  var b = $('micmaster');
+  b.setAttribute('aria-pressed', micMuted ? 'true' : 'false');
+  b.textContent = micMuted ? '🎤 Mic muted' : '🎤 Mic on';
+}
+function setMuteAll(v){
+  muteAll = !!v;
+  var b = $('muteall');
+  b.setAttribute('aria-pressed', muteAll ? 'true' : 'false');
+  b.textContent = muteAll ? 'Unmute all' : 'Mute all';
+  applyVolumesEverywhere();
+}
+$('micmaster').addEventListener('click', function(){ setMicMuted(!micMuted); });
+$('muteall').addEventListener('click', function(){ setMuteAll(!muteAll); });
+$('joinform').addEventListener('submit', function(e){
+  e.preventDefault();
+  var name = $('channame').value.trim();
+  if (!name) { setStatus('Type a channel name first.', true); return; }
+  joinChannel(name);
+});
+$('myname').addEventListener('change', function(){
+  try { localStorage.setItem('ttpline.name', myName()); } catch(e){}
+});
+
+/* global TALK (sends to the active channel only; ears stay everywhere) */
+var gt = $('globaltalk');
+var gtStart = function(e){ if (e) e.preventDefault(); if (!activeName || !micOK) return; globalHot = true; updateAllGates(); };
+var gtEnd = function(){ if (globalHot) { globalHot = false; updateAllGates(); } };
+gt.addEventListener('pointerdown', gtStart);
+gt.addEventListener('pointerup', gtEnd);
+gt.addEventListener('pointerleave', gtEnd);
+gt.addEventListener('pointercancel', gtEnd);
+gt.addEventListener('keydown', function(e){ if (e.code === 'Space' && !e.repeat) { e.preventDefault(); gtStart(); } });
+gt.addEventListener('keyup', function(e){ if (e.code === 'Space') { e.preventDefault(); gtEnd(); } });
+gt.addEventListener('blur', gtEnd);
+
+/* ---------- limits overlay ---------- */
+$('limitsopen').addEventListener('click', function(){ $('limits').classList.add('open'); $('limitsclose').focus(); });
+$('limitsclose').addEventListener('click', function(){ $('limits').classList.remove('open'); $('limitsopen').focus(); });
+$('limits').addEventListener('click', function(e){ if (e.target === this) this.classList.remove('open'); });
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') $('limits').classList.remove('open'); });
+
+/* ---------- voice commands (Web Speech API) ---------- */
+var heardEl = $('heard');
+function heard(phrase, result){ heardEl.textContent = 'Heard: "' + phrase + '" → ' + result; }
+function fuzzyChannel(raw){
+  var q = String(raw || '').trim().toLowerCase();
+  if (!q) return null;
+  var partial = null;
+  var found = null;
+  channels.forEach(function(ch){
+    var n = ch.name.toLowerCase();
+    if (n === q) found = ch;
+    else if (!partial && (n.indexOf(q) !== -1 || q.indexOf(n) !== -1)) partial = ch;
+  });
+  return found || partial;
+}
+function activeChannel(){ return activeName ? channels.get(activeName) : null; }
+function setOpenMic(ch, on){
+  if (!ch) return 'no line is the talk target';
+  if (on) {
+    ch.mode = 'open';
+    ch.els.card.querySelectorAll('input[type="radio"]').forEach(function(r){ r.checked = (r.value === 'open'); });
+    ch.els.micliveWrap.style.display = '';
+  }
+  ch.micLive = !!on;
+  ch.els.micliveBox.checked = !!on;
+  updateGate(ch);
+  return on ? (ch.name + ' mic is open') : (ch.name + ' mic is closed');
+}
+
+/* Merge by voice: "collide" is the merge verb ("merge" stays as an alias).
+   Every form runs the same merge-invitation flow as the on-card Merge
+   control (doMerge): invitations with consent, nobody moved silently. */
+function mergeChannelsVoice(sourceCh, targetCh){
+  if (!sourceCh) return 'no line is the talk target';
+  if (!targetCh) return 'no line matches that name';
+  if (sourceCh === targetCh) return 'that is already the same line';
+  var sName = sourceCh.name, tName = targetCh.name;
+  doMerge(sourceCh, tName);
+  return 'collided ' + sName + ' into ' + tName + ' — invitations sent, joining is their choice';
+}
+function collideAllRooms(){
+  if (channels.size < 2) return 'need two lines joined to collide';
+  var target = activeChannel() || channels.values().next().value;
+  var tName = target.name;
+  var sources = [];
+  channels.forEach(function(ch){ if (ch !== target) sources.push(ch); });
+  sources.forEach(function(ch){ doMerge(ch, tName); });
+  return 'collided the rooms into ' + tName + ' — invitations sent, joining is their choice';
+}
+function collideWith(rawName){
+  var target = fuzzyChannel(rawName);
+  if (!target) return 'no line matches "' + rawName + '"';
+  var source = activeChannel();
+  if (source && source !== target) return mergeChannelsVoice(source, target);
+  if (source === target) {
+    var others = [];
+    channels.forEach(function(ch){ if (ch !== target) others.push(ch); });
+    if (others.length === 1) return mergeChannelsVoice(others[0], target);
+    return 'you are already on ' + target.name;
+  }
+  return 'no line is the talk target';
+}
+
+/* THE command table — one declarative list: phrase pattern → action.
+   Add a command later by adding one entry here. Order matters:
+   longer phrases ("mute all") sit above their prefixes ("mute"). */
+var VOICE_COMMANDS = [
+  { re: /^mute all$/,            run: function(){ setMuteAll(true);  return 'all lines muted'; } },
+  { re: /^unmute all$/,          run: function(){ setMuteAll(false); return 'all lines unmuted'; } },
+  { re: /^mute$/,                run: function(){ setMicMuted(true);  return 'your mic is muted'; } },
+  { re: /^unmute$/,              run: function(){ setMicMuted(false); return 'your mic is live'; } },
+  { re: /^(?:jump to|switch to)\s+(.+)$/, run: function(m){
+      var ch = fuzzyChannel(m[1]);
+      if (!ch) return 'no line matches "' + m[1] + '"';
+      setActive(ch.name);
+      return ch.name + ' is your talk target';
+  } },
+  { re: /^(?:collide|merge) the rooms$/, run: function(){ return collideAllRooms(); } },
+  { re: /^(?:collide|merge) with\s+(.+)$/, run: function(m){ return collideWith(m[1]); } },
+  { re: /^(?:collide|merge) into\s+(.+)$/, run: function(m){ return collideWith(m[1]); } },
+  { re: /^(?:collide|merge)\s+(.+?)\s+and\s+(.+)$/, run: function(m){
+      var a = fuzzyChannel(m[1]);
+      if (!a) return 'no line matches "' + m[1] + '"';
+      var b = fuzzyChannel(m[2]);
+      if (!b) return 'no line matches "' + m[2] + '"';
+      return mergeChannelsVoice(a, b);
+  } },
+  { re: /^(?:collide|merge)\s+(.+?)\s+into\s+(.+)$/, run: function(m){
+      var a = fuzzyChannel(m[1]);
+      if (!a) return 'no line matches "' + m[1] + '"';
+      var b = fuzzyChannel(m[2]);
+      if (!b) return 'no line matches "' + m[2] + '"';
+      return mergeChannelsVoice(a, b);
+  } },
+  { re: /^(?:collide|merge)\s+(.+)$/, run: function(m){ return collideWith(m[1]); } },
+  { re: /^volume up$/,           run: function(){
+      var ch = activeChannel(); if (!ch) return 'no line is the talk target';
+      ch.vol = Math.min(1, Math.round((ch.vol + 0.1) * 100) / 100);
+      ch.els.vol.value = String(Math.round(ch.vol * 100));
+      applyAllVolumes(ch);
+      return ch.name + ' volume ' + Math.round(ch.vol * 100) + '%';
+  } },
+  { re: /^volume down$/,         run: function(){
+      var ch = activeChannel(); if (!ch) return 'no line is the talk target';
+      ch.vol = Math.max(0, Math.round((ch.vol - 0.1) * 100) / 100);
+      ch.els.vol.value = String(Math.round(ch.vol * 100));
+      applyAllVolumes(ch);
+      return ch.name + ' volume ' + Math.round(ch.vol * 100) + '%';
+  } },
+  { re: /^open mic$/,            run: function(){ return setOpenMic(activeChannel(), true); } },
+  { re: /^close mic$/,           run: function(){ return setOpenMic(activeChannel(), false); } },
+  { re: /^leave\s+(.+)$/,        run: function(m){
+      var ch = fuzzyChannel(m[1]);
+      if (!ch) return 'no line matches "' + m[1] + '"';
+      var n = ch.name;
+      leaveChannel(ch);
+      return 'left ' + n;
+  } }
+];
+function runVoice(rawTranscript){
+  var phrase = String(rawTranscript || '').trim();
+  var norm = phrase.toLowerCase().replace(/[.!?,;]+$/g, '').trim();
+  for (var i = 0; i < VOICE_COMMANDS.length; i++) {
+    var m = norm.match(VOICE_COMMANDS[i].re);
+    if (m) return { matched: true, text: VOICE_COMMANDS[i].run(m) };
+  }
+  return { matched: false, text: "didn't catch a command in that" };
+}
+
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+var vcBtn = $('voicecmd');
+var recog = null, vcOn = false, vcRunning = false, vcPausedByTx = false, vcRestartTimer = null;
+function vcStart(){
+  if (!recog || vcRunning) return;
+  try { recog.start(); } catch(e){}
+}
+function vcStop(){
+  if (!recog) return;
+  if (vcRestartTimer) { clearTimeout(vcRestartTimer); vcRestartTimer = null; }
+  try { recog.stop(); } catch(e){}
+}
+/* The recognizer and the channel mic share one microphone: while any
+   channel gate is open (you are transmitting), pause listening and say
+   so; resume when the gate closes. Called from updateAllGates(). */
+function vcTxCheck(){
+  if (!recog || !vcOn) return;
+  var transmitting = !!pttHot || globalHot;
+  if (!transmitting) channels.forEach(function(ch){ if (ch.mode === 'open' && ch.micLive && micOK) transmitting = true; });
+  if (transmitting && !vcPausedByTx) {
+    vcPausedByTx = true;
+    if (earMode === 'awake') { earMode = 'wake'; holdActive = false; if (wakeTimer) { clearTimeout(wakeTimer); wakeTimer = null; } }
+    heardEl.textContent = 'Listening paused while you talk';
+    refreshEar();
+    vcStop();
+  } else if (!transmitting && vcPausedByTx) {
+    vcPausedByTx = false;
+    refreshEar();
+    vcStart();
+  }
+}
+if (!SR) {
+  vcBtn.textContent = "Voice commands aren't available in this browser";
+  vcBtn.disabled = true;
+} else {
+  recog = new SR();
+  recog.continuous = true;
+  recog.interimResults = true;
+  try { recog.lang = navigator.language || 'en-US'; } catch(e){}
+  recog.onstart = function(){ vcRunning = true; };
+  recog.onend = function(){
+    vcRunning = false;
+    if (vcOn && !vcPausedByTx) {
+      if (vcRestartTimer) clearTimeout(vcRestartTimer);
+      vcRestartTimer = setTimeout(function(){ vcStart(); }, 350);
+    }
+  };
+  recog.onerror = function(e){
+    if (e && (e.error === 'not-allowed' || e.error === 'service-not-allowed')) {
+      vcOn = false;
+      vcBtn.setAttribute('aria-pressed', 'false');
+      earMode = 'wake'; holdActive = false;
+      heardEl.textContent = 'Voice commands need microphone permission — they are off.';
+      refreshEar();
+    }
+  };
+  recog.onresult = function(ev){
+    var i, t;
+    if (earMode === 'awake') {
+      /* awake: take exactly ONE command (the first final result),
+         then go back to sleep */
+      for (i = ev.resultIndex; i < ev.results.length; i++) {
+        if (!ev.results[i].isFinal) continue;
+        t = ev.results[i][0].transcript;
+        var stripped = stripCodeWord(t);
+        if (!stripped.trim()) continue; /* just the code word itself — keep listening */
+        var r = runVoice(stripped);
+        if (r.matched) { heardEl.textContent = 'Heard: "' + t.trim() + '" ✓ → ' + r.text; blip(); }
+        else { heardEl.textContent = 'Heard: "' + t.trim() + '" → ' + r.text; }
+        goSleep();
+        break;
+      }
+    } else {
+      /* asleep: scan interim results for YOUR code word only;
+         everything else is discarded, never acted on */
+      for (i = ev.resultIndex; i < ev.results.length; i++) {
+        if (heardCodeWord(ev.results[i][0].transcript)) { goAwake('word'); break; }
+      }
+    }
+  };
+  vcBtn.addEventListener('click', function(){
+    vcOn = !vcOn;
+    vcBtn.setAttribute('aria-pressed', vcOn ? 'true' : 'false');
+    earMode = 'wake'; holdActive = false;
+    if (wakeTimer) { clearTimeout(wakeTimer); wakeTimer = null; }
+    refreshEar();
+    if (vcOn) { heardEl.textContent = 'Voice commands on — the ear wakes on your code word ("' + codeWord + '"), the Command button, or the L key.'; vcStart(); }
+    else { vcPausedByTx = false; vcStop(); heardEl.textContent = 'Voice commands off — no listening of any kind.'; refreshEar(); }
+  });
+}
+
+/* ---------- wake-gated ear: state machine, code word, held keys ---------- */
+var earMode = 'wake';        /* 'wake' (asleep, scanning) | 'awake' (taking one command) */
+var wakeTimer = null;
+var holdActive = false;
+var DEFAULT_CODE_WORD = 'Callidospoke';
+var codeWord = DEFAULT_CODE_WORD;
+try { var savedCw = (localStorage.getItem('ttpline.codeword') || '').trim(); if (savedCw) codeWord = savedCw; } catch(e){}
+/* THE SOUND FAMILY. The product's written name is Callidospoke — a
+   coined word, said only to address the product — but the code word
+   is a SOUND, and a speech recognizer that has never met this word
+   may write that one sound several ways. When the code word is the
+   product's name, every complete transcript in this family is the
+   same key: "callidospoke" (the written name — and its spaced form
+   "call i do spoke" joins to the same string), "callidoscope" and
+   "kaleidoscope" (the dictionary word a recognizer will often reach
+   for), "collidospoke", and the whole phrases "call it a spoke" and
+   "call a spoke" (held below in joined form, because the matcher
+   compares runs of joined tokens). A spelling that mixes the
+   family — "caleidoscope", "caleidospoke" — is deliberately NOT in
+   the set, and neither are the superseded interim spellings
+   ("callidoskope", "collidoskope"): the family stays a closed list,
+   not a pattern. A user-set word outside the family matches only
+   itself. */
+var CODE_WORD_FORMS = ['callidospoke', 'callidoscope', 'kaleidoscope', 'collidospoke', 'callitaspoke', 'callaspoke'];
+if (CODE_WORD_FORMS.indexOf(normWord(codeWord)) !== -1) codeWord = DEFAULT_CODE_WORD;
+/* STRICT wake matching — completeness only, never fragments.
+   Waking requires the FULL code word as its own token(s) in the
+   transcript: a complete family form, or a full-form split like
+   "kaleido scope" (or "callido spoke"). The only fuzziness allowed is
+   how the recognizer spells the COMPLETE word — case, spacing,
+   hyphenation of the full form are normalized away before comparison.
+   Nothing less than the whole word ever wakes the ear: the tail word
+   "spoke" is ordinary conversation and counts only as the last piece
+   of the whole word — a lone "spoke" or "scope", a "-scope" suffix
+   inside a longer word (telescope, microscope, periscope), or any
+   partial/fragment match is NO wake. The same completeness rule applies to user-set code
+   words: whole word, word boundaries — a candidate is a run of whole
+   transcript tokens whose joined form must equal a whole accepted
+   form exactly. */
+function normWord(s){ return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function codeForms(){
+  var code = normWord(codeWord);
+  if (!code) return [];
+  if (CODE_WORD_FORMS.indexOf(code) !== -1) return CODE_WORD_FORMS;
+  return [code];
+}
+function isFormPrefix(forms, acc){
+  for (var k = 0; k < forms.length; k++) { if (forms[k].indexOf(acc) === 0) return true; }
+  return false;
+}
+function codeTokensMatch(accNorm){
+  return codeForms().indexOf(accNorm) !== -1;
+}
+function heardCodeWord(transcript){
+  var forms = codeForms();
+  if (!forms.length) return false;
+  var maxLen = 0;
+  for (var k = 0; k < forms.length; k++) { if (forms[k].length > maxLen) maxLen = forms[k].length; }
+  var toks = String(transcript || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  for (var i = 0; i < toks.length; i++) {
+    var acc = '';
+    for (var j = i; j < toks.length; j++) {
+      acc += toks[j];
+      if (acc.length > maxLen) break;
+      if (forms.indexOf(acc) !== -1) return true;
+      if (!isFormPrefix(forms, acc)) break; /* not a prefix of any whole form — no fragment can grow into one */
+    }
+  }
+  return false;
+}
+function stripCodeWord(t){
+  var raw = String(t).trim();
+  if (!raw) return t;
+  var forms = codeForms();
+  if (!forms.length) return t;
+  var maxLen = 0;
+  for (var k = 0; k < forms.length; k++) { if (forms[k].length > maxLen) maxLen = forms[k].length; }
+  var words = raw.split(/\s+/);
+  var acc = '';
+  for (var n = 0; n < words.length; n++) {
+    acc += normWord(words[n]);
+    if (acc.length > maxLen) break;
+    if (forms.indexOf(acc) !== -1) {
+      return words.slice(n + 1).join(' ').replace(/^[\s,]+/, '');
+    }
+    if (!isFormPrefix(forms, acc)) break;
+  }
+  return t;
+}
+function refreshEar(){
+  var e = $('earstate');
+  if (e) {
+    if (!vcOn) { e.textContent = 'Ear: off'; e.classList.remove('on'); }
+    else if (earMode === 'awake') { e.textContent = 'Ear: listening…'; e.classList.add('on'); }
+    else { e.textContent = 'Ear: asleep'; e.classList.remove('on'); }
+  }
+  var cb = $('cmdbtn');
+  if (cb) cb.disabled = !vcOn || !recog;
+}
+function blip(){
+  if (!actx) return;
+  try {
+    if (actx.state === 'suspended') actx.resume();
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.value = 880;
+    var now = actx.currentTime;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(0.06, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+    o.connect(g); g.connect(actx.destination);
+    o.start(now); o.stop(now + 0.14);
+  } catch(e){}
+}
+function wakeTimeout(){
+  if (earMode !== 'awake') return;
+  heardEl.textContent = 'Heard nothing — the ear went back to sleep.';
+  goSleep();
+}
+function goAwake(source){
+  if (!vcOn || !recog || vcPausedByTx) return;
+  earMode = 'awake';
+  holdActive = (source === 'hold');
+  refreshEar();
+  vcStart();
+  if (wakeTimer) clearTimeout(wakeTimer);
+  wakeTimer = setTimeout(function(){ if (earMode === 'awake' && !holdActive) wakeTimeout(); }, 5000);
+}
+function goSleep(){
+  earMode = 'wake';
+  holdActive = false;
+  if (wakeTimer) { clearTimeout(wakeTimer); wakeTimer = null; }
+  refreshEar();
+}
+function holdRelease(){
+  if (!holdActive) return;
+  holdActive = false;
+  if (earMode === 'awake') {
+    if (wakeTimer) clearTimeout(wakeTimer);
+    wakeTimer = setTimeout(wakeTimeout, 1200);
+  }
+}
+/* held door 1: the on-screen Command button */
+var cmdBtn = $('cmdbtn');
+if (cmdBtn) {
+  cmdBtn.addEventListener('pointerdown', function(e){ e.preventDefault(); goAwake('hold'); });
+  cmdBtn.addEventListener('pointerup', holdRelease);
+  cmdBtn.addEventListener('pointerleave', holdRelease);
+  cmdBtn.addEventListener('pointercancel', holdRelease);
+  cmdBtn.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+}
+/* held door 2: the L key (Space is push-to-talk, so it is never a wake key) */
+document.addEventListener('keydown', function(e){
+  if ((e.key === 'l' || e.key === 'L') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    var tag = (document.activeElement && document.activeElement.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    goAwake('hold');
+  }
+});
+document.addEventListener('keyup', function(e){
+  if (e.key === 'l' || e.key === 'L') holdRelease();
+});
+/* code word field: pre-filled with the default (or the user's saved word);
+   stored on this device only, matched locally, never sent anywhere */
+var cwInput = $('codeword');
+if (cwInput) {
+  cwInput.value = codeWord;
+  var cwChange = $('cwchange');
+  if (cwChange) cwChange.addEventListener('click', function(){
+    cwInput.readOnly = false; cwInput.focus(); cwInput.select();
+  });
+  cwInput.addEventListener('change', function(){
+    var v = cwInput.value.trim();
+    if (!v) v = DEFAULT_CODE_WORD;
+    codeWord = v;
+    cwInput.value = v;
+    cwInput.readOnly = true;
+    try { localStorage.setItem('ttpline.codeword', v); } catch(e){}
+    heardEl.textContent = 'Code word set — the ear wakes on "' + v + '".';
+  });
+  cwInput.addEventListener('blur', function(){ cwInput.readOnly = true; });
+}
+refreshEar();
+
+/* ---------- prefill (name + last channel, or invite link) ---------- */
+try {
+  var savedName = localStorage.getItem('ttpline.name');
+  if (savedName) $('myname').value = savedName;
+  var savedChan = localStorage.getItem('ttpline.chan');
+  if (savedChan) $('channame').value = savedChan;
+} catch(e){}
+try {
+  var params = new URLSearchParams(location.search);
+  var invite = params.get('line');
+  if (!invite && location.hash) invite = new URLSearchParams(location.hash.slice(1)).get('line');
+  if (invite) $('channame').value = invite;
+} catch(e){}
+setStatus('Ready. Type a channel name and tap Join.');
+})();
+</script>
+<script id="ttp-app-sw">if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+</body>
+</html>
