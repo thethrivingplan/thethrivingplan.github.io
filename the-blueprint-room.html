@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>The Blueprint Room</title>
+<meta name="theme-color" content="#0b1530">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: #0b1530; color: #f5edd8;
+    display: flex; flex-direction: column;
+    height: 100dvh; max-height: 100dvh;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px 6px; gap: 8px; flex: 0 0 auto;
+  }
+  /* cross-device: on tablet/computer the furniture reads in a centered
+     column (max 920px) while the stage stays full-bleed */
+  header, .subline, .searchrow, #note, #matchline {
+    width: 100%; max-width: 920px; margin-left: auto; margin-right: auto;
+  }
+  h1 { font-size: 21px; font-weight: normal; letter-spacing: .5px; color: #f5edd8; }
+  h1 .gold { color: #e8b64c; }
+  .subline { font-size: 11.5px; color: #b9c2d9; padding: 0 14px 4px; font-style: italic; flex: 0 0 auto; }
+  .pill {
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    background: #16224a; color: #f5edd8; border: 1px solid #e8b64c;
+    border-radius: 999px; padding: 6px 12px; white-space: nowrap;
+  }
+  .pill:active { background: #1f2f63; }
+  .searchrow {
+    display: flex; align-items: center; gap: 7px;
+    padding: 4px 14px 8px; flex: 0 0 auto;
+  }
+  .searchbox {
+    flex: 1; display: flex; align-items: center; gap: 6px;
+    background: #101c3f; border: 1px solid #33477e; border-radius: 999px; padding: 0 12px;
+  }
+  .searchbox input {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: #f5edd8; font-family: inherit; font-size: 15px; padding: 8px 0; min-width: 0;
+    -webkit-user-select: text; user-select: text;
+  }
+  .searchbox input::placeholder { color: #8d99bd; }
+  .iconbtn {
+    font-family: inherit; cursor: pointer; background: #16224a; color: #f5edd8;
+    border: 1px solid #33477e; border-radius: 999px; width: 38px; height: 38px;
+    font-size: 16px; line-height: 1; flex: 0 0 auto;
+  }
+  .iconbtn:active { background: #1f2f63; }
+  .iconbtn:disabled { opacity: .45; }
+  #note { font-size: 12px; color: #ffb59f; padding: 0 16px; min-height: 0; flex: 0 0 auto; }
+  #note:empty { display: none; }
+  #matchline { font-size: 12px; color: #b9c2d9; padding: 0 16px 2px; flex: 0 0 auto; }
+  #matchline:empty { display: none; }
+  #stage { position: relative; flex: 1 1 auto; min-height: 0; }
+  #globe { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  .zoomctl {
+    position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .zoomctl button {
+    width: 36px; height: 36px; border-radius: 50%; border: 1px solid #33477e;
+    background: rgba(22,34,74,.85); color: #f5edd8; font-size: 18px; cursor: pointer; font-family: inherit;
+  }
+  #cardzone { flex: 0 0 auto; padding: 6px 12px 4px; }
+  #card {
+    background: #101c3f; border: 1px solid #33477e; border-radius: 14px;
+    padding: 10px 14px 12px; min-height: 96px; max-width: 920px; margin: 0 auto;
+    transform: translateY(6px); opacity: .35; transition: transform .25s ease, opacity .25s ease;
+  }
+  #card.up { transform: translateY(0); opacity: 1; border-color: #e8b64c; }
+  #cardName { font-size: 17px; color: #f5edd8; margin-bottom: 3px; }
+  #cardDesc { font-size: 13px; line-height: 1.45; color: #ccd4ea; }
+  .standing { display: inline-block; font-size: 11px; letter-spacing: .6px; text-transform: uppercase;
+    border-radius: 999px; padding: 2px 9px; margin-bottom: 6px; }
+  .standing.live { background: #233a1e; color: #b9e39a; border: 1px solid #557d3c; }
+  .standing.waves { background: #3d1f16; color: #ffb59f; border: 1px solid #a05038; }
+  #cardDoor {
+    display: inline-block; margin-top: 8px; font-size: 14.5px; color: #0b1530;
+    background: #e8b64c; border-radius: 999px; padding: 7px 16px; text-decoration: none;
+  }
+  #cardDoor:active { background: #f0c86e; }
+  #cardHint { font-size: 13px; color: #b9c2d9; font-style: italic; }
+  footer {
+    flex: 0 0 auto; text-align: center; font-size: 12.5px; color: #e8b64c;
+    padding: 5px 10px 9px; letter-spacing: .3px;
+  }
+  .overlay {
+    position: fixed; inset: 0; background: rgba(4,8,20,.78);
+    display: none; align-items: center; justify-content: center; z-index: 40; padding: 18px;
+  }
+  .overlay.show { display: flex; }
+  .sheet {
+    background: #101c3f; border: 1px solid #e8b64c; border-radius: 16px;
+    max-width: 420px; width: 100%; max-height: 82dvh; overflow-y: auto; padding: 18px;
+  }
+  .sheet h2 { font-size: 18px; font-weight: normal; margin-bottom: 10px; }
+  .sheet p { font-size: 13.5px; line-height: 1.5; color: #ccd4ea; margin-bottom: 10px; }
+  .btn {
+    font-family: inherit; font-size: 14px; cursor: pointer; border-radius: 999px;
+    padding: 8px 16px; border: 1px solid #e8b64c; background: #e8b64c; color: #0b1530;
+  }
+  .btn.ghost { background: transparent; color: #f5edd8; border-color: #33477e; }
+  .btn.small { padding: 4px 12px; font-size: 12.5px; }
+  .lib-item { display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 7px 0; border-bottom: 1px solid #26355f; font-size: 14px; }
+  .lib-empty { color: #b9c2d9; font-style: italic; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>The <span class="gold">Blueprint</span> Room</h1>
+  <button class="pill" id="libPill" type="button">📚 My Library</button>
+</header>
+<div class="subline" id="counts"></div>
+<div class="searchrow">
+  <div class="searchbox">
+    <input id="search" type="search" placeholder="Search" autocomplete="off" aria-label="Search">
+  </div>
+  <button class="iconbtn" id="micBtn" type="button" aria-label="Voice search">🎤</button>
+  <button class="iconbtn" id="goBtn" type="button" aria-label="Spin to the first match">➤</button>
+</div>
+<div id="note" role="status"></div>
+<div id="matchline"></div>
+<div id="stage">
+  <canvas id="globe"></canvas>
+  <div class="zoomctl">
+    <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
+    <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
+  </div>
+</div>
+<div id="cardzone">
+  <div id="card">
+    <div id="cardBody">
+      <p id="cardHint">Drag — or use the arrow keys — to spin the weave. Tap a glowing node — every node is a blueprint.</p>
+    </div>
+  </div>
+</div>
+<footer>Free. Always free. No ads. No paywalls. No subscriptions.</footer>
+
+<div class="overlay" id="libOverlay">
+  <div class="sheet">
+    <h2>📚 My Library</h2>
+    <p>Your library lives on this device, in your browser — nothing is sent anywhere, and no account is needed.</p>
+    <div class="row">
+      <button class="btn" id="addBtn" type="button">Add to my library</button>
+      <button class="btn ghost" id="libClose" type="button">Close</button>
+    </div>
+    <div id="libList" style="margin-top:12px;"></div>
+    <p style="margin-top:14px; font-size:12px; color:#8d99bd;">The Blueprint Room · November 30, 2026</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+var DATA = [{"name": "The Tech Tree — Blueprints", "href": "the-tech-tree-blueprints.html", "desc": "The blueprint family’s own hub — every technology on the tree, era by era, with the standing sheets hung from it.", "live": true}, {"name": "The Loop Drive", "href": "the-loop-drive-blueprint.html", "desc": "A drive that turns on magnets and never touches — the engine under half the things on this shelf.", "live": true}, {"name": "The Second Skin", "href": "the-second-skin.html", "desc": "The Aiztish suit, sheet SS-01 — a second skin that senses, answers, and tends the person wearing it.", "live": true}, {"name": "Aiztish — 3D", "href": "aiztish-3d.html", "desc": "The Second Skin drawn in three dimensions — every part a door, down to the screw.", "live": true}, {"name": "The Two-Way Machine", "href": "the-two-way-machine.html", "desc": "Sheet TW-01 — an instrument that reads every band of waves and answers in kind, both directions.", "live": true}, {"name": "The Wheel", "href": "the-wheel.html", "desc": "Sheet WH-01 — the wheel’s whole ladder, from the solid wheel to the no-flat weave wheel.", "live": true}, {"name": "The Climate Unit", "href": "the-climate-unit.html", "desc": "Sheet CU-01 — heating and cooling for a room, in three sizes, drawn so it doesn’t trip the breaker.", "live": true}, {"name": "The Panel", "href": "the-panel.html", "desc": "Sheet PN-01 — the breaker panel grown honest: it counts the whole house’s load and says what it’s doing.", "live": true}, {"name": "The Super Engine", "href": "the-super-engine-blueprint.html", "desc": "Sheet SE-01 — the engine standard the carriers on this shelf are drawn to.", "live": true}, {"name": "Agriculture", "href": "agriculture-blueprint.html", "desc": "Growing food, drawn as one system.", "live": true}, {"name": "Animal Husbandry", "href": "animal-husbandry-blueprint.html", "desc": "Keeping animals well, drawn as one system.", "live": true}, {"name": "Armor", "href": "armor-blueprint.html", "desc": "Sheet AR-01 — protection worn, graded on its face.", "live": true}, {"name": "Bikes", "href": "bikes-blueprint.html", "desc": "Bicycles drawn whole — frame, drive, and the wheel standard they roll on.", "live": true}, {"name": "Cars", "href": "cars-blueprint.html", "desc": "The car drawn whole — and what it would take to build it our way.", "live": true}, {"name": "Electricity", "href": "electricity-blueprint.html", "desc": "Power from source to socket, drawn as one system.", "live": true}, {"name": "Helicopters", "href": "helicopters-blueprint.html", "desc": "The helicopter, drawn whole.", "live": true}, {"name": "Life Sustaining", "href": "life-sustaining-blueprint.html", "desc": "Sheet LS-01 — keeping a person alive where the air and water run out.", "live": true}, {"name": "Mining", "href": "mining-blueprint.html", "desc": "Taking from the earth without wrecking it, drawn plainly.", "live": true}, {"name": "Nuclear Fission", "href": "nuclear-fission-blueprint.html", "desc": "Fission drawn honestly — what it does and what it costs.", "live": true}, {"name": "Nuclear Fusion", "href": "nuclear-fusion-blueprint.html", "desc": "Fusion drawn honestly — the promise, and the distance still to go.", "live": true}, {"name": "Offense", "href": "offense-blueprint.html", "desc": "Sheet OF-01 — filed under Safety’s rules, like everything that can harm.", "live": true}, {"name": "Planes", "href": "planes-blueprint.html", "desc": "The airplane, drawn whole.", "live": true}, {"name": "Pottery", "href": "pottery-blueprint.html", "desc": "Clay, fire, and patience — the oldest making, drawn as a sheet.", "live": true}, {"name": "Protection", "href": "protection-blueprint.html", "desc": "Sheet PR-01 — keeping people safe, drawn as a system.", "live": true}, {"name": "Rocketry", "href": "rocketry-blueprint.html", "desc": "Rockets drawn honestly — what flies today and what doesn’t yet.", "live": true}, {"name": "Structures", "href": "structures-blueprint.html", "desc": "Buildings and the shapes that hold them up, drawn as sheets.", "live": true}, {"name": "Submarines", "href": "submarines-blueprint.html", "desc": "The submarine drawn whole — a carrier for the deep.", "live": true}, {"name": "The Airbike", "href": "the-airbike-blueprint.html", "desc": "A bike that flies on a loop of water — the Loop Drive lifted off the ground.", "live": true}, {"name": "The Foldable Astrolabe", "href": "the-astrolabe-blueprint.html", "desc": "Sheet AP-01 — an old instrument that folds, drawn new.", "live": true}, {"name": "The Home Hub", "href": "the-home-hub-blueprint.html", "desc": "Sheet HH-01 — the house drawn as one machine, hub and all.", "live": true}, {"name": "The Hoverboard", "href": "the-hoverboard-blueprint.html", "desc": "The hoverboard drawn honestly — the lift here is water, not magnets.", "live": true}, {"name": "The Hub-Fed Machine", "href": "the-hub-fed-machine-blueprint.html", "desc": "A machine fed by the hub — power and signal from the house itself.", "live": true}, {"name": "The Mobile Bar", "href": "the-mobile-bar-blueprint.html", "desc": "A bar that rolls to the party — drawn whole, wheels and all.", "live": true}, {"name": "The Ship", "href": "the-ship-blueprint.html", "desc": "The ship drawn whole — a carrier for the surface of the sea.", "live": true}, {"name": "The Spectrum Spectacles", "href": "the-spectrum-spectacles-blueprint.html", "desc": "Glasses that read the spectrum — seeing past the visible, drawn as a sheet.", "live": true}, {"name": "The Super Suit", "href": "the-super-suit-blueprint.html", "desc": "The suit’s first full sheet — the drawing the Second Skin grew from.", "live": true}, {"name": "The Thing", "href": "the-thing-blueprint.html", "desc": "A liquid that decides — drawn as far as it honestly goes.", "live": true}, {"name": "The UFO", "href": "the-ufo-blueprint.html", "desc": "The UFO drawn with its grades on its face — no claim upgraded.", "live": true}, {"name": "The USO", "href": "the-uso-blueprint.html", "desc": "The unidentified submerged object, drawn the same honest way.", "live": true}, {"name": "The Universal Screw", "href": "the-universal-screw-blueprint.html", "desc": "One drive for every fastener we design — the sheet for the screw itself.", "live": true}, {"name": "The Zero Dimension", "href": "the-zero-dimension-blueprint.html", "desc": "The point everything is measured from, drawn as a sheet.", "live": true}, {"name": "Writing", "href": "writing-blueprint.html", "desc": "Writing itself, drawn as a blueprint — the tool every other sheet is made with.", "live": true}, {"name": "The Mount", "href": "the-mount.html", "desc": "Sheet MO-01 — a backing that holds and peels clean, with the weight it holds rated where it will actually live.", "live": true}, {"name": "The Living Surface", "href": "the-living-surface.html", "desc": "Sheet SF-01 — the living surface in four forms: wall, woven, gliding, and the walking plate.", "live": true}, {"name": "The Magnetic Longboard", "href": "the-magnetic-longboard.html", "desc": "Sheet GB-01 — the magnetic longboard in three forms, built so it can stop and not fall.", "live": true}, {"name": "The Woven Protocol", "href": "the-woven-protocol.html", "desc": "Sheet WP-01 — targeted therapies, the trance layer, and frequency, woven per case — each where it is needed.", "live": true}, {"name": "The Refrigerator", "href": "the-refrigerator.html", "desc": "Sheet RF-01 — the refrigerator drawn whole, on the Everyday Shelf.", "live": true}, {"name": "The Washer", "href": "the-washer.html", "desc": "Sheet WS-01 — the washer drawn whole, on the Everyday Shelf.", "live": true}, {"name": "The Dryer", "href": "the-dryer.html", "desc": "Sheet DR-01 — the dryer drawn whole, with a lint pipe that clears itself.", "live": true}, {"name": "The Stove", "href": "the-stove.html", "desc": "Sheet ST-01 — the stove drawn whole: it argues; it does not confiscate.", "live": true}, {"name": "The Clothes Folder", "href": "the-clothes-folder.html", "desc": "Sheet CF-01 — the clothes folder drawn whole, on the Everyday Shelf.", "live": true}, {"name": "The Indoor Garden", "href": "the-indoor-garden.html", "desc": "Sheet IG-01 — the indoor garden drawn whole: it announces before it suffers.", "live": true}, {"name": "The Personal Telecommunications Tower", "href": "the-personal-telecommunications-tower.html", "desc": "Sheet PT-01 — a person's own tower, on their own ground, carrying their own voice.", "live": true}, {"name": "The Loop Chair", "href": "the-loop-chair.html", "desc": "Sheet LC-01 — the seat that moves with you: a convenience for people who can leave it, and independence for people who can't.", "live": true}, {"name": "The Two-Way Kayak", "href": "the-two-way-kayak.html", "desc": "Sheet KY-01 — a kayak that cannot sink: FAIL-AFLOAT, built in from the start.", "live": true}];
+var LIB_KEY = "my-library-v1", APP_TITLE = "The Blueprint Room";
+
+/* ---------- sphere ---------- */
+function fibSphere(n) {
+  var pts = [], ga = Math.PI * (3 - Math.sqrt(5));
+  for (var i = 0; i < n; i++) {
+    var y = 1 - (i / (n - 1)) * 2, r = Math.sqrt(Math.max(0, 1 - y * y)), t = ga * i;
+    pts.push({ x: Math.cos(t) * r, y: y, z: Math.sin(t) * r });
+  }
+  return pts;
+}
+var base = fibSphere(DATA.length);
+var nodes = DATA.map(function (d, i) {
+  return { name: d.name, href: d.href, desc: d.desc, live: d.live,
+           x: base[i].x, y: base[i].y, z: base[i].z, sx: 0, sy: 0, sz: 0, r: 4 };
+});
+/* strands: each node to its 3 nearest neighbours, deduped */
+var strands = [];
+(function () {
+  var seen = {};
+  nodes.forEach(function (a, i) {
+    var ds = nodes.map(function (b, j) {
+      var dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+      return { j: j, d: dx * dx + dy * dy + dz * dz };
+    }).filter(function (o) { return o.j !== i; }).sort(function (p, q) { return p.d - q.d; });
+    for (var k = 0; k < 3 && k < ds.length; k++) {
+      var key = Math.min(i, ds[k].j) + "-" + Math.max(i, ds[k].j);
+      if (!seen[key]) { seen[key] = 1; strands.push([i, ds[k].j]); }
+    }
+  });
+})();
+
+var state = {
+  rotX: -0.35, rotY: 0.6, velX: 0, velY: 0, zoom: 1,
+  dragging: false, lastInteract: 0, selected: -1,
+  anim: null, query: "", matches: []
+};
+
+/* ---------- dom ---------- */
+var canvas = document.getElementById("globe"),
+    ctx = canvas.getContext("2d"),
+    stage = document.getElementById("stage"),
+    card = document.getElementById("card"),
+    cardBody = document.getElementById("cardBody"),
+    noteEl = document.getElementById("note"),
+    matchEl = document.getElementById("matchline"),
+    searchEl = document.getElementById("search");
+var W = 0, H = 0, DPR = 1, UIS = 1;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = stage.clientWidth; H = stage.clientHeight;
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+}
+window.addEventListener("resize", resize);
+
+function project() {
+  var cx = Math.cos(state.rotX), sx = Math.sin(state.rotX),
+      cy = Math.cos(state.rotY), sy = Math.sin(state.rotY),
+      R = Math.min(W, H) * 0.40 * state.zoom, ox = W / 2, oy = H / 2, f = 3.2;
+  UIS = Math.max(1, Math.min(1.45, (Math.min(W, H) * 0.40) / 170));
+  nodes.forEach(function (n) {
+    var x = n.x * cy + n.z * sy, z = -n.x * sy + n.z * cy, y = n.y;
+    var y2 = y * cx - z * sx, z2 = y * sx + z * cx;
+    var s = f / (f - z2);
+    n.sx = ox + x * R * s; n.sy = oy + y2 * R * s; n.sz = z2;
+    n.r = (3 + 5.5 * (z2 + 1) / 2) * state.zoom * (n.live ? 1 : 0.8) * UIS;
+  });
+}
+function draw() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  var g = ctx.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, Math.min(W, H) * 0.55);
+  g.addColorStop(0, "rgba(38,58,120,0.35)"); g.addColorStop(1, "rgba(11,21,48,0)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  project();
+  ctx.lineWidth = 1;
+  strands.forEach(function (st) {
+    var a = nodes[st[0]], b = nodes[st[1]], az = (a.sz + b.sz) / 2;
+    if (az < -0.55) return;
+    ctx.strokeStyle = "rgba(160,175,220," + (0.05 + 0.13 * (az + 1) / 2).toFixed(3) + ")";
+    ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+  });
+  var order = nodes.map(function (n, i) { return i; }).sort(function (p, q) { return nodes[p].sz - nodes[q].sz; });
+  order.forEach(function (i) {
+    var n = nodes[i], front = (n.sz + 1) / 2;
+    var isMatch = state.matches.indexOf(i) >= 0, dimmed = state.matches.length > 0 && !isMatch;
+    var alpha = (0.18 + 0.82 * front) * (dimmed ? 0.35 : 1);
+    ctx.beginPath();
+    ctx.arc(n.sx, n.sy, n.r * 2.1, 0, Math.PI * 2);
+    ctx.fillStyle = n.live ? "rgba(232,182,76," + (0.10 * alpha).toFixed(3) + ")"
+                           : "rgba(255,122,92," + (0.10 * alpha).toFixed(3) + ")";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(n.sx, n.sy, n.r, 0, Math.PI * 2);
+    ctx.fillStyle = n.live ? "rgba(240,200,110," + alpha.toFixed(3) + ")"
+                           : "rgba(255,140,110," + alpha.toFixed(3) + ")";
+    ctx.fill();
+    if (i === state.selected || isMatch) {
+      ctx.beginPath();
+      ctx.arc(n.sx, n.sy, n.r + 5, 0, Math.PI * 2);
+      ctx.strokeStyle = i === state.selected ? "rgba(245,237,216,0.95)" : "rgba(232,182,76,0.8)";
+      ctx.lineWidth = 1.6; ctx.stroke(); ctx.lineWidth = 1;
+    }
+    if (n.sz > 0.12 && !dimmed) {
+      ctx.font = Math.round((10 + 3.5 * front) * UIS) + "px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(245,237,216," + (0.25 + 0.75 * front).toFixed(3) + ")";
+      ctx.fillText(shortName(n.name), n.sx, n.sy - n.r - 5);
+    }
+  });
+}
+function shortName(name) {
+  var s = name.replace(/^[A-Z]{2}-\d+ — /, "");
+  return s.length > 24 ? s.slice(0, 23) + "…" : s;
+}
+
+/* ---------- motion ---------- */
+var lastT = 0;
+function frame(t) {
+  var dt = Math.min(50, t - lastT || 16); lastT = t;
+  if (state.anim) {
+    var a = state.anim, p = Math.min(1, (t - a.t0) / a.dur), e = 1 - Math.pow(1 - p, 3);
+    state.rotY = a.fromY + a.dY * e; state.rotX = a.fromX + a.dX * e;
+    if (p >= 1) state.anim = null;
+  } else if (!state.dragging) {
+    state.rotY += state.velY * dt / 16; state.rotX += state.velX * dt / 16;
+    state.velY *= 0.95; state.velX *= 0.95;
+    if (Math.abs(state.velY) < 0.0004 && t - state.lastInteract > 2500) state.rotY += 0.0016 * dt / 16;
+    state.rotX = Math.max(-1.2, Math.min(1.2, state.rotX));
+  }
+  draw();
+  requestAnimationFrame(frame);
+}
+function spinTo(i) {
+  var n = nodes[i], h = Math.hypot(n.x, n.z);
+  var tY = -Math.atan2(n.x, n.z), tX = Math.atan2(n.y, h);
+  var dY = tY - state.rotY;
+  while (dY > Math.PI) dY -= Math.PI * 2;
+  while (dY < -Math.PI) dY += Math.PI * 2;
+  state.anim = { t0: performance.now(), dur: 650, fromY: state.rotY, fromX: state.rotX, dY: dY, dX: tX - state.rotX };
+  state.velX = 0; state.velY = 0;
+  state.lastInteract = performance.now();
+}
+
+/* ---------- selection / card ---------- */
+function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function selectNode(i) {
+  state.selected = i;
+  var n = nodes[i];
+  if (n.live) {
+    cardBody.innerHTML =
+      '<span class="standing live">Live — sheet standing</span>' +
+      '<div id="cardName">' + esc(n.name) + '</div>' +
+      '<p id="cardDesc">' + esc(n.desc) + '</p>' +
+      '<a id="cardDoor" href="' + n.href + '">Open the sheet →</a>';
+  } else {
+    cardBody.innerHTML =
+      '<span class="standing waves">In the waves</span>' +
+      '<div id="cardName">' + esc(n.name) + '</div>' +
+      '<p id="cardDesc">Built — not yet live. This sheet stands in the workshop; its door opens when it publishes.</p>';
+  }
+  card.classList.add("up");
+}
+function hitTest(px, py) {
+  var best = -1, bestD = 1e9;
+  nodes.forEach(function (n, i) {
+    if (n.sz < -0.4) return;
+    var dx = n.sx - px, dy = n.sy - py, d = Math.hypot(dx, dy), lim = Math.max(20, n.r + 12);
+    if (d < lim && d < bestD) { bestD = d; best = i; }
+  });
+  return best;
+}
+
+/* ---------- pointer: drag, inertia, pinch, tap ---------- */
+var pointers = {}, dragMoved = 0, lastPinch = 0, downAt = 0, lastPX = 0, lastPY = 0;
+canvas.addEventListener("pointerdown", function (ev) {
+  pointers[ev.pointerId] = { x: ev.offsetX, y: ev.offsetY };
+  if (Object.keys(pointers).length === 1) {
+    state.dragging = true; state.anim = null; dragMoved = 0; downAt = performance.now();
+    lastPX = ev.offsetX; lastPY = ev.offsetY; state.velX = 0; state.velY = 0;
+  }
+  state.lastInteract = performance.now();
+  canvas.setPointerCapture(ev.pointerId);
+});
+canvas.addEventListener("pointermove", function (ev) {
+  if (!pointers[ev.pointerId]) return;
+  pointers[ev.pointerId] = { x: ev.offsetX, y: ev.offsetY };
+  var ids = Object.keys(pointers);
+  state.lastInteract = performance.now();
+  if (ids.length === 2) {
+    var a = pointers[ids[0]], b = pointers[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (lastPinch > 0) state.zoom = Math.max(0.6, Math.min(1.8, state.zoom * d / lastPinch));
+    lastPinch = d; dragMoved += 10; return;
+  }
+  if (!state.dragging) return;
+  var dx = ev.offsetX - lastPX, dy = ev.offsetY - lastPY;
+  lastPX = ev.offsetX; lastPY = ev.offsetY;
+  dragMoved += Math.abs(dx) + Math.abs(dy);
+  state.rotY += dx * 0.007; state.rotX += dy * 0.007;
+  state.rotX = Math.max(-1.2, Math.min(1.2, state.rotX));
+  state.velY = dx * 0.007; state.velX = dy * 0.007;
+});
+function endPointer(ev) {
+  var wasTap = state.dragging && dragMoved < 7 && performance.now() - downAt < 400 &&
+               Object.keys(pointers).length === 1;
+  delete pointers[ev.pointerId];
+  if (Object.keys(pointers).length === 0) { state.dragging = false; lastPinch = 0; }
+  state.lastInteract = performance.now();
+  if (wasTap) {
+    var hit = hitTest(ev.offsetX, ev.offsetY);
+    if (hit >= 0) selectNode(hit);
+  }
+}
+canvas.addEventListener("pointerup", endPointer);
+canvas.addEventListener("pointercancel", endPointer);
+document.getElementById("zoomIn").addEventListener("click", function () {
+  state.zoom = Math.min(1.8, state.zoom * 1.2); state.lastInteract = performance.now();
+});
+document.getElementById("zoomOut").addEventListener("click", function () {
+  state.zoom = Math.max(0.6, state.zoom / 1.2); state.lastInteract = performance.now();
+});
+
+/* ---------- keyboard + wheel (computer/tablet parity: nothing needs touch) ---------- */
+document.addEventListener("keydown", function (ev) {
+  var tag = (document.activeElement && document.activeElement.tagName) || "";
+  if (tag === "INPUT" || tag === "TEXTAREA") return;
+  if (ev.key === "Enter" && (tag === "BUTTON" || tag === "A")) return; /* native activation wins */
+  if (ev.key === "ArrowLeft") { state.rotY -= 0.35; state.velY = 0; }
+  else if (ev.key === "ArrowRight") { state.rotY += 0.35; state.velY = 0; }
+  else if (ev.key === "ArrowUp") { state.rotX = Math.max(-1.2, state.rotX - 0.2); state.velX = 0; }
+  else if (ev.key === "ArrowDown") { state.rotX = Math.min(1.2, state.rotX + 0.2); state.velX = 0; }
+  else if (ev.key === "+" || ev.key === "=") { state.zoom = Math.min(1.8, state.zoom * 1.15); }
+  else if (ev.key === "-" || ev.key === "_") { state.zoom = Math.max(0.6, state.zoom / 1.15); }
+  else if (ev.key === "Enter") {
+    project();
+    var best = -1, bz = -2;
+    nodes.forEach(function (n, i) { if (n.sz > bz) { bz = n.sz; best = i; } });
+    if (best >= 0) selectNode(best);
+  } else { return; }
+  state.anim = null;
+  state.lastInteract = performance.now();
+  if (ev.key.indexOf("Arrow") === 0 || ev.key === "Enter") ev.preventDefault();
+});
+canvas.addEventListener("wheel", function (ev) {
+  ev.preventDefault();
+  var f = ev.deltaY < 0 ? 1.08 : 0.92;
+  state.zoom = Math.max(0.6, Math.min(1.8, state.zoom * f));
+  state.lastInteract = performance.now();
+}, { passive: false });
+
+/* ---------- search ---------- */
+function runSearch(q) {
+  state.query = q.trim().toLowerCase();
+  state.matches = [];
+  if (state.query) {
+    nodes.forEach(function (n, i) { if (n.name.toLowerCase().indexOf(state.query) >= 0) state.matches.push(i); });
+  }
+  if (!state.query) { matchEl.textContent = ""; }
+  else if (state.matches.length) {
+    matchEl.textContent = state.matches.length + (state.matches.length === 1 ? " match" : " matches") +
+      " — tap a ringed node, or press ➤ to spin to the first.";
+  } else { matchEl.textContent = "No blueprint by that name — yet."; }
+  return state.matches;
+}
+searchEl.addEventListener("input", function () { runSearch(searchEl.value); });
+searchEl.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); goFirst(); } });
+function goFirst() {
+  var m = runSearch(searchEl.value);
+  if (m.length) { spinTo(m[0]); selectNode(m[0]); }
+}
+document.getElementById("goBtn").addEventListener("click", goFirst);
+
+/* ---------- mic (never a dead button) ---------- */
+document.getElementById("micBtn").addEventListener("click", function () {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    noteEl.textContent = "Voice search isn't offered by this browser — typing works.";
+    return;
+  }
+  try {
+    var rec = new SR();
+    rec.lang = "en-US"; rec.interimResults = false;
+    noteEl.textContent = "Listening… say a blueprint's name.";
+    rec.onresult = function (ev) {
+      var text = ev.results[0][0].transcript || "";
+      searchEl.value = text; noteEl.textContent = "";
+      var m = runSearch(text);
+      if (m.length) { spinTo(m[0]); selectNode(m[0]); }
+    };
+    rec.onerror = function () { noteEl.textContent = "The mic didn't catch that — typing works."; };
+    rec.onend = function () { if (noteEl.textContent.indexOf("Listening") === 0) noteEl.textContent = ""; };
+    rec.start();
+  } catch (e) {
+    noteEl.textContent = "Voice search isn't offered by this browser — typing works.";
+  }
+});
+
+/* ---------- library ---------- */
+var libOverlay = document.getElementById("libOverlay");
+function readLib() {
+  try { var v = JSON.parse(localStorage.getItem(LIB_KEY) || "[]"); return Array.isArray(v) ? v : []; }
+  catch (e) { return []; }
+}
+function writeLib(list) { try { localStorage.setItem(LIB_KEY, JSON.stringify(list)); } catch (e) {} }
+function renderLib() {
+  var list = readLib(), el = document.getElementById("libList");
+  var addBtn = document.getElementById("addBtn");
+  addBtn.textContent = list.indexOf(APP_TITLE) >= 0 ? "In your library ✓" : "Add to my library";
+  addBtn.disabled = list.indexOf(APP_TITLE) >= 0;
+  if (!list.length) { el.innerHTML = '<p class="lib-empty">Nothing shelved yet. Pages you add will wait for you here.</p>'; return; }
+  el.innerHTML = list.map(function (t, i) {
+    return '<div class="lib-item"><span>' + esc(t) + '</span>' +
+           '<button class="btn ghost small" data-remove="' + i + '" type="button">Remove</button></div>';
+  }).join("");
+}
+document.getElementById("libPill").addEventListener("click", function () { renderLib(); libOverlay.classList.add("show"); });
+document.getElementById("libClose").addEventListener("click", function () { libOverlay.classList.remove("show"); });
+libOverlay.addEventListener("click", function (ev) { if (ev.target === libOverlay) libOverlay.classList.remove("show"); });
+document.getElementById("addBtn").addEventListener("click", function () {
+  var list = readLib();
+  if (list.indexOf(APP_TITLE) < 0) { list.push(APP_TITLE); writeLib(list); }
+  renderLib();
+});
+document.getElementById("libList").addEventListener("click", function (ev) {
+  var idx = ev.target.getAttribute && ev.target.getAttribute("data-remove");
+  if (idx === null || idx === undefined) return;
+  var list = readLib(); list.splice(parseInt(idx, 10), 1); writeLib(list); renderLib();
+});
+
+/* ---------- boot ---------- */
+document.getElementById("counts").textContent =
+  nodes.filter(function (n) { return n.live; }).length + " sheets live · " +
+  nodes.filter(function (n) { return !n.live; }).length + " in the waves · one weave";
+resize();
+requestAnimationFrame(frame);
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
+window.BlueprintRoom = {
+  nodes: nodes, state: state, selectNode: selectNode,
+  runSearch: runSearch, spinTo: spinTo, project: project, hitTest: hitTest
+};
+</script>
+</body>
+</html>
