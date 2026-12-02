@@ -2,7 +2,7 @@
    Cache-first for same-origin pages the visitor has actually opened, so every
    installed game works offline. Same-origin GET requests only.
    No analytics. No tracking. No external requests. No ads. Ever. */
-var CACHE = 'ttp-apps-v1';
+var CACHE = 'ttp-apps-v2';
 
 self.addEventListener('install', function (e) {
   self.skipWaiting();
