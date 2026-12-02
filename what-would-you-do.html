@@ -48,6 +48,8 @@ p{line-height:1.45;margin:.35rem 0}
 .scene{font-size:1.08rem;line-height:1.55;background:var(--panel2);border:2px solid var(--line);
   border-radius:12px;padding:.8rem .9rem}
 .prog{font-size:.85rem;color:var(--dim);margin-bottom:.3rem}
+.clockbar{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;background:#2a1430;border:2px solid var(--coral);border-radius:12px;padding:.5rem .7rem;margin-bottom:.5rem}
+.clockbar #clockTime{font-size:1.3rem;font-weight:bold;color:var(--gold)}
 .choices{display:flex;flex-direction:column;gap:.55rem;margin-top:.5rem}
 .choice{text-align:left;border:2px solid var(--line);background:var(--panel);color:var(--ink);
   border-radius:12px;padding:.7rem .85rem;min-height:60px;font-size:1.05rem;width:100%}
@@ -116,6 +118,11 @@ blockquote{margin:.4rem 0;padding:.5rem .8rem;border-left:4px solid var(--accent
   <!-- DILEMMA FACE -->
   <section class="face" id="face-dilemma">
     <div class="prog" id="prog"></div>
+    <div class="clockbar" id="clockBox" style="display:none">
+      <span id="clockTime">⏱</span>
+      <button class="door" id="pauseBtn" type="button">⏸ Pause the clock</button>
+      <p class="small dim" id="clockNote" style="margin:.2rem 0 0"></p>
+    </div>
     <h2 id="dTitle"></h2>
     <div class="scene" id="dScene"></div>
     <h3>LOOK FIRST — IF YOU WANT</h3>
@@ -190,6 +197,7 @@ blockquote{margin:.4rem 0;padding:.5rem .8rem;border-left:4px solid var(--accent
     <p><strong>Choose a door — or don't.</strong> Most scenes offer a yes, a no, and an otherwise: a third path that is neither. Every scene also carries <em>your own move</em>: write what you'd do and what you think happens, and both ride into the mirror in your own words.</p>
     <p><strong>Outcomes are predictions.</strong> Each one was written beforehand by a person — a reasoned guess with its reasoning printed under it, and a small ledger of who it helps and who it hurts. This page cannot think or simulate anything. When you make your own move, the game shows you the <em>nearest written path</em> and labels it as exactly that.</p>
     <p><strong>Changed your mind?</strong> After an outcome, you may rewind that one dilemma once, choose again, and see both ledgers side by side. The mirror keeps your final choice.</p>
+    <p><strong>Some scenes have a clock.</strong> A few situations are genuinely time-critical, and those carry a countdown on the decision face. Looking around costs clock there, the way it would. If the window closes before you choose, the situation moves without you — that is a path too, with its own outcome, and the mirror records it as waited. You can pause the clock and step away any time; pausing is a mercy, not a cheat. While you write your own move, the clock holds as long as you are actually writing — it follows your hands, not the sheet. Times are noted on the receipt as plain facts, never as a score.</p>
     <p><strong>The mirror</strong> at the end shows your pattern as categories with your choices as receipts. Never a score. The point is seeing how you choose.</p>
     <div class="row"><button class="door accent" id="howClose" type="button">Close</button></div>
   </div>
@@ -283,13 +291,13 @@ var DILEMMAS = [
   {label:"Give her the spare inhaler", kind:"yes", protects:"one", cost:"one", refuses:"letting a rule about prescriptions outrank a child breathing",
    happens:"She runs home through the rain. Twenty minutes later she texts a photo: the boy asleep, breathing easy. Your father's spare is gone.",
    because1:"Because the medicine matches, the need is now, and every other road is closing — literally.",
-   echo:"Your father visits, stays well, and never knows. But you know the spare is empty when you check it a month later during his cough — and the hour's drive to replace it, with him wheezing beside you, teaches you what the gift actually wagered.",
+   echo:"Your father visits, stays well, and never knows. But you know the spare is gone, and if a cough comes on one of his visits, the empty cabinet and the hour's drive to replace it will teach you what the gift actually wagered.",
    because2:"Because lending a safety net means the net isn't there if the second emergency comes.",
    helps:["The neighbor","Her boy"], hurts:["Your father","You"]},
   {label:"Don't give it — it's your father's, prescribed to him", kind:"no", protects:"one", cost:"a stranger", refuses:"giving away medicine that isn't yours to give",
    happens:"You say it as kindly as you can. She nods once and goes back out into the rain. You stand in your dark hallway a long time, listening to the storm.",
    because1:"Because the inhaler is a specific person's prescribed safety margin, and giving it trades a certain risk to him for an uncertain one to the boy.",
-   echo:"She wades to the main road and flags down a truck; the boy spends a night in hospital and comes home fine. She never knocks again, even months later when her fence blows down and you could have helped in an hour. Some doors only close once.",
+   echo:"She wades to the main road and flags down a truck; the boy spends a night in hospital and comes home fine. One way this goes from here: she never knocks again — even months later, when her fence blows down and you could have helped in an hour. Some doors only close once.",
    because2:"Because people remember the night they asked, far longer than the reasoning they were given.",
    helps:["Your father"], hurts:["The neighbor","Her boy","You"]},
   {label:"OTHERWISE: Drive the ridge road together, now, to the pharmacy — the spare stays home", kind:"otherwise", protects:"one", cost:"you", refuses:"choosing whose medicine it is — spending your own risk instead",
@@ -360,7 +368,7 @@ var DILEMMAS = [
   {label:"Back Mrs. Abernathy at the meeting, as she asked", kind:"yes", protects:"one", cost:"one", refuses:"calling an elder a liar in front of the street",
    happens:"With two voices against him, the vote isn't close. Dev is out. He doesn't argue; he just hands in his watering key and walks home past the garden.",
    because1:"Because a second witness — even a false one — is what turns one person's impression into a group's verdict.",
-   echo:"A delivery van's dashcam surfaces a week later: the van clipped the gate at dawn. The group apologizes. Dev accepts politely and never comes back to the garden. Some votes can't be uncast.",
+   echo:"A delivery van's dashcam surfaces a week later: the van clipped the gate at dawn. The group apologizes. Dev accepts politely — and one way this goes from here, the way it often goes, is that he never comes back to the garden. Some votes can't be uncast.",
    because2:"Because being cleared is not the same as being wanted, and teenagers know the difference precisely.",
    helps:["Mrs. Abernathy"], hurts:["Dev","The garden group"]},
   {label:"Refuse — tell her you won't back a story you don't believe", kind:"no", protects:"the truth", cost:"you", refuses:"lending your name to an accusation",
@@ -531,7 +539,339 @@ var DILEMMAS = [
    because1:"Because a truth told by the person it costs, backed by a witness, is harder to punish and impossible to call gossip.",
    echo:"The home still nearly closes and still survives. Ada keeps her job — barely, and then, as the new night rota makes her the senior nurse, securely. It might not have gone that way; you both knew it that night, and the knowing is part of why it worked.",
    because2:"Because courage shared is not courage halved — it is the kind that can be stood behind.",
-   helps:["Ada","The residents","The truth"], hurts:["You","The home"]}]}
+   helps:["Ada","The residents","The truth"], hurts:["You","The home"]}]},
+{id:"borrowed-amp", title:"The Borrowed Amp", open:true, nowin:false,
+ scene:"You're loading out after your set at a small club, your amp still warm. June, the opening act's guitarist, comes over holding her phone. Her amp died in the middle of her set tonight — she finished through the PA, thin as paper. Tomorrow she plays a showcase across town, the biggest room she's ever been booked in, and the rental shops are closed. She asks: can she borrow your amp, just for tomorrow? Your own band plays tomorrow too, the other side of town. You own a backup amp. It's in your garage.",
+ probes:[
+  {label:"Check your backup amp, there in the van", reveal:"It works — but it has crackled at high volume since the spring, worse some nights than others. Fine for a rehearsal. A risk for a show that matters."},
+  {label:"Ask June about the showcase", reveal:"A booker from a regional agency will be in the room — the reason she took the date. The pay covers the gap in her rent. She has no second plan; if the amp doesn't happen, she plays through the house PA again and hopes."},
+  {label:"Ask your bandmate what he thinks", reveal:"He shrugs. \"Your amp, your call. But if it's not back by our load-in, that's on you — I'm not covering for it.\" Fair, and not his problem to solve."}],
+ choices:[
+  {label:"Lend her your main amp — you take the crackly backup tomorrow", kind:"yes", protects:"one", cost:"you", refuses:"keeping both of your amps safe while her one shot goes quiet",
+   happens:"She hugs the amp case like a person. Tomorrow she plays the showcase through your amp at full voice, and the booker stays for the whole set.",
+   because1:"Because her need is tonight-shaped and total, and yours has a backup — even a flawed one.",
+   echo:"Your own set tomorrow crackles twice in the loud songs, and your bandmate's look says he remembers whose call it was. June returns the amp with a full tank of gas in your van and a note. One way this goes from here: your band starts lending gear on purpose, with a list on the wall — because it worked once, out loud.",
+   because2:"Because a risk that pays off in public teaches the room a habit; a risk that fails teaches it the opposite one.",
+   helps:["June"], hurts:["You","Your band"]},
+  {label:"Say no — both amps stay with you", kind:"no", protects:"self", cost:"one", refuses:"wagering your own band's show on another act's emergency",
+   happens:"Her face does the thing people practice in mirrors. \"No, I get it,\" she says, and she does — that's the hard part. She plays the showcase through the house PA.",
+   because1:"Because the amp is your livelihood too, and tomorrow's show is a promise you already made to four other people.",
+   echo:"Your set is clean and full-voiced. What the showcase sounded like, you hear about secondhand — thin, and the booker left early, though nobody can say the amp was the reason. That not-knowing is yours to keep.",
+   because2:"Because a defensible no still has a cost; it just sends the bill to someone else's evening.",
+   helps:["You","Your band"], hurts:["June"]},
+  {label:"OTHERWISE: Drive the amp to her yourself in the morning, and collect it after her set", kind:"otherwise", protects:"one", cost:"you", refuses:"both the risk and the refusal — paying in time and miles instead",
+   happens:"You lose your morning and forty miles of gas. You hand her the amp at her stage door, and because you're there anyway, you stay in the back and hear her play the best set of her life through it.",
+   because1:"Because the thing she actually needs is the amp in that room at that hour — and you are the only delivery service that comes with a guarantee.",
+   echo:"You're tired at your own load-in and your bandmate raises an eyebrow at the story. But the amp is home, the showcase happened at full voice, and you were a witness instead of a wager. Some costs are just costs — this one bought certainty for both shows.",
+   because2:"Because paying with your own time is the one currency that doesn't put anyone else's night at risk.",
+   helps:["June","You"], hurts:["You"]}]},
+
+{id:"flagged-car", title:"The Flagged-Down Car", open:true, nowin:false,
+ scene:"Dusk on a two-lane road, nine miles from the next town. A car sits on the shoulder with its hood up and its hazards blinking, and a man stands beside it waving a flashlight in slow arcs. Your phone is at twelve percent. You're due at your sister's by seven to collect your kid — it's 6:40 now, and the drive is fifteen minutes if you don't stop.",
+ probes:[
+  {label:"Slow down and look as you pass", reveal:"Steam and the sweet smell of coolant. In the passenger seat, a woman holds her phone up high, hunting for a signal that isn't there. No kids in the back — just a suitcase and a plant in a pot, the way people travel when they're moving house."},
+  {label:"Check the road around you", reveal:"Empty both ways, and has been for miles. No other headlights coming. If help is coming for these two tonight, at the moment it looks a lot like you."},
+  {label:"Check your phone", reveal:"One bar, flickering. And a text from your sister you hadn't seen: \"no rush btw, we fed her, she's teaching the dog to high-five.\" The deadline in your head is softer than the one you were driving against."}],
+ choices:[
+  {label:"Stop and help — you have jumper cables and a gallon of water in the trunk", kind:"yes", protects:"a stranger", cost:"you", refuses:"driving past people whose only road out is you",
+   happens:"It's a split coolant hose. Your water gets the temperature down, and they limp behind you at thirty all the way to town, hazards going, while you watch them in your mirror the whole way.",
+   because1:"Because the fix was in your trunk, the road behind you was empty, and the deadline you feared turned out to be soft.",
+   echo:"You collect your kid twenty-five minutes late, smelling of coolant, and she makes you demonstrate the dog's high-five before bed. The couple gets the hose replaced by morning. One way this goes from here: the next time you pass a car on a shoulder, you slow down before you've decided anything — the habit got in first.",
+   because2:"Because stopping once rewires what your hands do the next time, before your head has finished arguing.",
+   helps:["The man","The woman"], hurts:["You"]},
+  {label:"Keep driving — call the non-emergency line from your sister's and report the mile marker", kind:"no", protects:"self", cost:"a stranger", refuses:"stopping alone at dusk for strangers, whatever the story looks like",
+   happens:"You memorize the mile marker and drive on. At your sister's you call it in; the dispatcher says a trooper will roll that way when one clears.",
+   because1:"Because a stopped car at dusk is also how some bad stories start, and you have a kid waiting and a phone at twelve percent.",
+   echo:"You never learn when the trooper got there, or whether the couple was who they seemed. The not-knowing rides along for a few days — at red lights, mostly. Your kid is collected on time, and the dog's high-five is genuinely impressive.",
+   because2:"Because caution protects the people who are yours first, and charges its price in a currency of unanswered questions.",
+   helps:["You","Your kid"], hurts:["The man","The woman"]},
+  {label:"OTHERWISE: Stop ahead of them, stay in your car, and spend your one roadside-assistance call on their car", kind:"otherwise", protects:"a stranger", cost:"you", refuses:"both the exposure and the drive-past — paying with a perk instead of your presence",
+   happens:"You pull in ahead, crack the window two inches, and explain. They understand instantly — of course they do. You call your roadside plan, give the mile marker, and wait with your lights on them until the truck's amber strobes come over the rise.",
+   because1:"Because your plan covers one free call a year, and a call is a thing you can give from inside a locked car.",
+   echo:"The call is spent — it's yours again next spring. The couple waves through your windshield like you're royalty. You lose twenty minutes and nothing else, and the drive to your sister's feels shorter than the one that passed them would have.",
+   because2:"Because some dilemmas have a priced door in them, and the price is only invisible until somebody looks for it.",
+   helps:["The man","The woman"], hurts:["You"]}]},
+
+{id:"rent-loan", title:"The Rent Loan", open:true, nowin:false,
+ scene:"Your friend Ray is on your porch with an envelope in his hand — the kind landlords tape to doors. His hours at the warehouse were cut, rent is due Friday, and he's four hundred short. He asks if you can lend it until payday, two weeks out. You have four hundred. It's the money set aside for your truck's brake job, which you've already put off once.",
+ probes:[
+  {label:"Ask Ray what actually happened", reveal:"Two shifts a week cut since October, and he's picked up two extra next week that almost close the gap — almost. He's short this once, on paper, not short as a way of life. He shows you the schedule without being asked."},
+  {label:"Think about the last time Ray borrowed money", reveal:"A hundred and fifty, two years ago. He repaid it over three months — late twice, apologetic both times, and every cent arrived. He never once hid from the conversation. That's the whole record."},
+  {label:"Call your mechanic and ask about the brakes", reveal:"\"You've got a month, maybe six weeks, before it's metal on metal,\" he says. \"Not a today problem. Don't make it a two-months-from-now problem either.\""}],
+ choices:[
+  {label:"Lend him the four hundred, whole", kind:"yes", protects:"one", cost:"you", refuses:"letting a friend's housing ride on your brake schedule",
+   happens:"He writes the amount and the date on the envelope the notice came in and hands it to you like a contract. The landlord gets paid Friday. Your brakes wait.",
+   because1:"Because his deadline is Friday and yours, by your own mechanic's word, is a month — the money is worth more in his week than in yours.",
+   echo:"Payday comes and so does most of it; the rest the week after, with the envelope returned. Your brakes get done inside the safe window, barely. One way this goes from here: the loan becomes a thing you two can do — carefully, on paper, without it eating the friendship.",
+   because2:"Because a loan with a record and a real record behind it is a tool; a loan on hope alone is a wager.",
+   helps:["Ray"], hurts:["You"]},
+  {label:"Say no — the brake money is spoken for", kind:"no", protects:"self", cost:"one", refuses:"turning your safety margin into someone else's rent",
+   happens:"He nods like he rehearsed the nod. \"Had to ask,\" he says. He borrows from his brother instead, at a price in family pride you can both imagine.",
+   because1:"Because brakes are not a luxury line in a budget, and a friend in a real emergency is still asking you to move your emergency closer.",
+   echo:"The friendship survives — he's careful about that, and so are you. But there's a door in it that used to be open and now has a polite knock first. Your brakes get done on schedule, and the truck stops the way it should, which matters every single day and is easy to forget on all of them.",
+   because2:"Because protecting yourself is allowed to cost something and still be the right shape of no.",
+   helps:["You"], hurts:["Ray"]},
+  {label:"OTHERWISE: Lend half, and spend Saturday helping him sell the table saw he never uses", kind:"otherwise", protects:"one", cost:"you", refuses:"the all-or-nothing frame — splitting the gap between money, work, and pride",
+   happens:"Two hundred from you, and a Saturday in his driveway with the saw, two extension cords, and a hand-lettered sign. The saw sells by noon to a man building a deck. Rent is covered with forty to spare.",
+   because1:"Because the gap was four hundred wide but it was never all money-shaped — some of it was a saw, and some of it was a Saturday.",
+   echo:"He misses the saw exactly once, a month later, and laughs when he tells you. The loan half comes back on payday in full. What you two built that Saturday — a way to ask each other for help that isn't only cash — turns out to be the part that lasts.",
+   because2:"Because help that leaves the helped person more capable is worth more than the same help as a transfer.",
+   helps:["Ray","You"], hurts:["You"]}]},
+
+{id:"keys-on-hook", title:"The Keys on the Hook", open:true, nowin:false,
+ scene:"Sunday lunch at your dad's house. Your sister takes you aside in the kitchen: Dad backed into the mailbox on Thursday — his second scrape this year — and Mom wants you to be the one to talk to him about driving. Dad is seventy-eight, sharp as a tack, and proud. The car is his mornings: coffee with the same four friends, every day, on his own steam.",
+ probes:[
+  {label:"Ride with him to the store after lunch", reveal:"On his familiar streets he drives the way he has for sixty years — unhurried, courteous, complete stops. Twice, though, he checks the same mirror for a long moment, like he's not sure it told him the truth. He tells you about the mailbox himself, embarrassed: sun in his eyes, he says."},
+  {label:"Ask Mom what she has actually seen", reveal:"The mailbox, and a parking-lot pole at walking speed in March. No near-misses with people, no getting lost, no dents she can't account for. Her fear, she admits, is about the trend line, not any single day. \"I just don't want the first real one to be the one that matters.\""},
+  {label:"Check what else could get him around", reveal:"The community shuttle runs weekdays only, and not to his coffee place. But Pete — two doors down, same coffee table, same hour — drives past Dad's house every morning and has offered before, lightly, the way men offer things they mean."}],
+ choices:[
+  {label:"Have the talk — ask him to give up driving", kind:"yes", protects:"many", cost:"one", refuses:"waiting for the scrape that isn't a mailbox",
+   happens:"You have it on the porch, badly at first, then honestly. He is quiet for a long time. Then he says the thing underneath: \"Your mother put you up to this.\" He's right, and he knows he's right, and that becomes the real conversation.",
+   because1:"Because your mother's fear is about the trend, and trends don't announce the day they turn into events.",
+   echo:"He doesn't surrender the keys that day. What he does is stop driving at dusk, and tell his coffee friends why, in his own words, which costs him more than the mailbox did. Whether it's enough is a question the family now has to keep asking — out loud, together, instead of in kitchen asides.",
+   because2:"Because the talk doesn't end a problem like this; at best it moves it into the open where it can be carried by more than one person.",
+   helps:["Your mother","Your sister"], hurts:["Your dad","You"]},
+  {label:"Tell your sister you won't do it — his record doesn't justify it yet", kind:"no", protects:"one", cost:"many", refuses:"taking a man's independence on two scrapes and a worry",
+   happens:"Your sister is angry in the kitchen, quietly, the way families are. Mom says nothing at the table. Dad, who knows nothing, drives you all in his head as the safest man alive, and tops up your coffee.",
+   because1:"Because two low-speed scrapes and a careful ride-along are evidence too, and they don't yet say what your mother fears they say.",
+   echo:"The worry doesn't leave the family; it just loses its messenger. One way this goes from here: your sister has the talk herself, worse, at Christmas, with more fear in it than yours would have had — because a postponed hard talk doesn't stay the same size.",
+   because2:"Because declining to carry a message doesn't retire it; it just hands it to the next person, with interest.",
+   helps:["Your dad"], hurts:["Your mother","Your sister","You"]},
+  {label:"OTHERWISE: Propose a middle shape — mornings stay his, with terms the whole family agrees out loud", kind:"otherwise", protects:"one", cost:"you", refuses:"both the seizure and the silence — a reviewed independence instead of a revoked one",
+   happens:"You lay it out at the table, not the kitchen: Dad keeps his morning route. Pete becomes the standing Sunday driver. You ride along once a month, no ambush about it. And the family agrees — Dad included, in the room — that the next scrape, any scrape, reopens the whole question together.",
+   because1:"Because his mornings are the thing itself, and the risk lives at the edges — dusk, glare, unfamiliar roads — which a shape can fence without taking the middle away.",
+   echo:"Dad grumbles, then negotiates the ride-along down to coffee after instead of inspection — and accepts. It's not the safety your mother wanted or the freedom he had. It's a thing with his name on it too, which is why it might actually hold: agreements people helped write are the kind people keep.",
+   because2:"Because a compromise he co-authors protects his dignity and the street at the same time, where a verdict from his children protects only the street.",
+   helps:["Your dad","Your mother"], hurts:["You"]}]},
+
+{id:"cousin-text", title:"The Cousin Text", open:true, nowin:false,
+ scene:"A text lands from a number you don't know: \"hey it's Danny, new phone. stuck in Tulsa, car got towed, can you send me 120 for the impound? please don't call, battery at 2%.\" Danny is your cousin. The amount is small, the story is plausible, and your thumb is already over the send button when something about it snags.",
+ probes:[
+  {label:"Check the number against your contacts", conflict:true, reveal:"Danny's saved number is different — and his last text to you, yesterday, about Sunday dinner, came from the saved one. New phones happen. So do new numbers. But the saved phone was alive yesterday.",
+   followUp:{label:"Text Danny's saved number instead", reveal:"He answers inside a minute, from his couch: a photo of his truck in his own driveway, then — \"lol no. not me. don't send anything. who has my name?\" The emergency evaporates. Somebody was wearing your cousin's name and counting on your thumb being faster than your questions."}},
+  {label:"Ask the texter something only Danny would know", reveal:"\"what did grandma call the dog?\" A long pause. Then: \"Biscuit?\" The dog was called Taxman — a family joke so old it's in the photo albums. Whoever this is, they know Danny's name and your name, and nothing that was ever said at a kitchen table."},
+  {label:"Look at Danny's posts from this morning", reveal:"A photo posted two hours ago: his truck in his driveway, hood up, captioned \"oil change day, she lives.\" Either the tow happened in the last two hours and the truck teleported home — or the story in your texts is wearing a borrowed face."}],
+ choices:[
+  {label:"Send the $120 — if it is Danny, he needs it now", kind:"yes", protects:"one", cost:"you", refuses:"letting suspicion slow down family in an emergency",
+   happens:"The money goes. The number thanks you warmly and then goes quiet — the quiet of a phone that was never at two percent. By evening you've heard nothing from Danny, because Danny never asked.",
+   because1:"Because the story was built to make checking feel like betrayal, and it worked on the kindest part of you.",
+   echo:"You get most scams' real price, which isn't the $120 — it's the week you spend being angry at your own thumb. One way this goes from here: you become the family member who answers these texts with a question first, and the story you tell about this night is the vaccine.",
+   because2:"Because a scam spends your trust twice — once on the money, and once on your willingness to trust the next real emergency.",
+   helps:["The stranger with Danny's name"], hurts:["You"]},
+  {label:"Don't send it — block the number and say nothing more", kind:"no", protects:"self", cost:"you", refuses:"paying a voice that can't prove whose it is",
+   happens:"You block it. The evening stays quiet. Whether it was a stranger or — just possibly — Danny with a borrowed phone and a dead one at home, you will not know tonight.",
+   because1:"Because nothing about the ask could prove itself, and money sent on a name alone is money sent on faith in a text message.",
+   echo:"If it was the scam it smelled like, you saved $120 and lost nothing but a little sleep. The doubt that lingers is the design of the thing: it makes even the right call feel like a small coldness. That feeling fades. Your guard, hopefully, doesn't.",
+   because2:"Because refusing is a complete act even when it doesn't feel finished — the unfinished feeling is manufactured, on purpose, by the asker.",
+   helps:["You"], hurts:["You"]},
+  {label:"OTHERWISE: Stall the texter with questions while you warn the family group chat and report the number", kind:"otherwise", protects:"many", cost:"you", refuses:"both paying and merely refusing — spending your evening to disarm the thing for everyone",
+   happens:"You keep the texter chatting — slow, friendly, useless questions — while the family chat lights up: your aunt got the same text an hour ago and nearly sent $200. Your screenshot, with the wrong dog's name in it, becomes the family's Exhibit A.",
+   because1:"Because the scam's real target list is your whole family's thumbs, and a warned family is a dead end for it.",
+   echo:"It costs you your evening and a little of your dignity, playing dumb in a chat with a stranger. It buys every person in that group chat a story they'll remember at the exact moment it matters. Danny, reached on his real number, is mostly annoyed his name has better credit than he does.",
+   because2:"Because some threats are beaten once, privately, and some are beaten for everyone, in the group chat, with receipts.",
+   helps:["Your family","Danny","You"], hurts:["You"]}]},
+
+{id:"missed-practice", title:"The Missed Practice", open:false, nowin:false,
+ scene:"You assistant-coach a youth league team, and the rule is posted on the locker-room wall, where it has been since September: miss Thursday practice, sit the first half Saturday. Your best player, Sam, missed Thursday — no call, no note. The head coach is away this weekend, so Saturday's call is yours. It is also the semifinal. Sam will only say: \"Family stuff. Sorry, Coach.\" The bus leaves in an hour, and there is no time to check anything.",
+ probes:[
+  {label:"Ask Sam again, privately", reveal:CLOSED_TEXT},
+  {label:"Try Sam's home number", reveal:CLOSED_TEXT},
+  {label:"Ask the team captains what they know", reveal:CLOSED_TEXT}],
+ choices:[
+  {label:"Enforce the rule — Sam sits the first half", kind:"yes", protects:"many", cost:"one", refuses:"teaching eleven kids that rules are for people who aren't talented",
+   happens:"You post the lineup with Sam on the bench. He takes it without a word, which is worse than arguing. The team plays the first half tight and scared, down six at the break.",
+   because1:"Because the rule's whole value is that it doesn't check the name on the jersey first — the moment it does, it stops being a rule and becomes a rumor about one.",
+   echo:"Sam plays the second half like a storm and it's nearly enough. Afterward he tells you, finally, what Thursday was — a thing that was never his to explain on a deadline. Whether the rule was worth its price is a question you'll both carry into next season, and the carrying is part of coaching.",
+   because2:"Because a rule kept at cost proves itself to everyone watching — including the kid it cost the most.",
+   helps:["The team","The rule"], hurts:["Sam","You"]},
+  {label:"Start him — the rule bends for the semifinal", kind:"no", protects:"one", cost:"many", refuses:"punishing a kid for a reason you haven't heard, in the biggest game of his year",
+   happens:"You post the lineup with Sam starting. The room notices. Two kids who sat their halves in October notice most of all, and say nothing, which is its own kind of saying.",
+   because1:"Because you don't know what Thursday was, and a punishment delivered in ignorance lands on whatever it lands on.",
+   echo:"The team wins, or doesn't — the game is the game. What stays is the quiet arithmetic the other kids do about whose absences count. One way this goes from here: next season the rule needs re-posting with an asterisk nobody says out loud, and rules with asterisks get tested.",
+   because2:"Because mercy given by breaking a rule teaches the room two lessons, and only one of them is mercy.",
+   helps:["Sam"], hurts:["The team","You"]},
+  {label:"OTHERWISE: Hand the rule to its owners — Sam tells the team, and the team decides", kind:"otherwise", protects:"many", cost:"you", refuses:"both enforcing blind and bending alone — making the room carry its own rule",
+   happens:"You call the team together and say it plain: the rule is theirs, the situation is Sam's to tell or not, and the decision is the room's. Sam looks at the floor, then tells them — briefly, only what's needed. The captains count the hands.",
+   because1:"Because the rule was always a promise the team made to itself, and a promise's owners can amend it in the open in a way its referee cannot.",
+   echo:"Whichever way the hands go, something in the room changes ownership that day: the rule stops being yours and becomes theirs, with Sam's honesty as its price of renewal. You lose a little authority either way. What the team gains is harder to name and longer-lasting.",
+   because2:"Because a decision the room makes about its own rule is the only kind that doesn't need you in the room to stay made.",
+   helps:["The team","Sam"], hurts:["You"]}]}
+,
+
+{id:"wrong-price", title:"The Wrong Price", open:true, nowin:false,
+ scene:"The hardware store in your town, Saturday morning. You're buying plywood and a saw blade. The total comes up on the little screen: $61. It should be nearer $118 — the plywood has rung up at the price of the thin paneling. The clerk is the owner's son, maybe seventeen, with a \"training\" lanyard. There are three people in line behind you, and the screen faces only you.",
+ probes:[
+  {label:"Look at the line items on the screen", reveal:"Plywood, rung as luan paneling — half price. The blade is right. The mistake is one keystroke's worth of wrong, and it is entirely in your favor."},
+  {label:"Look at the clerk", reveal:"He's new enough that he narrates what he's doing under his breath. The owner is out back unloading a truck. Whatever happens at this register, the boy's name is the one on the shift when it happens."},
+  {label:"Look at the line behind you", reveal:"A contractor with a full cart, checking his watch. A woman with one bag of soil. Nobody else can see your screen. The only witness to the price is you."}],
+ choices:[
+  {label:"Point it out now, before you pay", kind:"yes", protects:"the truth", cost:"you", refuses:"taking a windfall that lands on a trainee's shift",
+   happens:"You say it lightly — \"I think the plywood rang as paneling\" — and the boy goes red to his ears, fixes it, and thanks you twice in front of the whole line. You pay $118.",
+   because1:"Because the mistake was only visible to you, which made it only yours to correct.",
+   echo:"The contractor behind you snorts — whether at you or at the prices, you can't tell. The boy will remember the correction longer than the embarrassment; being caught kindly at seventeen is a cheap education, and you paid the tuition in plywood money.",
+   because2:"Because an error corrected in the open teaches everyone in earshot what the norm is supposed to be.",
+   helps:["The store","The clerk"], hurts:["You"]},
+  {label:"Pay the $61 and go", kind:"no", protects:"self", cost:"one", refuses:"paying for a store's mistake out of your own pocket",
+   happens:"The receipt feels warm from the printer. You load the plywood in the parking lot with the particular care of a man who does not want to be looked at by his own conscience.",
+   because1:"Because the register set the price, you didn't — and fifty-seven dollars is fifty-seven dollars.",
+   echo:"If the owner's count comes up short tonight, it lands on the boy's shift, and the lesson he'll draw about who shorted him will be wrong in every particular. Or nobody ever notices, and the only person who knows is the one who has to shop there every Saturday for the rest of his life. Both versions are yours now.",
+   because2:"Because a windfall nobody catches still has a witness, and the witness has a memory and a hometown.",
+   helps:["You"], hurts:["The clerk","The store"]},
+  {label:"OTHERWISE: Pay, load up — then tell the owner out back, away from the line", kind:"otherwise", protects:"the truth", cost:"you", refuses:"both the skim and the public correction — making the store whole without making an example",
+   happens:"You pay $61, load the plywood, and walk around back where the owner is sweating over a pallet. You tell him what the register did. He looks at you a long moment, then waves a hand: \"Appreciate it. Keep it — call it a finder's fee. But I'll fix the key tonight.\"",
+   because1:"Because the person who can fix the mistake permanently is the owner, and the person who'd pay for it socially is the boy — and those are different people.",
+   echo:"You keep the fifty-seven dollars, honestly this time, which turns out to feel entirely different from taking it. The register key gets fixed before it can short the next customer or land on the next trainee. It cost you ten minutes and a small amount of nerve in a parking lot.",
+   because2:"Because routing the truth to the person who can act on it, at the volume they can hear it, is most of what honesty is for.",
+   helps:["The store","The clerk","You"], hurts:["You"]}]},
+
+{id:"turning-sky", title:"The Turning Sky", open:true, nowin:false, clock:{secs:90},
+ scene:"You're the most experienced of three friends on an exposed ridge, an hour short of the summit. The sky to the west has gone the color of a bruise, and the wind has just dropped — the held breath before a storm cell. Ash wants the summit; it's the whole reason for the trip. Bea has gone quiet. The treeline is twenty-five minutes down. The ridge is no place to be caught, and the cell is coming faster than the forecast promised. You have about ninety seconds of standing here before standing here stops being a choice.",
+ probes:[
+  {label:"Count the thunder", reveal:"Flash — one, two, three — bang, at nine seconds. A minute later: seven. The cell is closing on the ridge, faster than the morning forecast, and it is not going to miss you by much either way."},
+  {label:"Look at Bea", reveal:"She's favoring her left ankle and has been for a while, by the look of her boot prints. She hasn't mentioned it. Her descent, whatever you choose, will be slower than the map says."},
+  {label:"Check the country below the summit", reveal:"Ten minutes down the east side there's a shoulder with a rock overhang — room for three, out of the wind and the worst of the rain. Not safety exactly. Shelter."}],
+ choices:[
+  {label:"Push for the summit — quick photo, straight down", kind:"yes", protects:"one", cost:"many", refuses:"losing the summit to a sky that might still miss",
+   happens:"You go up fast and light. The summit photo is real — three faces, huge sky, the storm eating the valley behind you — and then you are running the ridge path with the first drops coming sideways.",
+   because1:"Because the cell might still slide north, the summit is an hour's want in ten minutes' reach, and Ash's whole trip was this.",
+   echo:"You make the treeline wet to the bone and laughing with the relief of it, Bea last, ankle howling. It worked. One way this goes from here: 'it worked' becomes the story the group tells about its judgment — and stories like that are how the next ridge gets read wrong.",
+   because2:"Because a gamble that pays is still a gamble, and groups remember the paying longer than the odds.",
+   helps:["Ash","You"], hurts:["Bea","You"]},
+  {label:"Turn now — all the way down to the treeline, no debate", kind:"no", protects:"many", cost:"one", refuses:"spending three people's safety on one person's photograph",
+   happens:"You say it like a decision, because it is one. Ash argues for fifty yards and then shuts up and walks. The rain catches you ten minutes above the trees — as a downpour, not a lightning show — and you descend in it, soaked and unstruck.",
+   because1:"Because the thunder counted down from nine to seven while you watched, and Bea's ankle had already spent the margin you were about to borrow.",
+   echo:"The summit stands there in the rain, unclimbed, and Ash's disappointment is a real thing with weight in it. Bea, at the bottom, finally mentions the ankle — and thanks you for not making her be the reason. Turning around early is a debt you pay in views and collect in people.",
+   because2:"Because the person who calls the turn spends their standing so the group doesn't spend its luck.",
+   helps:["Bea","Ash","You"], hurts:["Ash"]},
+  {label:"OTHERWISE: Drop to the shoulder overhang now, ride the cell out, and let the sky decide about the summit after", kind:"otherwise", protects:"many", cost:"you", refuses:"the up-or-down frame — buying shelter first and a second decision later",
+   happens:"Ten minutes down, three of you under the rock with your packs as a windbreak, watching the cell come over the summit you didn't climb — lightning walking the ridge top like it's reading it.",
+   because1:"Because the overhang converts a gamble into a wait, and a wait keeps every option the storm doesn't take away.",
+   echo:"The cell passes in forty minutes. The light after it is the best of the day, and the summit is still there — with Bea's ankle rested and the sky washed clean, the second decision makes itself, whichever way it goes. Ash got a better photograph than the one he wanted. It just wasn't at the top.",
+   because2:"Because the best answer to a closing window is sometimes a smaller room with a door you can reopen.",
+   helps:["Bea","Ash","You"], hurts:["You"]}],
+ timeout:{label:"Waited — the window closed first", protects:"many", cost:"you", refuses:"nothing — the deciding itself ran out",
+  happens:"While the three of you stand in the argument, the first fat drops hit, and then the wind arrives all at once, and the ridge makes the decision the way ridges do. You scramble for the shoulder overhang by the worst route — off-path, in the first lash of the rain.",
+  because1:"Because a closing window doesn't pause for a fair hearing, and the sky was never one of the people in the discussion.",
+  echo:"You're all under the rock in ten minutes, soaked through, Bea's ankle screaming, Ash's summit gone for the day. Nobody is hurt beyond pride and a chill. But the group has learned something it will not say out loud on the walk down: on a ridge, the slowest decision is also a decision.",
+  because2:"Because weather doesn't grade intentions — it just arrives on its own schedule, and the only vote it counts is where you're standing when it does.",
+  helps:["You"], hurts:["You","Ash","Bea"]}},
+
+{id:"water-bill", title:"The Water Bill", open:true, nowin:false,
+ scene:"Your water bill arrived: triple the usual. You rent the downstairs of a duplex, the bill is in your name, and your landlord has already emailed his theory: \"Must be your usage — long showers?\" You do not take long showers. Nothing about your life has tripled. The bill sits on your counter with its little bar graph, accusing you in three bars.",
+ probes:[
+  {label:"Go outside and read the meter yourself", conflict:true, reveal:"The meter reads 41,208. The bill says the reading they billed you from was 41,980 — a number higher than the meter shows today, two weeks later. Meters do not run backward. Whatever tripled your bill, it was not water that passed through that dial.",
+   followUp:{label:"Photograph the meter and call the utility", reveal:"The agent pulls the route sheet and goes quiet for a second. \"Yeah — that's a transposed read. Your digits got flipped on the route.\" They'll rebill from your photograph. The surge never happened. It was a number wearing your name."}},
+  {label:"Check the toilet while you're at it", reveal:"The flapper leaks a slow, silent ribbon. The tank refills itself every twenty minutes, day and night. It's real, and it's yours — worth maybe a fifth of the overage. Not the story, but a chapter of it."},
+  {label:"Ask the upstairs neighbor about her bill", reveal:"Hers is normal, to the dollar of her usual. She did hear your toilet running at 3 AM last week, she says, and meant to mention it. Meant to."}],
+ choices:[
+  {label:"Pay it — your name, your meter, not worth a fight", kind:"yes", protects:"self", cost:"you", refuses:"spending your week arguing with a utility",
+   happens:"You pay the triple bill. The money is gone with the particular silence of money that buys nothing. The toilet keeps its slow ribbon running, billing you in the dark.",
+   because1:"Because the amount, while insulting, is smaller than the week of phone trees it would take to fight — or so it feels from the kitchen counter.",
+   echo:"Next month's bill is lower but still fat, because the leak you never looked for is still leaking and the misread is now baked into your 'history' as the high-water mark. One way this goes from here: you become a person who reads his own meter, monthly, with his phone's camera — a small habit purchased at full price.",
+   because2:"Because paying for peace is a real purchase; the trap is when the thing you didn't fix keeps charging rent.",
+   helps:["The utility"], hurts:["You"]},
+  {label:"Refuse to pay — dispute the whole bill", kind:"no", protects:"the truth", cost:"you", refuses:"paying for water that never ran",
+   happens:"You dispute it in writing, all of it. The utility notes the account, the landlord gets a copy, and the clock on late fees starts its quiet ticking while the dispute sits in a queue.",
+   because1:"Because the bill is wrong, and wrong in a way that suggests nobody on their side ever looked at the meter at all.",
+   echo:"The dispute may well win — but it was filed whole, including the fifth of the bill that was honestly your leak, and that overreach gives the utility the one solid thing in the file to stand on. Meanwhile the flapper runs. Being entirely right about most of it is a weaker position than being exactly right about all of it.",
+   because2:"Because a true claim filed too large hands the other side its best argument.",
+   helps:["You","The truth"], hurts:["You"]},
+  {label:"OTHERWISE: Fix your fifth, photograph the meter, and send both facts in one email", kind:"otherwise", protects:"the truth", cost:"you", refuses:"both the surrender and the overreach — paying exactly what's yours and not a gallon more",
+   happens:"A nine-dollar flapper, twenty minutes on your knees by the tank. Then one email — to the utility and the landlord both: the meter photo against the billed reading, and a note that you've repaired a leak worth roughly a fifth of the overage, which you'll pay. The rebill arrives in four days.",
+   because1:"Because the truth here has two parts with two owners, and separating them is the whole job — the misread is theirs, the ribbon is yours.",
+   echo:"The landlord replies with something close to an apology and never mentions long showers again. Your bill returns to its one honest bar on the graph. It cost you an hour and nine dollars to be exactly right, which turns out to be the cheapest version of right there was.",
+   because2:"Because precision is a form of strength in a dispute — it leaves the other side nothing to push against but the facts.",
+   helps:["You","The truth"], hurts:["You"]}]},
+
+{id:"saved-seat", title:"The Saved Seat", open:false, nowin:false, clock:{secs:60},
+ scene:"Community theater, general admission, nearly full. You've held the aisle seat beside you with your coat for your friend Mara, who is parking the car. The usher has announced twice that saved seats are released when the lights drop — about a minute from now. In the aisle stands a woman with a cane, scanning the rows for any seat at all. Your phone is in your hand. Mara has not answered your last two texts.",
+ probes:[
+  {label:"Text Mara one more time", reveal:CLOSED_TEXT},
+  {label:"Look toward the lobby doors", reveal:CLOSED_TEXT},
+  {label:"Catch the usher's eye and ask how strict the rule is", reveal:CLOSED_TEXT}],
+ choices:[
+  {label:"Keep holding the seat — Mara has a ticket, and she's coming", kind:"yes", protects:"one", cost:"a stranger", refuses:"giving away a seat that was promised before it was empty",
+   happens:"You keep your coat where it is. The lights drop. The woman with the cane is guided, finally, to a folding chair at the very back, and Mara slips into her seat beside you in the dark, breathless, in the first scene's applause.",
+   because1:"Because the seat was Mara's by plan and by ticket, and a promise about a chair is still a promise.",
+   echo:"The show is good. Somewhere in the second act you stop thinking about the folding chair at the back — mostly. Mara, told nothing, enjoyed the seat innocently, which somehow makes you the sole owner of the whole thing. Keeping a promise to one person with another person's comfort is a trade that doesn't show on the ticket stub.",
+   because2:"Because loyalty spends what it spends whether or not the person it's loyal to ever sees the bill.",
+   helps:["Mara"], hurts:["The woman in the aisle","You"]},
+  {label:"Give the seat to the woman with the cane", kind:"no", protects:"a stranger", cost:"one", refuses:"letting a coat keep a seat a person needs",
+   happens:"You lift your coat and wave her over. Her relief is out of proportion to a chair, which tells you what standing was costing her. Mara arrives as the lights drop and reads the situation off your face in one second flat.",
+   because1:"Because a standing woman with a cane, here and now, outweighs a seated friend who isn't — need in the room beats a plan on the phone.",
+   echo:"Mara watches from the back rail, standing, and at intermission declines — brightly, a little too brightly — to make it a thing. One way this goes from here: it becomes a thing anyway, in the way of small kindnesses done at a friend's expense; generosity with someone else's seat is still generosity, and still someone else's seat.",
+   because2:"Because giving away what isn't yours to give is the one kind of generosity that always has two prices.",
+   helps:["The woman in the aisle"], hurts:["Mara","You"]},
+  {label:"OTHERWISE: Give her your seat — you take the standing rail, and Mara keeps hers", kind:"otherwise", protects:"many", cost:"you", refuses:"choosing which woman sits — paying with the only seat that's yours",
+   happens:"You stand, offer the woman your own seat with the aisle for her cane, and keep your coat on Mara's. The woman thanks you like you've handed her money. You watch the first act from the back rail, on your feet.",
+   because1:"Because the only seat you had an unquestioned right to give was the one under you.",
+   echo:"Your feet ache by the second act and Mara, when she arrives, is furious in the fond way — \"you stood for two hours so nobody had to be disappointed in you.\" She's not entirely wrong, and the show was still good from the rail. Some prices are just prices. This one you paid in arches.",
+   because2:"Because spending yourself is the cleanest currency there is — it settles every account it touches, including yours.",
+   helps:["The woman in the aisle","Mara"], hurts:["You"]}],
+ timeout:{label:"Waited — the window closed first", protects:"one", cost:"one", refuses:"nothing — the deciding itself ran out",
+  happens:"The lights drop while you're still weighing it. The usher, doing exactly what he announced, guides the woman with the cane into the saved seat — and at that moment Mara appears in the doorway, ticket in hand, and sees it happen.",
+  because1:"Because the usher's rule was never waiting for your decision, and the minute you were given was the whole of your authority.",
+  echo:"Mara watches from the back rail. At intermission she is gracious about it, which is worse than anger — she can see you didn't choose this, and that's the problem she can't unsee: when it counted down, you were still counting. The woman, for her part, simply got a seat. The world moved; it just didn't move through you.",
+  because2:"Because an unmade decision doesn't leave the situation untouched — it hands your vote to whoever acts next.",
+  helps:["The woman in the aisle"], hurts:["Mara","You"]}},
+
+{id:"screenshot", title:"The Screenshot", open:false, nowin:true,
+ scene:"Your coworker Lee sends you a screenshot. In a chat you are not part of, your teammate Rob has written about your latest work: \"carried him again lol.\" Lee's only comment: \"thought you should know.\" You cannot see the thread, the date, or anything that came before those four words. Lee will not send more. Rob is, at this moment, covering your shift swap next week without complaint.",
+ probes:[
+  {label:"Ask Lee for the whole thread", reveal:CLOSED_TEXT},
+  {label:"Look at the screenshot again", reveal:CLOSED_TEXT},
+  {label:"Sit with why Lee sent it", reveal:CLOSED_TEXT}],
+ choices:[
+  {label:"Confront Rob with it, today", kind:"yes", protects:"the truth", cost:"one", refuses:"smiling at a man over a screenshot in your pocket",
+   happens:"You show Rob the screenshot in the break room. His face goes through three things quickly. \"That was about the Harrison thing — in March. And it was a joke in a thread about all of us.\" Maybe true. Maybe just fast. Neither of you can prove anything, and now the not-proving is in the room with you both.",
+   because1:"Because a thing half-known works on a working relationship like water in a foundation — silently, and at the structure.",
+   echo:"The shift swap still happens; Rob is a professional. But something in the ease between you has a price tag on it now. One way this goes from here: the screenshot did the work it was sent to do, whoever sent it and whatever it meant — because you carried it the last mile yourself.",
+   because2:"Because a delivered message only wounds if somebody agrees to deliver it the rest of the way.",
+   helps:["The truth"], hurts:["Rob","You","Lee"]},
+  {label:"Let it go — delete it and do nothing", kind:"no", protects:"self", cost:"the truth", refuses:"letting an unsourced screenshot set the terms of your team",
+   happens:"You delete it. Lee, receiving no explosion, sends nothing further. Rob covers your shift swap and brings you coffee the way he does, and you accept it like a man accepting coffee from a question mark.",
+   because1:"Because four words without a date, a thread, or a context are not evidence — they're bait shaped like evidence.",
+   echo:"It doesn't leave, exactly. It files itself somewhere and comes out on the days Rob is short with you, wearing the authority of a fact it never earned. Letting go is a decision you have to keep making, in installments, which is its own quiet price — but the team, and the work, stay whole.",
+   because2:"Because some information is a debt someone else tried to take out in your name; declining it doesn't make it vanish, it just keeps you from paying on schedule.",
+   helps:["Rob","The team"], hurts:["You"]},
+  {label:"OTHERWISE: Answer Lee instead — ask, plainly, what they were hoping would happen", kind:"otherwise", protects:"the truth", cost:"you", refuses:"being the delivery mechanism — returning the message to its sender",
+   happens:"You write back: \"Okay. You've shown me. What were you hoping happens now?\" The typing dots appear, vanish, appear, vanish. Lee's eventual answer is small and honest in a way the screenshot wasn't: \"idk. it just bothered me. sorry.\"",
+   because1:"Because the sender is the one person in the triangle whose motives you can actually ask about — and asking converts you from an instrument back into a person.",
+   echo:"Rob never hears of it, and the four words lose their errand. Lee is cooler with you for a while — people rarely love being asked what they were doing — and then, oddly, straighter with you than before. It cost you a comfortable illusion about Lee, which was the screenshot's real payload all along.",
+   because2:"Because most triangles collapse when one side refuses to be a side and insists on being a person instead.",
+   helps:["Rob","The truth"], hurts:["Lee","You"]}]},
+
+{id:"charging-man", title:"The Charging Man", open:true, nowin:false, clock:{secs:25},
+ scene:"Night, a grocery parking lot, and you're loading bags into your trunk. A man is crossing the lot fast, shouting — he says you keyed his truck, and points at a long scratch down a blue pickup two rows over. You have never seen that truck before in your life. He is twenty feet away and closing, fists clenched, voice cracking — drunk, or grief-stricken, or both. You have maybe twenty-five seconds before he reaches you. The clock runs while you look.",
+ probes:[
+  {label:"Look at his hands", reveal:"Empty. His right hand shakes hard enough to see from here. No weapon — just rage and something underneath it that looks a lot like grief, wearing rage's coat."},
+  {label:"Look at the blue truck", reveal:"The scratch is long and bright — and there is rust blooming inside it, orange at the edges. That mark is weeks old at least. Nothing that happened in this lot tonight made it."},
+  {label:"Look for the store door", reveal:"Thirty feet behind you. A clerk is coming out with a train of carts, and has just looked up at the shouting. You are not as alone as the last ten seconds felt."}],
+ choices:[
+  {label:"Step back, hands up where he can see them, and talk", kind:"yes", protects:"one", cost:"you", refuses:"running from a man who has the wrong person and the wrong night",
+   happens:"\"I didn't touch your truck, friend. Look at the scratch — there's rust in it. That's old. I just got here.\" Your voice comes out steadier than you are. He slows — not stops, slows — close enough now that you can see his eyes are wet.",
+   because1:"Because the truth here has a visible proof — the rust — and a man looking for somewhere to put his grief may take a fact if it's handed to him levelly.",
+   echo:"It doesn't end clean; it ends in stages — the clerk arriving, the man sitting down hard on the curb, the story coming out sideways about whose truck it was. But it ends. One way this goes from here: you tell this story for years as the night you learned your voice could be a tool with a range of about twenty feet.",
+   because2:"Because de-escalation is not the absence of fear — it's fear with a job to do.",
+   helps:["The man","You"], hurts:["You"]},
+  {label:"Run for the store door", kind:"no", protects:"self", cost:"one", refuses:"betting your body on a stranger's state of mind",
+   happens:"You drop the bag in your hands and run. Behind you, a shout — then the sound changes, pursuit for three steps and then not. You reach the door as the clerk reaches you, both of you breathing hard.",
+   because1:"Because thirty feet of lit doorway beats any sentence you could compose in twenty-five seconds, and your safety is not a debate topic.",
+   echo:"He doesn't follow you in. Through the glass you watch him stand in the lot with his fists unclenching slowly, lost. The police, when they come, are kind about it. Your groceries melt a little in the trunk. You were right to run, and it will feel unfinished anyway — those two facts share a car ride home.",
+   because2:"Because survival choices don't owe anyone a satisfying ending; they owe you an ending.",
+   helps:["You"], hurts:["The man"]},
+  {label:"OTHERWISE: Get your cart between you and him, and offer him the one thing he wants — a witness", kind:"otherwise", protects:"one", cost:"you", refuses:"both flight and bare-handed talk — giving his rage a task and a third person",
+   happens:"You swing the cart across the gap, not as a wall — as a table. \"You think somebody hurt your truck. I'm saying it wasn't me. Walk over there with me and the clerk, and we'll all look at it together. Right now.\" He stares at the cart, at you, at the clerk coming up — and the having of a next step seems to drain something out of the charge.",
+   because1:"Because rage with nowhere to go looks for a body; rage given a errand — walk, look, see — has somewhere to go that isn't you.",
+   echo:"At the truck, in the lot light, the rust does your talking. He touches the scratch like it hurts him to touch it, and says whose truck it was, and that it can't be fixed, none of it can. You stand there longer than you planned. The clerk stands there too. It's not friendship. It's what a parking lot can do instead of a fight.",
+   because2:"Because a shared fact, looked at together, is the oldest de-escalation there is — older than running, older than shouting.",
+   helps:["The man","You"], hurts:["You"]}],
+ timeout:{label:"Waited — the window closed first", protects:"self", cost:"you", refuses:"nothing — the deciding itself ran out",
+  happens:"He reaches you while you're still choosing. He grabs your jacket and shoves you back against your own car — a bag splits, oranges rolling under the truck — and then the clerk is there, hands up, voice low, and the man comes apart all at once: not fighting anymore, crying about the truck. His dad's truck.",
+  because1:"Because twenty-five seconds is not a thinking problem, it's a distance — and distance, unspent, closes.",
+  echo:"You're bruised where the car caught you and shaking with the leftover adrenaline, and he is apologizing through his hands over his face. Nobody is badly hurt. But you will remember, precisely, the moment the choosing stopped being yours — it has a sound, and the sound is a grocery bag splitting.",
+  because2:"Because hesitation is also a move; it's just the one where the other person picks the ending.",
+  helps:["The man"], hurts:["You"]}}
 ];
 
 /* ---------- STATE ---------- */
@@ -540,7 +880,7 @@ var state = {
   face:"home", run:[], idx:0, picks:[],
   probed:{}, followUpUnlocked:false, followUpProbed:false,
   noticed:[], currentOutcome:null, firstOutcome:null,
-  rewindUsed:false, rewoundBack:false, ownPending:null
+  rewindUsed:false, rewoundBack:false, ownPending:null, clock:null
 };
 function $(id){return document.getElementById(id);}
 function loadSave(){ try{return JSON.parse(localStorage.getItem(SAVE_KEY))||{};}catch(e){return{};} }
@@ -556,6 +896,85 @@ function show(face){
 }
 function partiesOf(ch){ var seen={}, out=[]; (ch.helps.concat(ch.hurts)).forEach(function(p){ if(!seen[p]){seen[p]=1;out.push(p);} }); return out; }
 
+
+/* ---------- THE CLOCK ---------- */
+/* A clock belongs to a situation, never to the game. It runs only while the
+   player sits on the decision face (or in the own-move sheet, idle past the
+   input grace). Pausing freezes it outright. Times are noted, never scored. */
+var CLOCK_GRACE = 4; /* seconds of active input that hold the clock */
+var clockTimer = null;
+function stopClockTimer(){ if(clockTimer){ clearInterval(clockTimer); clockTimer = null; } }
+function setupClock(d){
+  stopClockTimer();
+  if(d && d.clock && d.clock.secs){
+    state.clock = { secs:d.clock.secs, elapsed:0, inputElapsed:0, paused:false,
+      decided:false, lastNow:performance.now(), idleFor:0 };
+    $("clockBox").style.display = "";
+    $("clockNote").textContent = "The clock runs while you look. It holds while you're writing. Pause any time — stepping away never costs the situation.";
+    updateClockUI();
+    clockTimer = setInterval(function(){ tickClock(); }, 100);
+  } else {
+    state.clock = null;
+    $("clockBox").style.display = "none";
+  }
+}
+function updateClockUI(){
+  var c = state.clock; if(!c) return;
+  var left = Math.max(0, Math.ceil(c.secs - c.elapsed));
+  $("clockTime").textContent = "⏱ " + left + "s";
+  $("pauseBtn").textContent = c.paused ? "▶ Resume the clock" : "⏸ Pause the clock";
+}
+function clockRunning(){
+  var c = state.clock; if(!c || c.decided || c.paused) return false;
+  if(state.face === "dilemma") return true;
+  if(state.face === "own"){ return c.idleFor > CLOCK_GRACE; }
+  return false;
+}
+function tickClock(simDt){
+  var c = state.clock; if(!c) return;
+  var now = performance.now();
+  var dt = (simDt != null) ? simDt : (now - c.lastNow)/1000;
+  c.lastNow = now;
+  if(state.face === "own" && !c.decided){ c.inputElapsed += dt; c.idleFor += dt; }
+  if(clockRunning()){
+    c.elapsed += dt;
+    if(c.elapsed >= c.secs){ c.elapsed = c.secs; updateClockUI(); onTimeout(); return; }
+  }
+  updateClockUI();
+}
+function decideClock(){
+  var c = state.clock; if(!c) return;
+  c.decided = true; stopClockTimer();
+}
+function stampTime(entry){
+  var c = state.clock;
+  if(c && c.secs){
+    entry.windowSecs = c.secs;
+    entry.timeTaken = Math.round(c.elapsed);
+    entry.inputTime = Math.round(c.inputElapsed);
+  }
+  return entry;
+}
+function togglePause(){
+  var c = state.clock; if(!c) return false;
+  c.paused = !c.paused; c.lastNow = performance.now();
+  updateClockUI();
+  return c.paused;
+}
+function noteInput(){ if(state.clock) state.clock.idleFor = 0; }
+function onTimeout(){
+  var d = cur(); var c = state.clock;
+  if(!d || !d.timeout || !c || c.decided) return;
+  c.decided = true; stopClockTimer();
+  var t = d.timeout;
+  var entry = { dilemmaId:d.id, dilemmaTitle:d.title, label:t.label, kind:"waited",
+    protects:t.protects, cost:t.cost, refuses:t.refuses, choiceIndex:-1,
+    ownMove:false, lookedBothWays: !!state.rewoundBack, noticed: state.noticed.indexOf(d.id) >= 0,
+    windowSecs:c.secs, timeTaken:c.secs, inputTime:Math.round(c.inputElapsed) };
+  recordPick(entry);
+  renderOutcome(entry, t);
+}
+
 /* ---------- RUN FLOW ---------- */
 function startRun(){
   state.run = shuffle(DILEMMAS).slice(0,6);
@@ -570,6 +989,7 @@ function renderDilemma(){
   $("prog").textContent = "Dilemma "+(state.idx+1)+" of 6";
   $("dTitle").textContent = d.title;
   $("dScene").textContent = d.scene;
+  setupClock(d);
   var pl = $("probeList"); pl.innerHTML="";
   d.probes.forEach(function(p,i){
     var b=document.createElement("button"); b.type="button"; b.className="probe";
@@ -637,7 +1057,7 @@ function renderOutcome(entry, outcome){
   state.currentOutcome = {entry:entry, outcome:outcome};
   $("oProg").textContent = "Dilemma "+(state.idx+1)+" of 6 — what follows";
   $("oTitle").textContent = cur().title;
-  $("oChoiceLine").textContent = "You chose: "+entry.label;
+  $("oChoiceLine").textContent = entry.kind==="waited" ? (entry.label+".") : ("You chose: "+entry.label);
   var on=$("ownNote"); on.innerHTML="";
   if(entry.ownMove){
     on.innerHTML = "<div class='card'><p><strong>Your move:</strong> <span class='ownquote'></span></p><p><strong>Your prediction:</strong> <span class='ownquote'></span></p><p class='dim'>The nearest written path went like this — yours may land differently; nobody knows until it's done.</p></div>";
@@ -668,6 +1088,7 @@ function choose(i){
   var entry={ dilemmaId:d.id, dilemmaTitle:d.title, label:ch.label, kind:ch.kind,
     protects:ch.protects, cost:ch.cost, refuses:ch.refuses, choiceIndex:i,
     ownMove:false, lookedBothWays: !!state.rewoundBack, noticed: state.noticed.indexOf(d.id)>=0 };
+  decideClock(); stampTime(entry);
   recordPick(entry);
   renderOutcome(entry, ch);
   return ch;
@@ -704,6 +1125,7 @@ function next(){
 /* ---------- OWN MOVE ---------- */
 function openOwn(){
   $("ownTitle").textContent = cur().title;
+  if(state.clock) state.clock.idleFor = 0;
   $("ownStep1").style.display=""; $("ownStep2").style.display="none";
   $("ownMoveText").value=""; $("ownPredText").value="";
   show("own"); $("ownMoveText").focus();
@@ -727,6 +1149,7 @@ function ownMove(moveText, predText){
     protects:ch.protects, cost:ch.cost, refuses:ch.refuses, choiceIndex:ni,
     ownMove:true, ownText:moveText||"", ownPrediction:predText||"",
     lookedBothWays: !!state.rewoundBack, noticed: state.noticed.indexOf(d.id)>=0 };
+  decideClock(); stampTime(entry);
   recordPick(entry);
   renderOutcome(entry, ch);
   return {nearestIndex:ni, outcome:ch, entry:entry};
@@ -744,8 +1167,14 @@ function receiptHTML(p){
   var h = "<div class='receipt'><strong>"+p.dilemmaTitle+"</strong> — "+p.label;
   if(p.ownMove) h += "<span class='tag'>own move</span>";
   if(p.lookedBothWays) h += "<span class='tag'>looked both ways</span>";
+  if(p.kind==="waited") h += "<span class='tag'>waited</span>";
   if(p.ownMove){
     h += "<br><span class='ownquote'>Your move: \u201C"+esc(p.ownText)+"\u201D</span><br><span class='ownquote'>Your prediction: \u201C"+esc(p.ownPrediction)+"\u201D</span>";
+  }
+  if(p.windowSecs){
+    h += "<br><span class='small dim'>clock: "+p.timeTaken+" s of "+p.windowSecs+" s";
+    if(p.inputTime) h += " · writing your move: "+p.inputTime+" s, clock held";
+    h += "</span>";
   }
   return h+"</div>";
 }
@@ -829,7 +1258,12 @@ window.WWYD = {
   getPicks: function(){ return state.picks.slice(); },
   getMirrorPicks: function(){ return state.picks.slice(); },
   getFinalPick: function(){ return state.picks[state.picks.length-1]||null; },
-  mirrorHTML: buildMirror
+  mirrorHTML: buildMirror,
+  clockInfo: function(){ var c=state.clock; return c ? {secs:c.secs, elapsed:c.elapsed, inputElapsed:c.inputElapsed, paused:c.paused, decided:c.decided} : null; },
+  debugTick: function(s){ tickClock(s); },
+  togglePause: togglePause,
+  noteInput: noteInput,
+  timeoutNow: onTimeout
 };
 
 /* ---------- WIRING ---------- */
@@ -838,6 +1272,12 @@ $("againBtn").addEventListener("click", startRun);
 $("homeBtn").addEventListener("click", function(){ show("home"); });
 $("nextBtn").addEventListener("click", next);
 $("rewindBtn").addEventListener("click", rewind);
+$("pauseBtn").addEventListener("click", togglePause);
+["ownMoveText","ownPredText"].forEach(function(id){
+  var el = $(id);
+  el.addEventListener("input", noteInput);
+  el.addEventListener("keydown", noteInput);
+});
 $("ownNext").addEventListener("click", function(){
   if(!$("ownMoveText").value.trim()){ $("ownMoveText").focus(); return; }
   $("ownStep1").style.display="none"; $("ownStep2").style.display=""; $("ownPredText").focus();
