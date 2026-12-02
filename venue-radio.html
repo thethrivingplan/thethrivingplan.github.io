@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#101d33" />
+<title>Venue Radio — Listen</title>
+<link rel="manifest" href="manifest-venue-radio.json" />
+<link rel="apple-touch-icon" href="app-icons/icon-192.png" />
+<link rel="icon" href="data:," />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root{
+    --cream:#faf3e1;
+    --paper:#fffaf0;
+    --navy:#101d33;
+    --navy-soft:rgba(16,29,51,.72);
+    --coral:#ff6a55;
+    --coral-dark:#e04a36;
+    --line:rgba(16,29,51,.16);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --cream:#0b1526;
+      --paper:#16233c;
+      --navy:#faf3e1;
+      --navy-soft:rgba(250,243,225,.72);
+      --line:rgba(250,243,225,.22);
+    }
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:var(--cream);
+    color:var(--navy);
+    font-family:"Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  button, input{ font:inherit; }
+  button, [role="button"], summary, input:not([type="checkbox"],[type="radio"]){ min-height:2.25rem; }
+  :focus-visible{ outline:3px solid var(--coral); outline-offset:2px; }
+
+  .wrap{
+    max-width:560px;
+    margin:0 auto;
+    padding:16px 16px calc(20px + env(safe-area-inset-bottom));
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    min-height:100dvh;
+  }
+
+  /* Header */
+  header.top{ display:flex; flex-direction:column; gap:6px; }
+  .top-row{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .wordmark{
+    font-weight:800; font-size:30px; line-height:1; letter-spacing:.04em;
+    margin:0;
+  }
+  .tagline{ margin:0; color:var(--navy-soft); font-size:15px; line-height:1.35; }
+  .pill{
+    flex:none;
+    display:inline-flex; align-items:center;
+    min-height:40px; padding:8px 16px;
+    border:2px solid var(--navy); border-radius:999px;
+    background:var(--paper); color:var(--navy);
+    font-weight:700; font-size:14px; text-decoration:none;
+  }
+  .pill:active{ background:var(--coral); color:#fff; }
+
+  .card{
+    background:var(--paper);
+    border:2px solid var(--navy);
+    border-radius:15px;
+  }
+
+  /* Room line / tune-in form */
+  .room-card{ padding:14px 16px; }
+  .room-line{ margin:0; font-size:17px; }
+  .room-line strong{ font-weight:800; }
+  .tune-form{ display:flex; flex-direction:column; gap:10px; }
+  .tune-form label{ font-weight:700; font-size:15px; }
+  .tune-row{ display:flex; gap:10px; }
+  .tune-row input{
+    flex:1; min-width:0;
+    padding:10px 12px;
+    border:2px solid var(--navy); border-radius:10px;
+    background:var(--cream); color:var(--navy);
+    font-size:16px;
+  }
+  .btn{
+    border:2px solid var(--navy); border-radius:10px;
+    background:var(--paper); color:var(--navy);
+    font-weight:700; padding:10px 18px; cursor:pointer;
+    min-height:48px;
+  }
+  .btn-primary{ background:var(--coral); color:#fff; }
+  .btn-primary:active{ background:var(--coral-dark); }
+  .btn:disabled{ opacity:.45; cursor:default; }
+
+  /* Status */
+  .status{
+    margin:0; padding:11px 14px;
+    border:2px solid var(--navy); border-radius:12px;
+    background:var(--paper);
+    font-size:15px; font-weight:600; line-height:1.4;
+  }
+  .status.error{ border-color:var(--coral-dark); color:var(--coral-dark); }
+
+  /* Channels */
+  .channels{ display:flex; flex-direction:column; gap:10px; }
+  .waiting{
+    padding:16px; text-align:center; color:var(--navy-soft);
+    font-size:15px; font-weight:600;
+  }
+  .channel{
+    display:flex; align-items:center; gap:12px;
+    width:100%; min-height:64px;
+    padding:12px 16px;
+    border:2px solid var(--navy); border-radius:15px;
+    background:var(--paper); color:var(--navy);
+    text-align:left; cursor:pointer;
+  }
+  .channel .dot{
+    flex:none; width:13px; height:13px; border-radius:50%;
+    background:var(--coral);
+    box-shadow:0 0 0 3px rgba(255,106,85,.25);
+  }
+  .channel .dot.off{ background:var(--navy-soft); box-shadow:none; opacity:.5; }
+  @media (prefers-reduced-motion: no-preference){
+    .channel .dot.live{ animation:pulse 1.8s ease-in-out infinite; }
+    @keyframes pulse{ 0%,100%{ box-shadow:0 0 0 3px rgba(255,106,85,.25);} 50%{ box-shadow:0 0 0 6px rgba(255,106,85,.12);} }
+  }
+  .channel .ch-name{ flex:1; min-width:0; font-size:21px; font-weight:700; line-height:1.15; overflow-wrap:anywhere; }
+  .channel .ch-state{ flex:none; font-size:12px; font-weight:800; letter-spacing:.06em; color:var(--navy-soft); text-align:right; }
+  .channel.playing{ background:var(--coral); color:#fff; }
+  .channel.playing .ch-state{ color:#fff; }
+  .channel.playing .dot{ background:#fff; box-shadow:0 0 0 3px rgba(255,255,255,.35); }
+  .channel.off-air{ opacity:.45; cursor:default; }
+
+  /* Play bar */
+  .playbar{ padding:14px 16px; display:flex; flex-direction:column; gap:10px; }
+  .now{ margin:0; font-size:16px; font-weight:700; line-height:1.35; }
+  .play-row{ display:flex; align-items:center; gap:12px; }
+  .vol-label{ font-size:13px; font-weight:700; color:var(--navy-soft); flex:none; }
+  input[type="range"]{
+    flex:1; min-width:0; height:40px;
+    accent-color:var(--coral); cursor:pointer;
+  }
+  .stop-btn{ flex:none; min-height:48px; padding:10px 20px; }
+
+  /* Honest limits */
+  details.limits{ padding:0; overflow:hidden; }
+  details.limits summary{
+    padding:13px 16px; font-weight:700; font-size:15px; cursor:pointer;
+    list-style:none; display:flex; align-items:center; min-height:48px;
+  }
+  details.limits summary::-webkit-details-marker{ display:none; }
+  details.limits summary::after{ content:"+"; margin-left:auto; font-weight:800; font-size:20px; line-height:1; }
+  details.limits[open ] summary::after{ content:"–"; }
+  .limits-body{ padding:0 16px 14px; border-top:1px solid var(--line); }
+  .limits-body p{ margin:10px 0 0; font-size:14px; line-height:1.5; color:var(--navy-soft); }
+  .limits-body p strong{ color:var(--navy); }
+
+  footer{ margin-top:auto; text-align:center; padding-top:6px; }
+  footer .free{ margin:0; font-weight:800; font-size:16px; }
+  footer .fine{ margin:4px 0 0; font-size:13px; color:var(--navy-soft); line-height:1.45; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="top-row">
+      <h1 class="wordmark">VENUE RADIO</h1>
+      <a class="pill" href="venue-radio-host.html">Host a room</a>
+    </div>
+    <p class="tagline">This place's own radio — on your own headphones.</p>
+  </header>
+
+  <section class="card room-card" id="roomArea" aria-live="polite"></section>
+
+  <p class="status" id="status" role="status" aria-live="polite">Starting up…</p>
+
+  <section class="channels" id="channels" aria-label="Channels">
+    <div class="card waiting" id="channelsWaiting">Looking for channels…</div>
+  </section>
+
+  <section class="card playbar" aria-label="Playback">
+    <p class="now" id="nowPlaying">Nothing playing — tap a live channel.</p>
+    <div class="play-row">
+      <label class="vol-label" for="volume">Volume</label>
+      <input type="range" id="volume" min="0" max="100" value="80" step="1" />
+      <button type="button" class="btn stop-btn" id="stopBtn" disabled>Stop</button>
+    </div>
+  </section>
+
+  <details class="card limits">
+    <summary>Good to know before you listen</summary>
+    <div class="limits-body">
+      <p><strong>There's a short delay in the sound.</strong> Fine for listening — not for DJ sync or singing along to the room.</p>
+      <p><strong>This is a test build.</strong> Every listener connects straight to the host's device, so a room holds a handful of listeners (about six). If the host goes off air, the music stops.</p>
+      <p><strong>Keep this page open.</strong> Your browser may pause the sound when the screen locks.</p>
+      <p><strong>The room name is the only key.</strong> Anyone who knows it can listen — there's no password.</p>
+      <p><strong>Nothing is recorded.</strong> There is no server copy of anything you hear.</p>
+      <p><strong>How it connects:</strong> introductions run through the public PeerJS broker and Google's STUN servers. The audio itself travels device-to-device, encrypted, as WebRTC always is.</p>
+      <p><strong>Your volume is yours.</strong> Your earbuds' own modes — quiet, immersion, transparency — are the level. Nobody here can make it louder than you set it.</p>
+    </div>
+  </details>
+
+  <footer>
+    <p class="free">Free. Always free.</p>
+    <p class="fine">Venue Radio is a Thriving Plan build. No ads, no accounts, no paywall.</p>
+  </footer>
+
+</div>
+
+<audio id="player" autoplay playsinline></audio>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Protocol constants (must match the host page exactly) ---------- */
+  var PEER_CONFIG = { config: { iceServers: [ { urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' } ] } };
+
+  function cyrb53(str, seed){ var h1 = 0xdeadbeef ^ (seed|0), h2 = 0x41c6ce57 ^ (seed|0); for (var i = 0, ch; i < str.length; i++) { ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); } h1 = Math.imul(h1 ^ (h1>>>16), 2246822507) ^ Math.imul(h2 ^ (h2>>>13), 3266489909); h2 = Math.imul(h2 ^ (h2>>>16), 2246822507) ^ Math.imul(h1 ^ (h1>>>13), 3266489909); return (h2>>>0).toString(16).padStart(8,'0') + (h1>>>0).toString(16).padStart(8,'0'); }
+
+  var LISTENER_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+  function normalizeRoom(name) {
+    return String(name == null ? '' : name).trim().toLowerCase().replace(/\s+/g, ' ');
+  }
+
+  function randomSuffix() {
+    var out = '';
+    var values = null;
+    try {
+      if (window.crypto && window.crypto.getRandomValues) {
+        values = new Uint8Array(6);
+        window.crypto.getRandomValues(values);
+      }
+    } catch (e) { values = null; }
+    for (var i = 0; i < 6; i++) {
+      var n = values ? values[i] : Math.floor(Math.random() * 256);
+      out += LISTENER_ALPHABET.charAt(n % LISTENER_ALPHABET.length);
+    }
+    return out;
+  }
+
+  /* ---------- Elements ---------- */
+  var roomArea = document.getElementById('roomArea');
+  var statusEl = document.getElementById('status');
+  var channelsEl = document.getElementById('channels');
+  var nowEl = document.getElementById('nowPlaying');
+  var volumeEl = document.getElementById('volume');
+  var stopBtn = document.getElementById('stopBtn');
+  var audio = document.getElementById('player');
+
+  function setStatus(msg, isError) {
+    statusEl.textContent = msg;
+    if (isError) { statusEl.classList.add('error'); } else { statusEl.classList.remove('error'); }
+  }
+
+  /* ---------- Room from the URL ---------- */
+  var roomParam = null;
+  try { roomParam = new URLSearchParams(window.location.search).get('room'); } catch (e) { roomParam = null; }
+  var roomDisplay = roomParam ? String(roomParam).trim() : '';
+  var roomKey = normalizeRoom(roomParam || '');
+
+  if (!roomKey) {
+    /* No room: show the tune-in form. */
+    var form = document.createElement('form');
+    form.className = 'tune-form';
+    var label = document.createElement('label');
+    label.setAttribute('for', 'roomInput');
+    label.textContent = 'What room are you in?';
+    var row = document.createElement('div');
+    row.className = 'tune-row';
+    var input = document.createElement('input');
+    input.id = 'roomInput';
+    input.type = 'text';
+    input.placeholder = 'Room name';
+    input.autocomplete = 'off';
+    input.setAttribute('aria-label', 'Room name');
+    var tuneBtn = document.createElement('button');
+    tuneBtn.type = 'submit';
+    tuneBtn.className = 'btn btn-primary';
+    tuneBtn.textContent = 'Tune in';
+    row.appendChild(input);
+    row.appendChild(tuneBtn);
+    form.appendChild(label);
+    form.appendChild(row);
+    roomArea.appendChild(form);
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var name = input.value.trim();
+      if (!name) { setStatus('Type the room name first — it\'s on the QR code or the table card.', true); input.focus(); return; }
+      window.location.href = window.location.pathname + '?room=' + encodeURIComponent(name);
+    });
+    setStatus('Type the room name to tune in — or scan the room\'s QR code.');
+    document.getElementById('channelsWaiting').textContent = 'Channels appear once you tune in to a room.';
+    return;
+  }
+
+  /* Room present: "You're in <Room>" */
+  var roomLine = document.createElement('p');
+  roomLine.className = 'room-line';
+  roomLine.appendChild(document.createTextNode('You\'re in '));
+  var roomStrong = document.createElement('strong');
+  roomStrong.textContent = roomDisplay;
+  roomLine.appendChild(roomStrong);
+  roomArea.appendChild(roomLine);
+
+  /* ---------- State ---------- */
+  var prefix = 'ttp-radio-' + cyrb53(roomKey, 0) + '-';
+  var guideId = prefix + 'guide';
+  var peer = null;
+  var guideConn = null;
+  var guideOpened = false;
+  var guideTimer = null;
+  var guide = null;               /* latest guide object from the host */
+  var currentCall = null;
+  var pendingIndex = -1;          /* channel we're calling, stream not yet arrived */
+  var playingIndex = -1;          /* channel actually playing */
+  var silentCtx = null;
+  var silentStream = null;
+
+  /* ---------- Volume ---------- */
+  audio.volume = 0.8;
+  volumeEl.addEventListener('input', function () {
+    audio.volume = (parseInt(volumeEl.value, 10) || 0) / 100;
+  });
+
+  /* ---------- Silent stream (PeerJS needs a stream to place a call) ---------- */
+  function getSilentStream() {
+    if (silentStream) { return silentStream; }
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        silentCtx = new AC();
+        silentStream = silentCtx.createMediaStreamDestination().stream;
+        return silentStream;
+      }
+    } catch (e) { /* fall through */ }
+    try { silentStream = new MediaStream(); } catch (e) { silentStream = null; }
+    return silentStream;
+  }
+
+  /* ---------- Channel rendering ---------- */
+  function renderChannels() {
+    channelsEl.innerHTML = '';
+    if (!guide || !guide.channels || !guide.channels.length) {
+      var empty = document.createElement('div');
+      empty.className = 'card waiting';
+      empty.textContent = 'No channels yet — the host hasn\'t set any up.';
+      channelsEl.appendChild(empty);
+      return;
+    }
+    guide.channels.forEach(function (ch, i) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'channel';
+      var dot = document.createElement('span');
+      var name = document.createElement('span');
+      name.className = 'ch-name';
+      name.textContent = ch && ch.name ? String(ch.name) : ('Channel ' + (i + 1));
+      var state = document.createElement('span');
+      state.className = 'ch-state';
+      var live = !!(ch && ch.live);
+      if (playingIndex === i || pendingIndex === i) {
+        btn.classList.add('playing');
+        dot.className = 'dot live';
+        state.textContent = pendingIndex === i && playingIndex !== i ? 'CONNECTING…' : 'PLAYING';
+      } else if (live) {
+        dot.className = 'dot live';
+        state.textContent = 'LIVE — TAP TO LISTEN';
+      } else {
+        btn.classList.add('off-air');
+        btn.disabled = true;
+        dot.className = 'dot off';
+        state.textContent = 'OFF AIR';
+      }
+      btn.appendChild(dot);
+      btn.appendChild(name);
+      btn.appendChild(state);
+      if (live) {
+        btn.addEventListener('click', function () { toggleChannel(i); });
+      }
+      channelsEl.appendChild(btn);
+    });
+  }
+
+  function channelName(i) {
+    if (guide && guide.channels && guide.channels[i] && guide.channels[i].name) {
+      return String(guide.channels[i].name);
+    }
+    return 'Channel ' + (i + 1);
+  }
+
+  /* ---------- Playback ---------- */
+  function updatePlayBar() {
+    if (playingIndex >= 0) {
+      nowEl.textContent = 'Listening to ' + channelName(playingIndex);
+      stopBtn.disabled = false;
+    } else if (pendingIndex >= 0) {
+      nowEl.textContent = 'Connecting to ' + channelName(pendingIndex) + '…';
+      stopBtn.disabled = false;
+    } else {
+      nowEl.textContent = 'Nothing playing — tap a live channel.';
+      stopBtn.disabled = true;
+    }
+  }
+
+  function stopListening(statusMsg, isError) {
+    if (currentCall) {
+      try { currentCall.close(); } catch (e) {}
+      currentCall = null;
+    }
+    pendingIndex = -1;
+    playingIndex = -1;
+    try { audio.pause(); } catch (e) {}
+    audio.srcObject = null;
+    updatePlayBar();
+    renderChannels();
+    if (statusMsg) { setStatus(statusMsg, !!isError); }
+  }
+
+  function toggleChannel(i) {
+    if (playingIndex === i || pendingIndex === i) {
+      stopListening('Stopped. Tap a live channel whenever you\'re ready.');
+      return;
+    }
+    startListening(i);
+  }
+
+  function startListening(i) {
+    if (currentCall) {
+      try { currentCall.close(); } catch (e) {}
+      currentCall = null;
+    }
+    playingIndex = -1;
+    pendingIndex = i;
+    if (silentCtx && silentCtx.state === 'suspended') {
+      try { silentCtx.resume(); } catch (e) {}
+    }
+    var stream = getSilentStream();
+    if (silentCtx && silentCtx.state === 'suspended') {
+      try { silentCtx.resume(); } catch (e) {}
+    }
+    updatePlayBar();
+    renderChannels();
+    setStatus('Calling ' + channelName(i) + '…');
+    var call;
+    try {
+      call = peer.call(prefix + 'ch' + i, stream);
+    } catch (e) {
+      pendingIndex = -1;
+      updatePlayBar();
+      renderChannels();
+      setStatus('Couldn\'t call ' + channelName(i) + ' — try again in a moment.', true);
+      return;
+    }
+    if (!call) {
+      pendingIndex = -1;
+      updatePlayBar();
+      renderChannels();
+      setStatus('Couldn\'t call ' + channelName(i) + ' — try again in a moment.', true);
+      return;
+    }
+    currentCall = call;
+    call.on('stream', function (remoteStream) {
+      if (currentCall !== call) { return; }
+      pendingIndex = -1;
+      playingIndex = i;
+      audio.srcObject = remoteStream;
+      var p = null;
+      try { p = audio.play(); } catch (e) {}
+      if (p && p.catch) { p.catch(function () { /* browser held the sound; the stream is attached and will start on the next tap */ }); }
+      updatePlayBar();
+      renderChannels();
+      setStatus('You\'re listening to ' + channelName(i) + '.');
+    });
+    call.on('close', function () {
+      if (currentCall !== call) { return; }
+      currentCall = null;
+      var wasPlaying = playingIndex === i || pendingIndex === i;
+      pendingIndex = -1;
+      playingIndex = -1;
+      audio.srcObject = null;
+      updatePlayBar();
+      renderChannels();
+      if (wasPlaying) { setStatus(channelName(i) + ' stopped — the host may have taken it off air.', true); }
+    });
+    call.on('error', function () {
+      if (currentCall !== call) { return; }
+      stopListening(channelName(i) + ' isn\'t answering right now — try another channel.', true);
+    });
+  }
+
+  stopBtn.addEventListener('click', function () {
+    stopListening('Stopped. Tap a live channel whenever you\'re ready.');
+  });
+
+  /* ---------- Guide handling ---------- */
+  function onGuide(msg) {
+    if (!msg || msg.t !== 'guide') { return; }
+    var wasPlaying = playingIndex;
+    var wasPending = pendingIndex;
+    guide = msg;
+    if (msg.room) {
+      roomStrong.textContent = String(msg.room);
+    }
+    /* If the channel we're on went off air, stop and say so. */
+    var active = wasPlaying >= 0 ? wasPlaying : wasPending;
+    if (active >= 0) {
+      var ch = guide.channels && guide.channels[active];
+      if (!ch || !ch.live) {
+        stopListening('That channel went off air.');
+        return;
+      }
+    }
+    renderChannels();
+    updatePlayBar();
+    if (playingIndex < 0 && pendingIndex < 0) {
+      var anyLive = guide.channels && guide.channels.some(function (c) { return c && c.live; });
+      setStatus(anyLive ? 'On air — tap a live channel to listen.' : 'Connected. Nothing is live yet — channels light up when the host starts them.');
+    }
+  }
+
+  /* ---------- Peer setup ---------- */
+  if (typeof Peer === 'undefined') {
+    setStatus('The radio library didn\'t load — check your connection and reload the page.', true);
+    document.getElementById('channelsWaiting').textContent = 'Channels can\'t load until the radio library does.';
+    return;
+  }
+
+  setStatus('Looking for ' + roomDisplay + '…');
+
+  try {
+    peer = new Peer(prefix + 'l' + randomSuffix(), PEER_CONFIG);
+  } catch (e) {
+    setStatus('Couldn\'t start the radio on this device — try reloading the page.', true);
+    return;
+  }
+
+  peer.on('open', function () {
+    setStatus('Looking for ' + roomDisplay + '…');
+    try {
+      guideConn = peer.connect(guideId, { reliable: true });
+    } catch (e) {
+      setStatus('Can\'t reach ' + roomDisplay + ' — the host isn\'t on air', true);
+      return;
+    }
+    if (!guideConn) {
+      setStatus('Can\'t reach ' + roomDisplay + ' — the host isn\'t on air', true);
+      return;
+    }
+    guideTimer = window.setTimeout(function () {
+      if (!guideOpened) {
+        setStatus('Still looking for ' + roomDisplay + ' — the host may not be on air yet.');
+      }
+    }, 6000);
+    guideConn.on('open', function () {
+      guideOpened = true;
+      if (guideTimer) { window.clearTimeout(guideTimer); guideTimer = null; }
+      setStatus('Connected to ' + roomDisplay + ' — waiting for the channel list…');
+    });
+    guideConn.on('data', onGuide);
+    guideConn.on('close', function () {
+      guideOpened = false;
+      stopListening();
+      setStatus('The host went off air — the connection to ' + roomDisplay + ' closed.', true);
+      channelsEl.innerHTML = '';
+      var gone = document.createElement('div');
+      gone.className = 'card waiting';
+      gone.textContent = 'The host is off air. Channels come back when the host does.';
+      channelsEl.appendChild(gone);
+    });
+    guideConn.on('error', function (err) {
+      if (!guideOpened && err && err.type === 'peer-unavailable') {
+        setStatus('Can\'t reach ' + roomDisplay + ' — the host isn\'t on air', true);
+      }
+    });
+  });
+
+  peer.on('error', function (err) {
+    var type = err && err.type ? String(err.type) : '';
+    if (type === 'peer-unavailable') {
+      if (!guideOpened) {
+        if (guideTimer) { window.clearTimeout(guideTimer); guideTimer = null; }
+        setStatus('Can\'t reach ' + roomDisplay + ' — the host isn\'t on air', true);
+      } else if (pendingIndex >= 0) {
+        var name = channelName(pendingIndex);
+        stopListening();
+        setStatus(name + ' isn\'t answering — it may have just gone off air.', true);
+      }
+      return;
+    }
+    if (type === 'network' || type === 'server-error' || type === 'socket-error' || type === 'socket-closed') {
+      setStatus('The connection dropped — check your WiFi and reload if it doesn\'t come back.', true);
+      return;
+    }
+    if (type === 'unavailable-id') {
+      setStatus('This device\'s radio name clashed with another listener — reload the page to get a fresh one.', true);
+      return;
+    }
+    setStatus('Something went wrong with the connection — try reloading the page.', true);
+  });
+
+  peer.on('disconnected', function () {
+    setStatus('Connection paused — trying to reconnect…');
+    try { peer.reconnect(); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

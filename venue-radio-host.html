@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>Venue Radio — Host Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{
+  --cream:#faf3e1;
+  --paper:#fffaf0;
+  --navy:#101d33;
+  --navy-soft:rgba(16,29,51,.72);
+  --coral:#ff6a55;
+  --coral-dark:#e04a36;
+  --line:rgba(16,29,51,.16);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Archivo",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  background:var(--cream);
+  color:var(--navy);
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--navy)}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 32px}
+header.top{padding:8px 0 18px;border-bottom:2px solid var(--navy);margin-bottom:18px}
+.wordmark{font-weight:800;letter-spacing:.06em;font-size:34px;line-height:.95;text-transform:uppercase}
+.wordmark span{color:var(--coral-dark)}
+.tagline{margin:8px 0 14px;font-size:16px;line-height:1.4;color:var(--navy-soft);font-weight:600}
+.pill{
+  display:inline-flex;align-items:center;min-height:38px;padding:8px 14px;
+  border:2px solid var(--navy);border-radius:999px;background:var(--paper);
+  font-weight:700;font-size:14px;text-decoration:none;
+}
+.card{
+  background:var(--paper);border:2px solid var(--navy);border-radius:16px;
+  padding:16px;margin-bottom:14px;
+}
+.card h2,.card h3{margin:0;line-height:1.1}
+.label{font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px;display:block}
+.help{font-size:14px;line-height:1.45;color:var(--navy-soft);margin:6px 0 0}
+input[type="text"],input[type="url"]{
+  width:100%;min-height:48px;padding:10px 12px;border:2px solid var(--navy);border-radius:10px;
+  background:#fff;font:inherit;font-size:16px;color:var(--navy);
+}
+input[type="file"]{width:100%;min-height:44px;padding:8px 0;font:inherit;font-size:14px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:48px;padding:11px 16px;border-radius:10px;border:2px solid var(--navy);
+  font:inherit;font-weight:800;font-size:15px;cursor:pointer;text-decoration:none;
+}
+.btn-primary{background:var(--coral);border-color:var(--navy);color:#fff}
+.btn-primary:active{background:var(--coral-dark)}
+.btn-secondary{background:var(--paper);color:var(--navy)}
+.btn-danger{background:var(--navy);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-block{width:100%}
+.status{font-size:14px;line-height:1.45;margin-top:10px;min-height:20px;font-weight:600}
+.status.error{color:var(--coral-dark)}
+.status.ok{color:var(--navy)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row .grow{flex:1 1 200px}
+.join-panel{text-align:left}
+.qr-wrap{display:flex;justify-content:center;padding:14px 0 10px}
+.qr-box{background:#fff;border:2px solid var(--navy);border-radius:12px;padding:10px;line-height:0}
+canvas#qrCanvas{width:232px;height:232px;max-width:100%;image-rendering:pixelated}
+.url-box{word-break:break-all}
+.count{font-weight:800;font-size:15px;margin-top:12px}
+.channel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.ch-num{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--coral-dark);white-space:nowrap;padding-top:4px}
+.state-line{font-weight:800;font-size:14px;margin-top:10px}
+.state-line .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--navy-soft);vertical-align:middle;margin-right:6px}
+.state-line.live .dot{background:var(--coral)}
+.error-line{color:var(--coral-dark);font-size:14px;line-height:1.45;font-weight:600;margin-top:6px;min-height:18px}
+fieldset{border:0;padding:0;margin:0}
+legend{font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px;padding:0}
+.radio-row{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.radio-pill{
+  display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;
+  border:2px solid var(--line);border-radius:999px;background:#fff;font-weight:700;font-size:14px;cursor:pointer;
+}
+.radio-pill:has(input:checked){border-color:var(--navy);background:var(--cream)}
+.radio-pill input{width:18px;height:18px;accent-color:var(--coral-dark)}
+.file-box{border:1.5px dashed var(--line);border-radius:12px;padding:12px;margin-top:10px;background:#fff}
+.file-box audio{width:100%;margin-top:8px}
+.check-row{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 0;font-weight:700;font-size:14px;cursor:pointer}
+.check-row input{width:20px;height:20px;accent-color:var(--coral-dark)}
+.inert-note{font-size:13px;font-weight:700;color:var(--navy-soft);background:var(--cream);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;line-height:1.45}
+details.card summary{cursor:pointer;font-weight:800;font-size:16px;min-height:44px;display:flex;align-items:center}
+details.card ul{margin:10px 0 4px;padding-left:20px;line-height:1.55;font-size:14.5px;color:var(--navy)}
+details.card li{margin-bottom:8px}
+footer{padding:18px 4px 8px;text-align:center;color:var(--navy-soft);line-height:1.5}
+footer strong{color:var(--navy);font-size:16px}
+.hidden{display:none !important}
+.small{font-size:13px;color:var(--navy-soft);line-height:1.45}
+@media (max-width:380px){.wordmark{font-size:28px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="wordmark">Venue <span>Radio</span></div>
+    <p class="tagline">The host console — a place's own radio.</p>
+    <a class="pill" href="venue-radio.html">Listener page →</a>
+  </header>
+
+  <!-- SETUP -->
+  <section class="card" aria-labelledby="setupH">
+    <h2 id="setupH" style="font-size:20px;">Put a room on air</h2>
+    <p class="help" style="margin-bottom:14px;">Pick a room name, put it on air, then start the channels below. Patrons join from the code — no app, no account.</p>
+    <label class="label" for="roomInput">Room name</label>
+    <div class="row">
+      <div class="grow"><input id="roomInput" type="text" placeholder="e.g. The Plaza Pub" autocomplete="off" autocapitalize="words" /></div>
+      <button id="onAirBtn" class="btn btn-primary" type="button">Put the room on air</button>
+    </div>
+    <div id="roomStatus" class="status" role="status" aria-live="polite">Channels stay off until the room is on air.</div>
+    <button id="offAirBtn" class="btn btn-danger btn-block hidden" type="button" style="margin-top:12px;">Take the room off air</button>
+  </section>
+
+  <!-- JOIN PANEL -->
+  <section id="joinPanel" class="card join-panel hidden" aria-labelledby="joinH">
+    <h2 id="joinH" style="font-size:20px;">Patrons join here</h2>
+    <p class="help">Print this, prop it on the bar, or hold the phone up. Scanning opens the listener page in this room.</p>
+    <div class="qr-wrap"><div class="qr-box"><canvas id="qrCanvas" width="232" height="232" aria-label="QR code for the listener link"></canvas></div></div>
+    <label class="label" for="joinUrl">Listener link</label>
+    <input id="joinUrl" class="url-box" type="text" readonly value="" />
+    <div class="row" style="margin-top:10px;">
+      <button id="copyBtn" class="btn btn-primary" type="button">Copy link</button>
+      <span id="copyMsg" class="small" style="align-self:center;font-weight:700;"></span>
+    </div>
+    <p class="count" id="listenerCount">0 listeners connected</p>
+    <p class="small">That count is people holding the guide connection open on the listener page. Channel counts below are who is actually listening to each channel.</p>
+  </section>
+
+  <div id="inertNote" class="inert-note">Channels are locked until the room is on air. Put the room on air above first — then each channel gets its own Start button.</div>
+
+  <!-- CHANNELS -->
+  <div id="channels"></div>
+
+  <!-- HONEST LIMITS -->
+  <details class="card">
+    <summary>Honest limits — read before you rely on it</summary>
+    <ul>
+      <li><strong>The room name is the only key.</strong> Anyone who knows it or scans the code can listen. It is not a password.</li>
+      <li><strong>Every listener connects straight to this device.</strong> V1 is a test build — a handful of listeners (about six) is the honest ceiling, and this device's connection is the limit.</li>
+      <li><strong>There is a short delay in the sound.</strong> Fine for listening, not for DJ sync.</li>
+      <li><strong>This device must stay awake, on this page, and on the WiFi.</strong> If it sleeps or leaves, the station closes. The page asks the browser for a wake lock, which the browser may or may not grant.</li>
+      <li><strong>Sound quality is the source's quality.</strong> A clean mixer feed sounds clean; a phone mic in a loud room sounds like a phone mic in a loud room.</li>
+      <li><strong>Introductions run through the public PeerJS broker and Google's STUN servers.</strong> Audio travels device-to-device, encrypted as WebRTC always is — it does not pass through a Venue Radio server, because there isn't one.</li>
+      <li><strong>File channels need a browser that can stream a playing file.</strong> Chrome and Firefox can; Safari may not — the card will say so if yours can't.</li>
+    </ul>
+  </details>
+
+  <footer>
+    <strong>Free. Always free.</strong><br>
+    Venue Radio is a Thriving Plan build. No ads, no accounts, no paywall.
+  </footer>
+</div>
+
+<script>
+'use strict';
+/* Compact QR encoder — byte mode, ECC level M, versions 1-10, mask 0.
+   Written for Venue Radio so the host page can print a join QR with no
+   external library. Verified against the segno reference encoder. */
+var QR_M_TABLE = [
+  null,
+  { ec: 10, rem: 0, g: [[1, 16], [0, 0]] },
+  { ec: 16, rem: 7, g: [[1, 28], [0, 0]] },
+  { ec: 26, rem: 7, g: [[1, 44], [0, 0]] },
+  { ec: 18, rem: 7, g: [[2, 32], [0, 0]] },
+  { ec: 24, rem: 7, g: [[2, 43], [0, 0]] },
+  { ec: 16, rem: 7, g: [[4, 27], [0, 0]] },
+  { ec: 18, rem: 0, g: [[4, 31], [0, 0]] },
+  { ec: 22, rem: 0, g: [[2, 38], [2, 39]] },
+  { ec: 22, rem: 0, g: [[3, 36], [2, 37]] },
+  { ec: 26, rem: 0, g: [[4, 43], [1, 44]] }
+];
+var QR_ALIGN = [
+  null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34],
+  [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]
+];
+var GF_EXP = [], GF_LOG = [];
+(function () {
+  var x = 1;
+  for (var i = 0; i < 255; i++) {
+    GF_EXP[i] = x; GF_LOG[x] = i;
+    x <<= 1; if (x & 0x100) x ^= 0x11d;
+  }
+  for (var j = 255; j < 512; j++) GF_EXP[j] = GF_EXP[j - 255];
+})();
+function gfMul(a, b) { return (a && b) ? GF_EXP[GF_LOG[a] + GF_LOG[b]] : 0; }
+function rsGenPoly(n) {
+  var poly = [1];
+  for (var i = 0; i < n; i++) {
+    var next = new Array(poly.length + 1).fill(0);
+    for (var a = 0; a < poly.length; a++)
+      for (var b = 0; b < 2; b++)
+        next[a + b] ^= gfMul(poly[a], b === 0 ? 1 : GF_EXP[i]);
+    poly = next;
+  }
+  return poly;
+}
+function rsRemainder(data, gen) {
+  var n = gen.length - 1;
+  var msg = data.concat(new Array(n).fill(0));
+  for (var i = 0; i < data.length; i++) {
+    var coef = msg[i];
+    if (coef) for (var j = 1; j <= n; j++) msg[i + j] ^= gfMul(gen[j], coef);
+  }
+  return msg.slice(data.length);
+}
+function qrDataCodewords(bytes, version) {
+  var spec = QR_M_TABLE[version];
+  var totalData = 0;
+  spec.g.forEach(function (grp) { totalData += grp[0] * grp[1]; });
+  var bits = [];
+  function pushBits(val, len) { for (var i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); }
+  pushBits(0x4, 4);
+  pushBits(bytes.length, version <= 9 ? 8 : 16);
+  bytes.forEach(function (b) { pushBits(b, 8); });
+  var cap = totalData * 8;
+  var term = Math.min(4, cap - bits.length);
+  for (var i = 0; i < term; i++) bits.push(0);
+  while (bits.length % 8) bits.push(0);
+  var out = [];
+  for (var k = 0; k < bits.length; k += 8) {
+    var v = 0; for (var m = 0; m < 8; m++) v = (v << 1) | bits[k + m];
+    out.push(v);
+  }
+  var pads = [0xec, 0x11], pi = 0;
+  while (out.length < totalData) out.push(pads[pi++ % 2]);
+  return out;
+}
+function qrInterleave(dataCw, version) {
+  var spec = QR_M_TABLE[version];
+  var gen = rsGenPoly(spec.ec);
+  var blocks = [], idx = 0, maxData = 0;
+  spec.g.forEach(function (grp) {
+    for (var n = 0; n < grp[0]; n++) {
+      var d = dataCw.slice(idx, idx + grp[1]); idx += grp[1];
+      blocks.push({ d: d, e: rsRemainder(d, gen) });
+      if (d.length > maxData) maxData = d.length;
+    }
+  });
+  var bits = [];
+  function pushByte(b) { for (var i = 7; i >= 0; i--) bits.push((b >>> i) & 1); }
+  var i, b;
+  for (i = 0; i < maxData; i++) blocks.forEach(function (bl) { if (i < bl.d.length) pushByte(bl.d[i]); });
+  for (i = 0; i < spec.ec; i++) blocks.forEach(function (bl) { pushByte(bl.e[i]); });
+  for (i = 0; i < spec.rem; i++) bits.push(0);
+  return bits;
+}
+function qrFormatBits(mask) {
+  var data = (0x00 << 3) | mask;
+  var d = data << 10, g = 0x537;
+  for (var i = 14; i >= 10; i--) if ((d >>> i) & 1) d ^= g << (i - 10);
+  return ((data << 10) | d) ^ 0x5412;
+}
+function qrVersionBits(version) {
+  var d = version << 12; var rem = d;
+  for (var b = 17; b >= 12; b--) if ((rem >>> b) & 1) rem ^= 0x1f25 << (b - 12);
+  return (version << 12) | (rem & 0xfff);
+}
+function qrEncode(text) {
+  var bytes = [];
+  var utf8 = unescape(encodeURIComponent(text));
+  for (var i = 0; i < utf8.length; i++) bytes.push(utf8.charCodeAt(i) & 0xff);
+  var version = 0, dataCw = null;
+  for (var v = 1; v <= 10; v++) {
+    var spec = QR_M_TABLE[v], totalData = 0;
+    spec.g.forEach(function (grp) { totalData += grp[0] * grp[1]; });
+    var need = 4 + (v <= 9 ? 8 : 16) + bytes.length * 8;
+    if (need <= totalData * 8) { version = v; dataCw = qrDataCodewords(bytes, v); break; }
+  }
+  if (!version) throw new Error('QR: text too long');
+  var bits = qrInterleave(dataCw, version);
+  var size = version * 4 + 17;
+  var mod = [], fun = [];
+  var r, c;
+  for (r = 0; r < size; r++) { mod.push(new Array(size).fill(false)); fun.push(new Array(size).fill(false)); }
+  function setF(row, col, val) { if (row >= 0 && row < size && col >= 0 && col < size) { mod[row][col] = !!val; fun[row][col] = true; } }
+  function probe(row0, col0) {
+    for (var dr = -1; dr <= 7; dr++) for (var dc = -1; dc <= 7; dc++) {
+      var rr = row0 + dr, cc = col0 + dc;
+      var val = (dr >= 0 && dr <= 6 && (dc === 0 || dc === 6)) ||
+                (dc >= 0 && dc <= 6 && (dr === 0 || dr === 6)) ||
+                (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4);
+      setF(rr, cc, val);
+    }
+  }
+  probe(0, 0); probe(0, size - 7); probe(size - 7, 0);
+  for (var t = 8; t < size - 8; t++) { setF(6, t, t % 2 === 0); setF(t, 6, t % 2 === 0); }
+  var centers = QR_ALIGN[version];
+  centers.forEach(function (cr) {
+    centers.forEach(function (cc) {
+      if ((cr === 6 && cc === 6) || (cr === 6 && cc === size - 7) || (cr === size - 7 && cc === 6)) return;
+      for (var dr = -2; dr <= 2; dr++) for (var dc = -2; dc <= 2; dc++)
+        setF(cr + dr, cc + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+    });
+  });
+  for (var f = 0; f < 9; f++) { if (f !== 6) { fun[8][f] = true; fun[f][8] = true; } }
+  for (var f2 = 0; f2 < 8; f2++) { fun[8][size - 1 - f2] = true; fun[size - 1 - f2][8] = true; }
+  fun[size - 8][8] = true;
+  if (version >= 7) {
+    for (var vr = 0; vr < 6; vr++) for (var vc = 0; vc < 3; vc++) {
+      fun[vr][size - 11 + vc] = true; fun[size - 11 + vc][vr] = true;
+    }
+  }
+  var bi = 0, inc = -1, row = size - 1;
+  for (var col = size - 1; col > 0; col -= 2) {
+    if (col === 6) col--;
+    while (true) {
+      for (var cc2 = 0; cc2 < 2; cc2++) {
+        var rNow = row, cNow = col - cc2;
+        if (!fun[rNow][cNow]) {
+          var bit = bi < bits.length ? bits[bi] === 1 : false;
+          bi++;
+          if ((rNow + cNow) % 2 === 0) bit = !bit;
+          mod[rNow][cNow] = bit;
+        }
+      }
+      row += inc;
+      if (row < 0 || row >= size) { row -= inc; inc = -inc; break; }
+    }
+  }
+  var fmt = qrFormatBits(0);
+  function fbit(i) { return ((fmt >>> i) & 1) === 1; }
+  for (var i2 = 0; i2 <= 5; i2++) mod[i2][8] = fbit(i2);
+  mod[7][8] = fbit(6); mod[8][8] = fbit(7); mod[8][7] = fbit(8);
+  for (var i3 = 9; i3 < 15; i3++) mod[8][14 - i3] = fbit(i3);
+  for (var i4 = 0; i4 < 8; i4++) mod[8][size - 1 - i4] = fbit(i4);
+  for (var i5 = 8; i5 < 15; i5++) mod[size - 15 + i5][8] = fbit(i5);
+  mod[size - 8][8] = true;
+  if (version >= 7) {
+    var vb = qrVersionBits(version);
+    for (var i6 = 0; i6 < 18; i6++) {
+      var bit6 = ((vb >>> i6) & 1) === 1;
+      mod[(i6 / 3) | 0][size - 11 + (i6 % 3)] = bit6;
+      mod[size - 11 + (i6 % 3)][(i6 / 3) | 0] = bit6;
+    }
+  }
+  return { version: version, size: size, modules: mod };
+}
+</script>
+
+<script>
+(function(){
+'use strict';
+
+function cyrb53(str, seed){ var h1 = 0xdeadbeef ^ (seed|0), h2 = 0x41c6ce57 ^ (seed|0); for (var i = 0, ch; i < str.length; i++) { ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); } h1 = Math.imul(h1 ^ (h1>>>16), 2246822507) ^ Math.imul(h2 ^ (h2>>>13), 3266489909); h2 = Math.imul(h2 ^ (h2>>>16), 2246822507) ^ Math.imul(h1 ^ (h1>>>13), 3266489909); return (h2>>>0).toString(16).padStart(8,'0') + (h1>>>0).toString(16).padStart(8,'0'); }
+
+var PEER_CONFIG = { config: { iceServers: [ { urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' } ] } };
+var DEFAULT_NAMES = ['DJ','Karaoke','The Game','Jukebox'];
+
+var roomInput = document.getElementById('roomInput');
+var onAirBtn = document.getElementById('onAirBtn');
+var offAirBtn = document.getElementById('offAirBtn');
+var roomStatus = document.getElementById('roomStatus');
+var joinPanel = document.getElementById('joinPanel');
+var joinUrlInput = document.getElementById('joinUrl');
+var copyBtn = document.getElementById('copyBtn');
+var copyMsg = document.getElementById('copyMsg');
+var listenerCountEl = document.getElementById('listenerCount');
+var qrCanvas = document.getElementById('qrCanvas');
+var inertNote = document.getElementById('inertNote');
+var channelsWrap = document.getElementById('channels');
+
+var roomOnAir = false;
+var roomDisplay = '';
+var roomPrefix = '';
+var guidePeer = null;
+var guideConns = new Set();
+var micStream = null;
+var micPromise = null;
+var wakeLock = null;
+
+function setRoomStatus(msg, isError){
+  roomStatus.textContent = msg;
+  roomStatus.className = 'status ' + (isError ? 'error' : 'ok');
+}
+function normalizeRoom(s){ return (s||'').trim().toLowerCase().replace(/\s+/g,' '); }
+
+function listenerUrl(){
+  var href = window.location.href.split('#')[0].split('?')[0];
+  var base;
+  if (href.indexOf('venue-radio-host.html') !== -1) {
+    base = href.replace('venue-radio-host.html','venue-radio.html');
+  } else {
+    var slash = href.lastIndexOf('/');
+    if (slash === -1) base = href + '/venue-radio.html';
+    else if (slash === href.length - 1) base = href + 'venue-radio.html';
+    else base = href.slice(0, slash + 1) + 'venue-radio.html';
+  }
+  return base + '?room=' + encodeURIComponent(roomDisplay);
+}
+
+function buildGuide(){
+  return { t:'guide', room: roomDisplay, channels: channels.map(function(ch){ return { name: ch.name, live: ch.live }; }) };
+}
+function broadcastGuide(){
+  if (!roomOnAir) return;
+  var g = buildGuide();
+  guideConns.forEach(function(conn){
+    try { if (conn && conn.open) conn.send(g); } catch(e){}
+  });
+  updateListenerCount();
+}
+function updateListenerCount(){
+  var n = 0;
+  guideConns.forEach(function(c){ if (c && c.open) n++; });
+  // also count not-yet-open tracked conns? spec says open guide connections
+  listenerCountEl.textContent = n + (n===1 ? ' listener connected' : ' listeners connected');
+}
+
+function drawQR(url){
+  try {
+    var qr = qrEncode(url);
+    var size = qr.size;
+    var total = size + 8; // 4-module quiet zone each side
+    var target = 232;
+    var scale = Math.max(2, Math.floor(target / total));
+    var px = scale * total;
+    qrCanvas.width = px; qrCanvas.height = px;
+    qrCanvas.style.width = px + 'px'; qrCanvas.style.height = px + 'px';
+    var ctx = qrCanvas.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,px,px);
+    ctx.fillStyle = '#101d33';
+    for (var r=0;r<size;r++){
+      for (var c=0;c<size;c++){
+        if (qr.modules[r][c]) ctx.fillRect((c+4)*scale,(r+4)*scale,scale,scale);
+      }
+    }
+  } catch(e){
+    var ctx2 = qrCanvas.getContext('2d');
+    qrCanvas.width=232; qrCanvas.height=232;
+    ctx2.fillStyle='#fff'; ctx2.fillRect(0,0,232,232);
+    ctx2.fillStyle='#101d33'; ctx2.font='13px sans-serif';
+    ctx2.fillText('Link is too long for a QR code.',12,116);
+  }
+}
+
+/* ---------- Channels ---------- */
+var channels = [];
+
+function createChannelCard(idx){
+  var def = DEFAULT_NAMES[idx];
+  var card = document.createElement('section');
+  card.className = 'card';
+  card.setAttribute('aria-label','Channel '+(idx+1));
+  card.innerHTML =
+    '<div class="channel-head"><h3 style="font-size:18px;">Channel '+(idx+1)+'</h3><span class="ch-num">CH '+(idx+1)+' / 4</span></div>' +
+    '<label class="label" for="chName'+idx+'">Channel name</label>' +
+    '<input id="chName'+idx+'" type="text" value="'+def+'" autocomplete="off" />' +
+    '<fieldset style="margin-top:14px;"><legend>Source</legend><div class="radio-row">' +
+      '<label class="radio-pill"><input type="radio" name="src'+idx+'" value="mic" checked /> Mic / line-in</label>' +
+      '<label class="radio-pill"><input type="radio" name="src'+idx+'" value="file" /> Audio file</label>' +
+    '</div></fieldset>' +
+    '<div class="file-box hidden" id="fileBox'+idx+'">' +
+      '<label class="label" for="chFile'+idx+'">Audio file</label>' +
+      '<input id="chFile'+idx+'" type="file" accept="audio/*" />' +
+      '<div id="fileName'+idx+'" class="small" style="font-weight:700;"></div>' +
+      '<audio id="chAudio'+idx+'" controls preload="auto"></audio>' +
+      '<label class="check-row"><input id="chLoop'+idx+'" type="checkbox" checked /> Loop the file</label>' +
+    '</div>' +
+    '<button id="chBtn'+idx+'" class="btn btn-primary btn-block" type="button" style="margin-top:14px;" disabled>Start broadcasting</button>' +
+    '<div id="chState'+idx+'" class="state-line"><span class="dot"></span>Off air</div>' +
+    '<div id="chErr'+idx+'" class="error-line" role="alert"></div>';
+  channelsWrap.appendChild(card);
+
+  var ch = {
+    idx: idx, name: def, live: false, starting: false,
+    peer: null, calls: new Set(), stream: null, fileUrl: null, hasFile: false,
+    els: {
+      card: card,
+      name: card.querySelector('#chName'+idx),
+      radios: Array.prototype.slice.call(card.querySelectorAll('input[name="src'+idx+'"]')),
+      fileBox: card.querySelector('#fileBox'+idx),
+      file: card.querySelector('#chFile'+idx),
+      fileName: card.querySelector('#fileName'+idx),
+      audio: card.querySelector('#chAudio'+idx),
+      loop: card.querySelector('#chLoop'+idx),
+      btn: card.querySelector('#chBtn'+idx),
+      state: card.querySelector('#chState'+idx),
+      err: card.querySelector('#chErr'+idx)
+    }
+  };
+
+  ch.els.audio.loop = true;
+  ch.els.loop.addEventListener('change', function(){ ch.els.audio.loop = ch.els.loop.checked; });
+
+  ch.els.name.addEventListener('input', function(){
+    ch.name = ch.els.name.value.trim() || def;
+    if (roomOnAir) broadcastGuide();
+  });
+  ch.els.name.addEventListener('change', function(){
+    ch.name = ch.els.name.value.trim() || def;
+    if (roomOnAir) broadcastGuide();
+  });
+
+  ch.els.radios.forEach(function(r){
+    r.addEventListener('change', function(){ updateFileBox(ch); });
+  });
+
+  ch.els.file.addEventListener('change', function(){
+    var f = ch.els.file.files && ch.els.file.files[0];
+    if (!f) { ch.hasFile=false; ch.els.fileName.textContent=''; return; }
+    if (ch.fileUrl) { try{ URL.revokeObjectURL(ch.fileUrl); }catch(e){} }
+    ch.fileUrl = URL.createObjectURL(f);
+    ch.els.audio.src = ch.fileUrl;
+    ch.hasFile = true;
+    ch.els.fileName.textContent = f.name;
+    ch.els.err.textContent = '';
+  });
+
+  ch.els.btn.addEventListener('click', function(){
+    if (ch.live || ch.starting) stopChannel(ch);
+    else startChannel(ch);
+  });
+
+  channels.push(ch);
+  return ch;
+}
+function sourceOf(ch){
+  var r = ch.els.radios.filter(function(x){ return x.checked; })[0];
+  return r ? r.value : 'mic';
+}
+function updateFileBox(ch){
+  if (sourceOf(ch)==='file') ch.els.fileBox.classList.remove('hidden');
+  else ch.els.fileBox.classList.add('hidden');
+}
+function updateChannelState(ch){
+  var n = ch.calls.size;
+  if (ch.live) {
+    ch.els.state.innerHTML = '<span class="dot"></span>On air · ' + n + ' listening';
+    ch.els.state.classList.add('live');
+    ch.els.btn.textContent = 'Stop broadcasting';
+  } else if (ch.starting) {
+    ch.els.state.innerHTML = '<span class="dot"></span>Starting…';
+    ch.els.state.classList.remove('live');
+    ch.els.btn.textContent = 'Stop broadcasting';
+  } else {
+    ch.els.state.innerHTML = '<span class="dot"></span>Off air';
+    ch.els.state.classList.remove('live');
+    ch.els.btn.textContent = 'Start broadcasting';
+  }
+}
+function setChannelControls(ch){
+  var locked = ch.live || ch.starting;
+  ch.els.name.disabled = locked || !roomOnAir;
+  ch.els.radios.forEach(function(r){ r.disabled = locked || !roomOnAir; });
+  ch.els.file.disabled = !roomOnAir;
+  ch.els.btn.disabled = !roomOnAir;
+}
+
+function getMicStream(){
+  if (micStream && micStream.getAudioTracks().some(function(t){ return t.readyState==='live'; })) {
+    return Promise.resolve(micStream);
+  }
+  if (micPromise) return micPromise;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    return Promise.reject(new Error('no-mic-api'));
+  }
+  micPromise = navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}})
+    .then(function(s){ micStream = s; micPromise = null; return s; })
+    .catch(function(e){ micPromise = null; throw e; });
+  return micPromise;
+}
+
+function startChannel(ch){
+  if (!roomOnAir || ch.live || ch.starting) return;
+  ch.els.err.textContent = '';
+  ch.starting = true; updateChannelState(ch); setChannelControls(ch);
+  var src = sourceOf(ch);
+
+  function fail(msg){
+    ch.starting = false; ch.live = false;
+    ch.els.err.textContent = msg;
+    updateChannelState(ch); setChannelControls(ch);
+  }
+
+  function withStream(stream){
+    ch.stream = stream;
+    var peer;
+    try { peer = new Peer(roomPrefix + 'ch' + ch.idx, PEER_CONFIG); }
+    catch(e){ fail('Could not start this channel. The connection library did not start.'); return; }
+    ch.peer = peer;
+    var opened = false;
+    peer.on('open', function(){
+      opened = true;
+      ch.starting = false; ch.live = true;
+      ch.els.err.textContent = '';
+      if (src==='file') { var p = ch.els.audio.play(); if (p && p.catch) p.catch(function(){}); }
+      updateChannelState(ch); setChannelControls(ch); broadcastGuide();
+    });
+    peer.on('call', function(call){
+      try { call.answer(stream); } catch(e){ return; }
+      ch.calls.add(call); updateChannelState(ch);
+      call.on('close', function(){ ch.calls.delete(call); updateChannelState(ch); });
+      call.on('error', function(){ ch.calls.delete(call); updateChannelState(ch); });
+    });
+    peer.on('error', function(err){
+      var type = err && err.type ? err.type : '';
+      if (type === 'unavailable-id') {
+        // tear down this attempt
+        try { peer.destroy(); } catch(e){}
+        if (ch.peer===peer) ch.peer=null;
+        if (src==='file') { try{ ch.els.audio.pause(); }catch(e){} }
+        ch.starting=false; ch.live=false;
+        ch.els.err.textContent = 'This channel is already on air somewhere — stop the other host first.';
+        updateChannelState(ch); setChannelControls(ch); broadcastGuide();
+      } else if (!opened) {
+        try { peer.destroy(); } catch(e){}
+        if (ch.peer===peer) ch.peer=null;
+        fail('This channel could not go on air ('+(type||'connection error')+'). Check the connection and try again.');
+      } else {
+        ch.els.err.textContent = 'Connection hiccup on this channel ('+(type||'error')+'). It is still on air; if listeners drop, stop and start it again.';
+      }
+    });
+    peer.on('disconnected', function(){ try{ peer.reconnect(); }catch(e){} });
+  }
+
+  if (src==='mic') {
+    getMicStream().then(function(stream){ withStream(stream); })
+    .catch(function(e){
+      if (e && e.message==='no-mic-api') fail('This browser cannot open the microphone here. Try a current Chrome, Firefox, or Safari over HTTPS.');
+      else fail('Microphone was not allowed. Allow mic access for this page, check the mixer / line-in is plugged into this device, then try again.');
+    });
+  } else {
+    // file
+    if (!ch.hasFile || !ch.els.audio.src) { fail('Choose an audio file first, then start broadcasting.'); return; }
+    var audioEl = ch.els.audio;
+    var capFn = audioEl.captureStream || audioEl.mozCaptureStream;
+    if (!capFn) { fail("This browser can't stream a playing file — use Mic / line-in instead. (Chrome and Firefox can stream a file; Safari may not.)"); return; }
+    var stream;
+    try { stream = capFn.call(audioEl); }
+    catch(e){ fail("This browser couldn't capture that file's sound — use Mic / line-in instead, or try Chrome / Firefox."); return; }
+    if (!stream || !stream.getAudioTracks || stream.getAudioTracks().length===0) {
+      // Some browsers only populate tracks once playing; start playback then re-capture once.
+      var pp = audioEl.play();
+      var done = function(){
+        try { stream = capFn.call(audioEl); } catch(e){}
+        if (stream) withStream(stream); else fail("This browser can't stream a playing file — use Mic / line-in instead.");
+      };
+      if (pp && pp.then) pp.then(function(){ setTimeout(done, 60); }).catch(function(){ fail('The file would not play. Pick another file or use Mic / line-in.'); });
+      else setTimeout(done, 60);
+      return;
+    }
+    withStream(stream);
+  }
+}
+
+function stopChannel(ch){
+  ch.calls.forEach(function(call){ try{ call.close(); }catch(e){} });
+  ch.calls.clear();
+  if (ch.peer) { try{ ch.peer.destroy(); }catch(e){} ch.peer=null; }
+  if (sourceOf(ch)==='file') { try{ ch.els.audio.pause(); }catch(e){} }
+  ch.live = false; ch.starting = false; ch.stream = null;
+  updateChannelState(ch); setChannelControls(ch);
+  if (roomOnAir) broadcastGuide();
+}
+
+for (var i=0;i<4;i++){ createChannelCard(i); }
+channels.forEach(function(ch){ setChannelControls(ch); updateChannelState(ch); updateFileBox(ch); });
+
+/* ---------- Room ---------- */
+async function requestWakeLock(){
+  try {
+    if ('wakeLock' in navigator) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', function(){ wakeLock = null; });
+    }
+  } catch(e){ /* nothing breaks */ }
+}
+document.addEventListener('visibilitychange', function(){
+  if (roomOnAir && document.visibilityState==='visible' && !wakeLock) requestWakeLock();
+});
+
+function goOnAir(){
+  if (roomOnAir) return;
+  if (typeof Peer === 'undefined') {
+    setRoomStatus('The connection library (PeerJS) did not load, so nothing can go on air. Check this device\'s internet connection and reload the page.', true);
+    return;
+  }
+  var typed = roomInput.value.trim();
+  if (!typed) { setRoomStatus('Give the room a name first — that name is what patrons type or scan into.', true); roomInput.focus(); return; }
+  roomDisplay = typed;
+  var norm = normalizeRoom(typed);
+  var hash = cyrb53(norm, 0);
+  roomPrefix = 'ttp-radio-' + hash + '-';
+  setRoomStatus('Putting “'+roomDisplay+'” on air…', false);
+  onAirBtn.disabled = true; roomInput.disabled = true;
+
+  var peer;
+  try { peer = new Peer(roomPrefix + 'guide', PEER_CONFIG); }
+  catch(e){ onAirBtn.disabled=false; roomInput.disabled=false; setRoomStatus('Could not start the room guide. Reload the page and try again.', true); return; }
+  guidePeer = peer;
+  var opened = false;
+
+  peer.on('open', function(){
+    opened = true; roomOnAir = true;
+    setRoomStatus('“'+roomDisplay+'” is on air. Start a channel below — patrons can already open the listener page and will see channels light up as they start.', false);
+    offAirBtn.classList.remove('hidden');
+    onAirBtn.classList.add('hidden');
+    inertNote.classList.add('hidden');
+    joinPanel.classList.remove('hidden');
+    var url = listenerUrl();
+    joinUrlInput.value = url;
+    drawQR(url);
+    channels.forEach(function(ch){ setChannelControls(ch); });
+    updateListenerCount();
+    requestWakeLock();
+  });
+
+  peer.on('connection', function(conn){
+    guideConns.add(conn);
+    function sendNow(){
+      try { conn.send(buildGuide()); } catch(e){}
+      updateListenerCount();
+    }
+    if (conn.open) sendNow();
+    conn.on('open', sendNow);
+    conn.on('close', function(){ guideConns.delete(conn); updateListenerCount(); });
+    conn.on('error', function(){ guideConns.delete(conn); updateListenerCount(); });
+  });
+
+  peer.on('error', function(err){
+    var type = err && err.type ? err.type : '';
+    if (type==='unavailable-id' && !opened) {
+      try{ peer.destroy(); }catch(e){}
+      if (guidePeer===peer) guidePeer=null;
+      onAirBtn.disabled=false; roomInput.disabled=false;
+      setRoomStatus('That room name is already being hosted — maybe in another tab or on another device. Pick a different room name, or close the other host first.', true);
+      return;
+    }
+    if (!opened) {
+      try{ peer.destroy(); }catch(e){}
+      if (guidePeer===peer) guidePeer=null;
+      onAirBtn.disabled=false; roomInput.disabled=false;
+      setRoomStatus('The room could not go on air ('+(type||'connection error')+'). Check the internet connection and try again.', true);
+    } else {
+      setRoomStatus('Guide connection hiccup ('+(type||'error')+'). The room is still on air; new patrons may need to reload.', true);
+    }
+  });
+  peer.on('disconnected', function(){ try{ peer.reconnect(); }catch(e){} });
+}
+
+function goOffAir(){
+  channels.forEach(function(ch){ stopChannel(ch); });
+  guideConns.forEach(function(conn){ try{ conn.close(); }catch(e){} });
+  guideConns.clear();
+  if (guidePeer) { try{ guidePeer.destroy(); }catch(e){} guidePeer=null; }
+  if (micStream) { micStream.getTracks().forEach(function(t){ try{ t.stop(); }catch(e){} }); micStream=null; }
+  micPromise = null;
+  if (wakeLock) { try{ wakeLock.release(); }catch(e){} wakeLock=null; }
+  roomOnAir = false; roomPrefix=''; roomDisplay='';
+  joinPanel.classList.add('hidden');
+  offAirBtn.classList.add('hidden');
+  onAirBtn.classList.remove('hidden');
+  onAirBtn.disabled = false; roomInput.disabled = false;
+  inertNote.classList.remove('hidden');
+  channels.forEach(function(ch){ ch.els.err.textContent=''; setChannelControls(ch); updateChannelState(ch); });
+  setRoomStatus('Room is off air. The station is closed until you put it on air again.', false);
+  updateListenerCount();
+}
+
+onAirBtn.addEventListener('click', goOnAir);
+offAirBtn.addEventListener('click', goOffAir);
+roomInput.addEventListener('keydown', function(e){ if (e.key==='Enter') { e.preventDefault(); goOnAir(); } });
+
+copyBtn.addEventListener('click', function(){
+  var text = joinUrlInput.value;
+  copyMsg.textContent = '';
+  function done(){ copyMsg.textContent = 'Copied ✓'; setTimeout(function(){ copyMsg.textContent=''; }, 2200); }
+  function fallback(){
+    joinUrlInput.focus(); joinUrlInput.select();
+    try { document.execCommand('copy'); done(); }
+    catch(e){ copyMsg.textContent = 'Select the link and copy it by hand.'; }
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(fallback);
+  } else fallback();
+});
+joinUrlInput.addEventListener('focus', function(){ joinUrlInput.select(); });
+
+window.addEventListener('beforeunload', function(){
+  channels.forEach(function(ch){ if (ch.peer) { try{ ch.peer.destroy(); }catch(e){} } });
+  if (guidePeer) { try{ guidePeer.destroy(); }catch(e){} }
+});
+
+/* PeerJS load check */
+if (typeof Peer === 'undefined') {
+  setRoomStatus('The connection library (PeerJS) did not load, so nothing can go on air. Check this device\'s internet connection and reload the page.', true);
+  onAirBtn.disabled = true;
+}
+})();
+</script>
+</body>
+</html>
