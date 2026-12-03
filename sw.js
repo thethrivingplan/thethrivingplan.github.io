@@ -5,7 +5,7 @@
    fetched yet simply is not cached until it can be, and never blocks the rest.
    Same-origin GET requests only.
    No analytics. No tracking. No external requests. No ads. Ever. */
-var CACHE = 'ttp-apps-v6';
+var CACHE = 'ttp-apps-v7';
 
 var PRECACHE = [
   '/',
@@ -214,6 +214,15 @@ var PRECACHE = [
   'what-abortion-is.html',
   'what-are-we-missing.html',
   'what-happened.html',
+  'what-happened-africa.html',
+  'what-happened-asia.html',
+  'what-happened-europe.html',
+  'what-happened-in-space.html',
+  'what-happened-middle-east.html',
+  'what-happened-north-america.html',
+  'what-happened-oceania.html',
+  'what-happened-south-america.html',
+  'what-happened-world.html',
   'what-would-prove-it-ufos-and-uap.html',
   'what-would-you-do.html',
   'the-murder-mystery.html',
