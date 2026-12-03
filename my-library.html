@@ -119,10 +119,28 @@ if(t.accent)d.style.setProperty("--accent",t.accent);}catch(e){}})();
   .tp-reset{font-family:inherit;font-size:.88rem;cursor:pointer;padding:.4rem .7rem;border-radius:8px;
     border:2px solid var(--line);background:var(--panel);color:var(--ink);}
 
+
+  /* Structure pass (Dec 3, 2026): the permanent corner cluster — a START door
+     and the My Library pill, always one reach away. */
+  .cornerdock{position:fixed;z-index:60;display:flex;gap:.45rem;align-items:center;
+    right:calc(.65rem + env(safe-area-inset-right));bottom:calc(.65rem + env(safe-area-inset-bottom));}
+  .dockbtn{font-family:inherit;font-size:.92rem;cursor:pointer;text-decoration:none;
+    padding:.55rem .85rem;border-radius:999px;border:2px solid var(--accent,#5a68d8);
+    background:var(--panel,#ffffff);color:var(--ink,#23233d);box-shadow:0 6px 14px -4px rgba(2,4,16,.55);line-height:1.2;}
+  .dockbtn:active{background:var(--panel-act,#e3e6ff);}
+  .librow{margin:.55rem auto 0;max-width:600px;text-align:center;}
+  .libbtn{font-family:inherit;font-size:1rem;cursor:pointer;padding:.55rem 1.1rem;border-radius:999px;
+    border:2px solid var(--accent,#5a68d8);background:var(--panel,#ffffff);color:var(--ink,#23233d);}
+  .libbtn:active{background:var(--panel-act,#e3e6ff);}
+  .libbtn[aria-pressed="true"]{border-color:var(--accent2,#1d9e5f);}
+
+  .backstart{display:inline-block;margin:0 0 10px;font-weight:700;color:var(--accent,#5a68d8);text-decoration:none;}
+  .backstart:hover{text-decoration:underline;text-underline-offset:3px;}
 </style>
 </head>
 <body>
   <main>
+  <a class="backstart" href="index.html">&larr; Back to the start</a>
   <h1>My Library</h1>
   <p>The pages you kept — on your shelves, under their topics, one tap to go back to any of them.</p>
 
@@ -350,6 +368,37 @@ window.TTP_PAGE = null; /* My Library page: no Add button of its own — it is t
     if(reset){ reset.addEventListener("click",function(){ try{localStorage.removeItem(TKEY);}catch(e){}
       apply({}); syncPanel(); }); }
     syncPanel();
+  }
+})();
+</script>
+
+<p class="librow"><button type="button" class="libbtn" id="libadd" aria-pressed="false">Add to my library</button></p>
+
+<div class="cornerdock">
+  <a class="dockbtn" href="index.html">🏠 Start</a>
+  <a class="dockbtn" href="my-library.html">📚 My Library</a>
+</div>
+
+<script>
+/* My Library wiring (structure pass, Dec 3, 2026) — the SAVE ON YOUR DEVICE law.
+   The library lives in this browser's localStorage ("ttp-library-v1") on the
+   visitor's own device. Nothing is sent anywhere; there is no account. */
+window.TTP_PAGE = {"title": "My Library", "url": "my-library.html", "shelf": "My Library"};
+(function(){
+  var LIBKEY="ttp-library-v1";
+  function jget(k){ try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch(e){ return null; } }
+  function jset(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+  var btn=document.getElementById("libadd"), P=window.TTP_PAGE;
+  if(btn&&P){
+    function lib(){ var l=jget(LIBKEY); return Array.isArray(l)?l:[]; }
+    function paint(){ var has=lib().some(function(e){return e&&e.url===P.url;});
+      btn.textContent=has?"In your library \u2713 \u2014 tap to remove":"Add to my library";
+      btn.setAttribute("aria-pressed",has?"true":"false"); }
+    btn.addEventListener("click",function(){ var l=lib();
+      if(l.some(function(e){return e&&e.url===P.url;})){ l=l.filter(function(e){return !(e&&e.url===P.url)}); }
+      else{ l.push({title:P.title,url:P.url,shelf:P.shelf,added:Date.now()}); }
+      jset(LIBKEY,l); paint(); });
+    paint();
   }
 })();
 </script>

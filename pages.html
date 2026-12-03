@@ -26,6 +26,20 @@
   .kbtn.on{background:#8f9bff;color:#0d1026;font-weight:bold;}
   .kithint{font-size:.9rem;opacity:.75;margin:.5rem auto 0;line-height:1.45;}
   .kitcount{font-size:.95rem;opacity:.85;margin:.7rem auto 0;}
+
+  /* Structure pass (Dec 3, 2026): the permanent corner cluster — a START door
+     and the My Library pill, always one reach away. */
+  .cornerdock{position:fixed;z-index:60;display:flex;gap:.45rem;align-items:center;
+    right:calc(.65rem + env(safe-area-inset-right));bottom:calc(.65rem + env(safe-area-inset-bottom));}
+  .dockbtn{font-family:inherit;font-size:.92rem;cursor:pointer;text-decoration:none;
+    padding:.55rem .85rem;border-radius:999px;border:2px solid var(--accent,#5a68d8);
+    background:var(--panel,#ffffff);color:var(--ink,#23233d);box-shadow:0 6px 14px -4px rgba(2,4,16,.55);line-height:1.2;}
+  .dockbtn:active{background:var(--panel-act,#e3e6ff);}
+  .librow{margin:.55rem auto 0;max-width:600px;text-align:center;}
+  .libbtn{font-family:inherit;font-size:1rem;cursor:pointer;padding:.55rem 1.1rem;border-radius:999px;
+    border:2px solid var(--accent,#5a68d8);background:var(--panel,#ffffff);color:var(--ink,#23233d);}
+  .libbtn:active{background:var(--panel-act,#e3e6ff);}
+  .libbtn[aria-pressed="true"]{border-color:var(--accent2,#1d9e5f);}
 </style>
 </head>
 <style>
@@ -52,11 +66,12 @@
   <p>Every page published under the Thriving Plan, in one list. The front door of this site is a single button — <a class="inline" href="/">Start Here</a>, the free offline download — and one tap past it stands <a class="inline" href="everything.html">Everything</a>, the social hub. This catalog is the whole library behind them. Every door opens in its own view. Every page on this site can also be downloaded on its own — each door below carries its own download link beside it. Doors that live on other sites are marked as such and don't carry one.</p>
   <div class="kit" id="kit">
     <label for="kitsearch">Search these pages</label>
-    <input id="kitsearch" type="search" placeholder="Tap to type \u2014 try \u201ccoupon\u201d, \u201cveterans\u201d, \u201cbowling\u201d\u2026" autocomplete="off">
-    <div class="kitrow" id="kitsort"><span class="lab">Sort:</span><button type="button" class="kbtn on" data-sort="cat">By category</button><button type="button" class="kbtn" data-sort="az">A\u2013Z</button><button type="button" class="kbtn" data-sort="date">By date</button></div>
+    <input id="kitsearch" type="search" placeholder="Tap to type — try “coupon”, “veterans”, “bowling”…" autocomplete="off">
+    <div class="kitrow" id="kitsort"><span class="lab">Sort:</span><button type="button" class="kbtn on" data-sort="cat">By category</button><button type="button" class="kbtn" data-sort="az">A–Z</button><button type="button" class="kbtn" data-sort="date">By date</button></div>
     <div class="kitrow" id="kitfilter"><span class="lab">Show:</span></div>
-    <p class="kithint">Tap a sort button to reorder the list. Tap a shelf name to show only that shelf \u2014 tap it again, or tap All, to see everything.</p>
+    <p class="kithint">Tap a sort button to reorder the list. Tap a shelf name to show only that shelf — tap it again, or tap All, to see everything.</p>
     <p class="kitcount" id="kitcount"></p>
+    <p class="librow"><button type="button" class="libbtn" id="libadd" aria-pressed="false">Add to my library</button></p>
   </div>
 
 
@@ -440,5 +455,35 @@
   });
 })();
 </script>
+
+<div class="cornerdock">
+  <a class="dockbtn" href="index.html">🏠 Start</a>
+  <a class="dockbtn" href="my-library.html">📚 My Library</a>
+</div>
+
+<script>
+/* My Library wiring (structure pass, Dec 3, 2026) — the SAVE ON YOUR DEVICE law.
+   The library lives in this browser's localStorage ("ttp-library-v1") on the
+   visitor's own device. Nothing is sent anywhere; there is no account. */
+window.TTP_PAGE = {"title": "All the pages", "url": "pages.html", "shelf": "Pages"};
+(function(){
+  var LIBKEY="ttp-library-v1";
+  function jget(k){ try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch(e){ return null; } }
+  function jset(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+  var btn=document.getElementById("libadd"), P=window.TTP_PAGE;
+  if(btn&&P){
+    function lib(){ var l=jget(LIBKEY); return Array.isArray(l)?l:[]; }
+    function paint(){ var has=lib().some(function(e){return e&&e.url===P.url;});
+      btn.textContent=has?"In your library \u2713 \u2014 tap to remove":"Add to my library";
+      btn.setAttribute("aria-pressed",has?"true":"false"); }
+    btn.addEventListener("click",function(){ var l=lib();
+      if(l.some(function(e){return e&&e.url===P.url;})){ l=l.filter(function(e){return !(e&&e.url===P.url)}); }
+      else{ l.push({title:P.title,url:P.url,shelf:P.shelf,added:Date.now()}); }
+      jset(LIBKEY,l); paint(); });
+    paint();
+  }
+})();
+</script>
+
 </body>
 </html>

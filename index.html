@@ -383,7 +383,7 @@
 
   <div class="sharedhead">
     <p class="free">Free. Always free.</p>
-    <a class="apppill" href="#ttp-everything-details">📲 Get the whole thing — as an app · 73.9 MB</a>
+    <a class="apppill" id="ttp-app-pill" href="#ttp-everything-details">📲 Get the whole thing — as an app · 73.9 MB</a>
   </div>
   <h1>Everything is right here.</h1>
 
@@ -431,6 +431,7 @@
     <small id="ttp-app-status" role="status" aria-live="polite" style="margin-top:.5rem;"></small>
     <button type="button" id="ttp-update-nudge" style="display:none;width:100%;margin-top:.5rem;padding:.6rem 1rem;font:inherit;font-weight:bold;color:var(--accent-ink);background:var(--accent);border:2px solid var(--line);border-radius:999px;cursor:pointer;">A newer version of this page is ready — tap here to switch to it</button>
     <small>What works offline: everything inside this place — the pages, the games, the blueprints, your library. What still needs a connection: doors that leave this place (the Poster Board and other sites), and the paper's films — a film saves itself after you have watched it once online. Whenever we publish — and the paper publishes every day — your saved copy refreshes itself the next time you are online.</small>
+    <small><strong>Already have one of our single apps installed</strong> — Word Whirl, say, or the Blueprint Room? Your phone gives this site <strong>one app slot</strong>. If Everything will not install, it is not broken: the older app is holding the slot. Remove the older app first, then install Everything — everything in the old app is inside Everything, so nothing is lost.</small>
   </section>
   <!-- /ttp-everything-app -->
 
@@ -1152,7 +1153,7 @@
 
 <script id="ttp-everything-app-js">
 (function(){
-  var CACHE='ttp-apps-v4';
+  var CACHE='ttp-apps-v13';
   var LIST=[
 '/',
 'index.html',
@@ -1456,6 +1457,34 @@
   var deferredPrompt=null;
   window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferredPrompt=e; });
   window.addEventListener('appinstalled',function(){ deferredPrompt=null; status.textContent='It is installed — look for the Everything icon in your app drawer. On Samsung, a new icon lands on the last home-screen panel or the last drawer page.'; });
+  var pill=document.getElementById('ttp-app-pill');
+  function haveIt(msg){
+    if(pill){ pill.textContent='✓ You have the whole thing — it is on this device'; }
+    btn.textContent='You already have it — tap to top up anything missing';
+    say(msg);
+  }
+  var inApp=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true;
+  if(inApp){
+    if(pill){ pill.textContent='✓ You have the whole thing — you are in the app'; }
+    btn.textContent='Already installed — this is your app';
+    say('You already have it — this page is running inside your installed Everything app, on this device. There is nothing to download.');
+  } else if('caches' in window){
+    var foundCount=0;
+    Promise.all(LIST.map(function(u){
+      return caches.match(u,{ignoreSearch:true}).then(function(hit){ if(hit){ foundCount++; } }).catch(function(){});
+    })).then(function(){
+      if(foundCount>=Math.floor(LIST.length*0.9)){
+        haveIt('You already have the whole thing saved on this device — '+foundCount+' of '+LIST.length+' pieces are here. Tapping the button only tops up anything missing; it never saves a second copy.');
+      }
+    }).catch(function(){});
+    if(navigator.getInstalledRelatedApps){
+      navigator.getInstalledRelatedApps().then(function(apps){
+        if(apps&&apps.length){
+          haveIt('The Everything app is already installed on this device — look for its icon in your app drawer. Tapping the button only tops up anything missing; it never saves a second copy.');
+        }
+      }).catch(function(){});
+    }
+  }
   function say(t){ status.textContent=t; }
   btn.addEventListener('click',function(){
     if(!('caches' in window)){ say('This browser cannot save offline copies itself — the download door above (the whole thing as one file) is the way in, on this browser.'); return; }
