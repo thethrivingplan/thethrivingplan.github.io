@@ -429,6 +429,7 @@
     <small>This whole place — every game, every blueprint, the paper, the library — saved onto your device, working with no internet at all. The whole thing measures <strong>73.9 MB</strong> on your device. Nothing about this page changes: browsing here stays exactly as it is. The app is an offered door, never a requirement.</small>
     <button type="button" id="ttp-get-app" style="display:block;width:100%;margin-top:.6rem;padding:.7rem 1rem;font:inherit;font-weight:bold;color:var(--accent-ink);background:var(--accent);border:2px solid var(--line);border-radius:999px;cursor:pointer;">Save the whole thing for offline</button>
     <small id="ttp-app-status" role="status" aria-live="polite" style="margin-top:.5rem;"></small>
+    <button type="button" id="ttp-update-nudge" style="display:none;width:100%;margin-top:.5rem;padding:.6rem 1rem;font:inherit;font-weight:bold;color:var(--accent-ink);background:var(--accent);border:2px solid var(--line);border-radius:999px;cursor:pointer;">A newer version of this page is ready — tap here to switch to it</button>
     <small>What works offline: everything inside this place — the pages, the games, the blueprints, your library. What still needs a connection: doors that leave this place (the Poster Board and other sites), and the paper's films — a film saves itself after you have watched it once online. Whenever we publish — and the paper publishes every day — your saved copy refreshes itself the next time you are online.</small>
   </section>
   <!-- /ttp-everything-app -->
@@ -1456,7 +1457,7 @@
   if(!btn||!status) return;
   var deferredPrompt=null;
   window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferredPrompt=e; });
-  window.addEventListener('appinstalled',function(){ deferredPrompt=null; status.textContent='It is on your device now — the whole thing. Free. Always free.'; });
+  window.addEventListener('appinstalled',function(){ deferredPrompt=null; status.textContent='It is installed — look for the Everything icon in your app drawer. On Samsung, a new icon lands on the last home-screen panel or the last drawer page.'; });
   function say(t){ status.textContent=t; }
   btn.addEventListener('click',function(){
     if(!('caches' in window)){ say('This browser cannot save offline copies itself — the download door above (the whole thing as one file) is the way in, on this browser.'); return; }
@@ -1481,9 +1482,13 @@
       say(msg);
       if(deferredPrompt){
         deferredPrompt.prompt();
-        deferredPrompt.userChoice.then(function(){ deferredPrompt=null; });
+        deferredPrompt.userChoice.then(function(choice){
+          deferredPrompt=null;
+          if(choice && choice.outcome==='accepted'){ say('Saved and installed — the Everything icon is in your app drawer. On Samsung, a new icon lands on the last home-screen panel or the last drawer page.'); }
+          else { say(msg+' The icon step was skipped — the offline copy is saved either way. In Chrome, the \u22ee menu \u2192 Install app adds the icon any time.'); }
+        });
       } else {
-        say(msg+' To put it on your home screen: on an iPhone, Share \u2192 Add to Home Screen; on Android or a computer, your browser menu offers Install app / Add to Home screen.');
+        say(msg+' No install offer came from this browser — the offline copy is saved either way. To put it on your home screen: on an iPhone, Share \u2192 Add to Home Screen; on Android or a computer, your browser menu offers Install app / Add to Home screen.');
       }
     }).catch(function(){
       btn.disabled=false; btn.style.opacity='';
@@ -1492,6 +1497,6 @@
   });
 })();
 </script>
-<script id="ttp-app-sw">if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+<script id="ttp-app-sw">if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').then(function(reg){var n=document.getElementById('ttp-update-nudge');function show(){if(n){n.style.display='block';}}if(reg.waiting){show();}reg.addEventListener('updatefound',function(){var nw=reg.installing;if(nw){nw.addEventListener('statechange',function(){if(nw.state==='installed'&&navigator.serviceWorker.controller){show();}});}});try{reg.update();}catch(e){}}).catch(function(){});});var _n=document.getElementById('ttp-update-nudge');if(_n){_n.addEventListener('click',function(){location.reload();});}}</script>
 </body>
 </html>
