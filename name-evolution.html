@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>Name Evolution</title>
+<style>
+  :root{
+    --cream:#FBF4E4;
+    --cream-2:#F4EAD2;
+    --paper:#FFFDF6;
+    --navy:#16294D;
+    --navy-soft:#2C4470;
+    --coral:#E4573D;
+    --coral-dark:#C2432C;
+    --ink:#22304D;
+    --muted:#5A6A88;
+    --line:#D9CDAF;
+    --green:#2E7D4F;
+    --amber:#B97A12;
+    --shadow:0 2px 10px rgba(22,41,77,.10), 0 10px 28px rgba(22,41,77,.07);
+  }
+  *{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0;
+    background:var(--cream);
+    color:var(--ink);
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height:1.5;
+  }
+  button, input{ font:inherit; }
+  button, [role="button"], a.door, a.btn-link{ min-height:2.25rem; }
+
+  .wrap{ max-width:880px; margin:0 auto; padding:0 16px 48px; }
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px;
+    padding:12px 0 10px;
+    border-bottom:2px solid var(--navy);
+  }
+  .free-line{ font-weight:800; color:var(--navy); letter-spacing:.01em; margin-right:auto; font-size:1rem; }
+  .doors{ display:flex; flex-wrap:wrap; gap:8px; }
+  .door{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:6px 14px;
+    border:2px solid var(--navy); border-radius:999px;
+    color:var(--navy); text-decoration:none; font-weight:700; font-size:.92rem;
+    background:var(--paper);
+  }
+  .door:hover{ background:var(--cream-2); }
+  .door.coral{ border-color:var(--coral); color:var(--coral-dark); }
+
+  /* ---------- header ---------- */
+  header.page{ padding:26px 0 6px; text-align:left; }
+  h1{
+    margin:0 0 8px; color:var(--navy);
+    font-size:clamp(2.1rem, 6vw, 3.1rem); line-height:1.08; font-weight:900; letter-spacing:-.01em;
+  }
+  .subhead{ margin:0; max-width:62ch; font-size:1.06rem; color:var(--ink); }
+  .subhead strong{ color:var(--navy); }
+
+  /* ---------- library button ---------- */
+  .lib-row{ margin:18px 0 4px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  #libBtn{
+    border:2px solid var(--navy); background:var(--navy); color:#fff;
+    border-radius:999px; padding:9px 20px; font-weight:800; cursor:pointer; font-size:.98rem;
+  }
+  #libBtn[aria-pressed="true"]{ background:var(--paper); color:var(--navy); }
+  #libBtn:hover{ filter:brightness(1.12); }
+  .lib-note{ font-size:.88rem; color:var(--muted); }
+
+  /* ---------- search ---------- */
+  .search-box{
+    margin-top:22px; background:var(--paper); border:2px solid var(--navy); border-radius:18px;
+    padding:18px; box-shadow:var(--shadow);
+  }
+  .search-box label{ display:block; font-weight:800; color:var(--navy); font-size:1.05rem; margin-bottom:8px; }
+  .search-row{ display:flex; gap:10px; flex-wrap:wrap; }
+  #searchInput{
+    flex:1 1 220px; min-height:3rem; padding:10px 14px;
+    border:2px solid var(--line); border-radius:12px; background:#fff; color:var(--ink); font-size:1.05rem;
+  }
+  #searchInput:focus{ outline:3px solid rgba(228,87,61,.45); border-color:var(--coral); }
+  #traceBtn{
+    min-height:3rem; padding:10px 26px; border:none; border-radius:12px;
+    background:var(--coral); color:#fff; font-weight:900; font-size:1.05rem; cursor:pointer;
+  }
+  #traceBtn:hover{ background:var(--coral-dark); }
+  .search-hint{ margin:10px 0 0; font-size:.9rem; color:var(--muted); }
+
+  .chips{ margin-top:16px; display:flex; flex-wrap:wrap; gap:8px; }
+  .chips .chips-label{ width:100%; font-size:.85rem; font-weight:700; color:var(--muted); letter-spacing:.04em; text-transform:uppercase; }
+  .chip{
+    border:2px solid var(--navy); background:var(--paper); color:var(--navy);
+    border-radius:999px; padding:6px 15px; font-weight:700; cursor:pointer; font-size:.95rem;
+  }
+  .chip:hover{ background:var(--cream-2); }
+  .chip.active{ background:var(--navy); color:#fff; }
+
+  /* ---------- legend ---------- */
+  .legend{
+    margin-top:20px; background:var(--paper); border:1.5px solid var(--line); border-radius:14px; padding:14px 16px;
+  }
+  .legend h2{ margin:0 0 8px; font-size:1rem; color:var(--navy); }
+  .legend ul{ margin:0; padding:0; list-style:none; display:grid; gap:8px; }
+  .legend li{ display:flex; gap:10px; align-items:flex-start; font-size:.94rem; }
+  .legend li span.txt{ padding-top:2px; }
+
+  /* ---------- grade badges ---------- */
+  .badge{
+    display:inline-block; flex:none; border-radius:8px; padding:3px 10px;
+    font-weight:900; font-size:.78rem; letter-spacing:.05em; line-height:1.35; white-space:nowrap;
+  }
+  .badge.confirmed{ background:var(--green); color:#fff; }
+  .badge.partly{ background:#F2C14E; color:#4A3200; }
+  .badge.unknown{ background:var(--coral); color:#fff; }
+  .badge.unknown.big{ font-size:1.5rem; padding:10px 22px; border-radius:12px; letter-spacing:.08em; }
+  .badge.start{ background:var(--navy); color:#fff; }
+
+  /* ---------- direction toggle ---------- */
+  .dir-row{ margin-top:26px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .dir-row .dir-label{ font-weight:800; color:var(--navy); margin-right:2px; }
+  .dir-btn{
+    border:2px solid var(--navy); background:var(--paper); color:var(--navy);
+    border-radius:999px; padding:8px 18px; font-weight:800; cursor:pointer;
+  }
+  .dir-btn[aria-pressed="true"]{ background:var(--coral); border-color:var(--coral); color:#fff; }
+
+  /* ---------- chain header ---------- */
+  .chain-head{ margin-top:22px; }
+  .chain-head h2{ margin:0; color:var(--navy); font-size:clamp(1.7rem,5vw,2.3rem); font-weight:900; }
+  .chain-head .meaning{ margin:6px 0 0; font-size:1.12rem; color:var(--ink); }
+  .chain-head .meaning em{ color:var(--coral-dark); font-style:normal; font-weight:800; }
+  .chain-head .howto{ margin:8px 0 0; font-size:.92rem; color:var(--muted); }
+
+  /* ---------- timeline ---------- */
+  .timeline{ margin-top:18px; position:relative; }
+  .step{ display:flex; gap:14px; position:relative; padding-bottom:22px; }
+  .step:last-child{ padding-bottom:4px; }
+  /* the strand */
+  .step::before{
+    content:""; position:absolute; left:27px; top:58px; bottom:-2px; width:4px;
+    background:linear-gradient(180deg, var(--navy) 0%, var(--coral) 100%);
+    border-radius:2px; opacity:.55;
+  }
+  .step:last-child::before{ display:none; }
+  .sphere{
+    flex:none; width:58px; height:58px; border-radius:50%; border:none; cursor:pointer; padding:0;
+    background:radial-gradient(circle at 32% 28%, #ffffff 0%, #fdf6e0 34%, #f3e3bd 68%, #e2cd97 100%);
+    box-shadow: inset -6px -8px 14px rgba(160,128,52,.35), inset 4px 5px 10px rgba(255,255,255,.95), 0 4px 10px rgba(22,41,77,.22);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--navy); font-weight:900; font-size:.8rem; letter-spacing:.02em; text-align:center;
+    position:relative; z-index:1;
+  }
+  .sphere:hover{ filter:brightness(1.04); }
+  .sphere:focus-visible, .card:focus-visible{ outline:3px solid rgba(228,87,61,.55); outline-offset:2px; }
+  .sphere.root-sphere{
+    background:radial-gradient(circle at 32% 28%, #ffffff 0%, #fdeee9 34%, #f6c9bd 68%, #e89a87 100%);
+    box-shadow: inset -6px -8px 14px rgba(160,70,40,.35), inset 4px 5px 10px rgba(255,255,255,.95), 0 4px 10px rgba(22,41,77,.22);
+  }
+  .card{
+    flex:1 1 auto; min-width:0; text-align:left; cursor:pointer;
+    background:var(--paper); border:1.5px solid var(--line); border-radius:14px;
+    padding:12px 16px 13px; box-shadow:var(--shadow); color:var(--ink); font:inherit; width:100%;
+  }
+  .card:hover{ border-color:var(--navy); }
+  .card-top{ display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 12px; }
+  .form-name{ font-size:1.3rem; font-weight:900; color:var(--navy); line-height:1.2; overflow-wrap:anywhere; }
+  .lang-era{ font-size:.95rem; color:var(--muted); font-weight:600; }
+  .card-meta{ margin-top:8px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .tag{
+    display:inline-block; background:var(--cream-2); border:1.5px solid var(--line); color:var(--navy);
+    border-radius:999px; padding:2px 11px; font-size:.82rem; font-weight:800;
+  }
+  .tap-hint{ margin-left:auto; font-size:.82rem; color:var(--coral-dark); font-weight:800; }
+  .detail{ display:none; margin-top:10px; font-size:.99rem; color:var(--ink); border-top:1.5px dashed var(--line); padding-top:10px; }
+  .step.open .detail{ display:block; }
+  .step.open .tap-hint{ visibility:hidden; }
+
+  /* branch / fork card */
+  .branch{
+    margin:2px 0 22px 72px; background:#FFF6EC; border:1.5px dashed var(--coral);
+    border-radius:14px; padding:13px 16px;
+  }
+  .branch h3{ margin:0 0 6px; font-size:.95rem; color:var(--coral-dark); letter-spacing:.03em; text-transform:uppercase; }
+  .branch p{ margin:0 0 8px; font-size:.97rem; }
+  @media (max-width:560px){ .branch{ margin-left:20px; } }
+
+  /* ---------- cousins ---------- */
+  .cousins{
+    margin-top:8px; background:var(--navy); color:#F4EFE2; border-radius:16px; padding:18px;
+  }
+  .cousins h3{ margin:0 0 4px; color:#fff; font-size:1.25rem; }
+  .cousins p.intro{ margin:0 0 12px; font-size:.95rem; color:#C9D4EA; }
+  .cousins ul{ margin:0; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:8px; }
+  .cousins li{
+    background:rgba(255,255,255,.10); border:1.5px solid rgba(255,255,255,.35);
+    border-radius:999px; padding:6px 14px; font-size:.95rem; font-weight:600;
+  }
+
+  /* ---------- not traced ---------- */
+  .not-traced{
+    margin-top:24px; background:var(--paper); border:2px solid var(--coral); border-radius:16px;
+    padding:26px 20px; text-align:center; box-shadow:var(--shadow);
+  }
+  .not-traced h2{ margin:14px 0 8px; color:var(--navy); font-size:1.6rem; }
+  .not-traced p{ margin:0 auto 16px; max-width:52ch; }
+  .btn-link{
+    display:inline-flex; align-items:center; padding:10px 24px; border-radius:999px;
+    background:var(--coral); color:#fff; font-weight:900; text-decoration:none;
+  }
+  .btn-link:hover{ background:var(--coral-dark); }
+
+  [hidden]{ display:none !important; }
+
+  /* ---------- footer ---------- */
+  footer{
+    margin-top:44px; border-top:2px solid var(--navy); padding-top:16px;
+    font-size:.93rem; color:var(--ink);
+  }
+  footer p{ margin:0 0 8px; }
+  footer .free-line{ display:block; margin-bottom:8px; }
+  footer .credit{ color:var(--muted); font-size:.88rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <span class="free-line">Free. Always free.</span>
+    <nav class="doors" aria-label="Doors">
+      <a class="door" href="../index.html">🏠 Start</a>
+      <a class="door" href="../my-library.html">📚 My Library</a>
+      <a class="door coral" href="https://theposterboard.fwh.is/">📣 Speak Up!</a>
+    </nav>
+  </div>
+
+  <header class="page">
+    <h1>Name Evolution</h1>
+    <p class="subhead">Every name has a past life. Type a name and this page runs it <strong>backward through time</strong> — form by form, language by language — to the oldest root the evidence can reach. Every link carries a grade, and where the trail honestly runs out, the page prints <strong>UNKNOWN</strong> instead of inventing an origin.</p>
+  </header>
+
+  <div class="lib-row">
+    <button id="libBtn" type="button" aria-pressed="false">Add to my library</button>
+    <span class="lib-note">Saved on your device only — nothing is sent anywhere.</span>
+  </div>
+
+  <section class="search-box" aria-label="Name search">
+    <label for="searchInput">Search</label>
+    <div class="search-row">
+      <input id="searchInput" type="text" placeholder="Search" autocomplete="off" autocapitalize="words" />
+      <button id="traceBtn" type="button">Trace it</button>
+    </div>
+    <p class="search-hint">Try a full name or a short form — Kate, Bill, Peggy, Liam and friends all know the way home.</p>
+    <div class="chips" id="chips">
+      <span class="chips-label">Traced names — tap one</span>
+    </div>
+  </section>
+
+  <section class="legend" aria-label="How the grades work">
+    <h2>How the grades work</h2>
+    <ul>
+      <li><span class="badge confirmed">CONFIRMED</span><span class="txt">The link is documented — written records, inscriptions, or the text itself show the name passing from one form to the next.</span></li>
+      <li><span class="badge partly">PARTLY VERIFIED</span><span class="txt">Part of the link is solid and part is scholarly best-guess. The page says which part is which.</span></li>
+      <li><span class="badge unknown">UNKNOWN</span><span class="txt">The trail runs out. Scholars may have candidates, but no proof chooses among them — so the page prints UNKNOWN at full size and stops.</span></li>
+    </ul>
+  </section>
+
+  <div class="dir-row" role="group" aria-label="Chain direction">
+    <span class="dir-label">Direction:</span>
+    <button class="dir-btn" id="dirBack" type="button" aria-pressed="true">Back in time</button>
+    <button class="dir-btn" id="dirFwd" type="button" aria-pressed="false">Forward — its cousins</button>
+  </div>
+
+  <main id="result" aria-live="polite"></main>
+
+  <footer>
+    <span class="free-line">Free. Always free.</span>
+    <p>Chains were checked against Behind The Name and standard etymological references, and every grade follows the evidence — a link is only as strong as what can actually be shown for it.</p>
+    <p class="credit">© The Thriving Plan — shared under CC BY-SA 4.0. Take it, use it, pass it on; keep it free.</p>
+    <p class="credit">A page of The Thriving Plan.</p>
+  </footer>
+
+</div>
+
+<script>
+"use strict";
+/* ================= THE DATASET =================
+   Chains stored newest-first. Each step's grade grades the link
+   from the step above down to it; the first step has no grade. */
+var NAMES = [
+{
+  key:"eve", name:"Eve", meaning:"“the mother of all living”",
+  steps:[
+    {form:"Eve", lang:"English", era:"today", type:"Today's form", grade:null, detail:`The name as it stands now. In English it sounds like “the night before” and means nothing on its own — the meaning lives at the far end of the chain.`},
+    {form:"Eva", lang:"Latin", era:"Roman era onward", type:"Transliteration", grade:"CONFIRMED", detail:`Greek and Latin writers carried the Hebrew name across letter by letter instead of translating it; English later shortened Eva to Eve.`},
+    {form:"Heua", lang:"Greek (Septuagint)", era:"~200s BC", type:"Transliteration", grade:"CONFIRMED", detail:`Greek has no ḥ sound and no letter for it, so the translators of the Greek Old Testament approximated Ḥawwāh as Heua (Εὔα).`},
+    {form:"Ḥawwāh (Havah)", lang:"Hebrew", era:"ancient", type:"Root", grade:"CONFIRMED", detail:`The name itself. Genesis 3:20 explains it by wordplay: Adam named her Ḥawwāh “because she was the mother of all living” — ḥay means “living.” In Hebrew the name and the reason are the same sound; that is the poetry every later language lost.`}
+  ],
+  branch:{title:"A scholarly fork", grade:"PARTLY VERIFIED", text:`Some linguists argue the older root behind the name is the Aramaic word ḥewyā, “serpent,” and that the “living” connection is the Bible's own wordplay rather than the name's first meaning. The wordplay in Genesis is certain; which root came first is not.`},
+  cousins:["Ḥawwāʾ (Arabic)","Eva (Spanish, Italian, German)","Ève (French)","Ewa (Polish)","Éva (Hungarian)"]
+},
+{
+  key:"tristan", name:"Tristan", meaning:"first “noise, tumult” — the “sad” meaning is a later graft",
+  steps:[
+    {form:"Tristan", lang:"English", era:"today", type:"Today's form", grade:null, detail:`The name as it stands now — famous from the tragic love story, and carrying a meaning that was pasted onto it centuries after it was born.`},
+    {form:"Tristan", lang:"Old French", era:"1100s", type:"Folk-etymology graft", grade:"CONFIRMED", detail:`French storytellers retelling the tragic love story of Tristan and Iseult reshaped the name toward their word triste, “sad.” The graft is documented in the poems themselves (one German retelling even explains he was named for sorrow). “Sad” was never the name's original meaning — it is an 800-year-old pun that stuck.`},
+    {form:"Drustanus", lang:"Latin", era:"500s", type:"Latin form", grade:"CONFIRMED", detail:`Carved in Latin letters on a 6th-century granite pillar in Cornwall, the Tristan Stone: “Drustanus lies here, son of Cunomorus.” A real man, a real stone.`},
+    {form:"Drust", lang:"Pictish", era:"early medieval", type:"Root", grade:"CONFIRMED", detail:`Borne by a line of Pictish kings in Scotland. From an old Celtic word for “noise, tumult” — the clank and roar of battle. Legend says the first Drust fought a hundred battles.`}
+  ],
+  cousins:["Tristano (Italian)","Tristão (Portuguese)","Tristán (Spanish)","Tristram (older English form)"]
+},
+{
+  key:"michael", name:"Michael", meaning:"a question — “Who is like God?”",
+  steps:[
+    {form:"Michael", lang:"English", era:"today", type:"Today's form", grade:null, detail:`The name as it stands now. Run it backward and it turns out not to be a statement at all — it is a question.`},
+    {form:"Mikhaēl", lang:"Greek", era:"ancient", type:"Transliteration", grade:"CONFIRMED", detail:`The Greek Bible carried the Hebrew name across as Μιχαήλ (Mikhaēl); Latin and then English inherited that form.`},
+    {form:"Mikha'el", lang:"Hebrew", era:"ancient", type:"Root", grade:"CONFIRMED", detail:`Not a statement — a rhetorical question: mi “who?” + ke “like” + El “God” = “Who is like God?” The expected answer is “no one.”`}
+  ],
+  cousins:["Miguel (Spanish, Portuguese)","Michel (French)","Mikhail (Russian)","Michele (Italian — masculine in Italian)","Mikael (Scandinavian)","Mitchell (an English surname, from the Norman French form Michel)"]
+},
+{
+  key:"mary", name:"Mary", meaning:"the trail ends in an honest UNKNOWN",
+  steps:[
+    {form:"Mary", lang:"English", era:"today", type:"Today's form", grade:null, detail:`The name as it stands now — one of the most carried names in history, and one whose root nobody has ever proven.`},
+    {form:"Maria", lang:"Latin", era:"Roman era onward", type:"Latin form", grade:"CONFIRMED", detail:`Latin took the Greek form and made it Maria, the form most of Europe inherited.`},
+    {form:"Mariam", lang:"Greek (New Testament)", era:"~1st century", type:"Transliteration", grade:"CONFIRMED", detail:`The Greek New Testament writes the name Μαριάμ (Mariam), a direct carry-over of the Aramaic form Maryam.`},
+    {form:"Miryam", lang:"Hebrew", era:"ancient", type:"Root", grade:"UNKNOWN", detail:`Here the trail honestly ends. Scholars have proposed some seventy derivations for Miryam — a leading candidate is Egyptian mry, “beloved” (the family of Moses had Egyptian ties), another is Hebrew mar, “bitter.” None is proven. This page prints UNKNOWN rather than pick one.`}
+  ],
+  branch:{title:"Branch note on the root", grade:"PARTLY VERIFIED", text:`Egyptian mry, “beloved,” is the candidate many scholars now lean toward — leaned toward, not settled.`},
+  cousins:["Marie (French)","María (Spanish)","Maria (Italian, German)","Maryam (Arabic)","Miriam (the Hebrew form, also used in English)"]
+},
+{
+  key:"john", name:"John", meaning:"“Yahweh is gracious”",
+  steps:[
+    {form:"John", lang:"English", era:"today", type:"Today's form", grade:null, detail:`The name as it stands now — possibly the most-traveled name on Earth, and a whole Hebrew sentence worn down to four letters.`},
+    {form:"Jehan / Jan", lang:"Old French", era:"1100s–1200s", type:"Sound shift", grade:"CONFIRMED", detail:`English took the name from Norman French, where the Latin form had worn down to Jehan, then Jan.`},
+    {form:"Iohannes", lang:"Latin", era:"late Roman era", type:"Spelling shift", grade:"CONFIRMED", detail:`Late Latin Ioannes gained an h in medieval spelling, becoming Iohannes — the form Latin Europe passed on.`},
+    {form:"Ioannes", lang:"Greek", era:"ancient", type:"Transliteration", grade:"CONFIRMED", detail:`Greek Ἰωάννης (Ioannes) is the Hebrew name carried into Greek letters.`},
+    {form:"Yochanan", lang:"Hebrew", era:"ancient", type:"Root", grade:"CONFIRMED", detail:`Short for Yehochanan: “Yahweh is gracious,” from the root ḥanan, “to be gracious.” One of the most common names in Second Temple Judea before it ever reached English.`}
+  ],
+  cousins:["Juan (Spanish)","Giovanni (Italian)","Jean (French)","Hans (German short form)","Ivan (Slavic)","Sean (Irish)","Ian (Scottish)","Johannes (German, Dutch)"]
+},
+{
+  key:"james", name:"James", meaning:"“holder of the heel” — the same name as Jacob, by another road",
+  steps:[
+    {form:"James", lang:"English", era:"today", type:"Today's form", grade:null, detail:`The name as it stands now. It looks nothing like Jacob — and yet the two are the same Hebrew name, arrived in English by two different roads.`},
+    {form:"James", lang:"Old French", era:"1100s–1200s", type:"Carried over", grade:"CONFIRMED", detail:`Old French kept a final -s (its old masculine subject-case ending — compare Charles, Miles), and English borrowed the name with the -s attached.`},
+    {form:"Iacomus", lang:"Vulgar Latin", era:"late Roman / early medieval", type:"Sound shift", grade:"CONFIRMED", detail:`In everyday spoken Latin, Iacobus softened into Iacomus — the b wore down to an m. This worn-down form, not the book form, is James's direct ancestor.`},
+    {form:"Iacobus", lang:"Latin", era:"Roman era", type:"Latin form", grade:"CONFIRMED", detail:`Latin's rendering of the Greek New Testament name Iakobos.`},
+    {form:"Ya'aqov", lang:"Hebrew", era:"ancient", type:"Root", grade:"CONFIRMED", detail:`Genesis explains the name by a birth story: the patriarch was born gripping his twin brother's heel (ʿaqev, “heel”), so Ya'aqov is read as “holder of the heel,” and later “supplanter.” (A scholarly theory that it began as a longer name meaning “may God protect” is noted but unproven — PARTLY VERIFIED as a theory.)`}
+  ],
+  cousins:["Jacob (the same Hebrew name, by the book-form road)","Jacques (French)","Giacomo (Italian)","Jaime (Spanish)","Hamish (Scottish)","Séamus (Irish)"]
+},
+{
+  key:"elizabeth", name:"Elizabeth", meaning:"“my God is an oath”",
+  steps:[
+    {form:"Elizabeth", lang:"English", era:"today", type:"Today's form", grade:null, detail:`The name as it stands now — one of the cleanest chains on this page: no grafts, no puns, a straight line home.`},
+    {form:"Elisabeth", lang:"Latin", era:"Roman era onward", type:"Latin form", grade:"CONFIRMED", detail:`Latin carried the Greek form across as Elisabeth; English later respelled the s as z.`},
+    {form:"Elisabet", lang:"Greek", era:"ancient", type:"Transliteration", grade:"CONFIRMED", detail:`Greek Ἐλισάβετ (Elisabet) is the Hebrew name in Greek letters — Greek had no “sh” sound, so sheva became -sabet.`},
+    {form:"Elisheva", lang:"Hebrew", era:"ancient", type:"Root", grade:"CONFIRMED", detail:`ʾEl “God” + shavaʿ “oath”: “my God is an oath.” The second element is kin to sheva, “seven” — the sacred number an oath was sworn by.`}
+  ],
+  cousins:["Isabel and Isabella (Spanish, Italian — the name traveled through southern France and shed its first syllables on the road)","Eliza, Lisa, Beth, Elsa (short forms that became names of their own)"]
+},
+{
+  key:"william", name:"William", meaning:"“will-helmet” — the resolute protector",
+  steps:[
+    {form:"William", lang:"English", era:"today", type:"Today's form", grade:null, detail:`The name as it stands now — a whole Germanic sentence in a helmet, carried into England in 1066 and never out of the top of the charts since.`},
+    {form:"Willaume", lang:"Old North French (Norman)", era:"1000s", type:"Sound shift", grade:"CONFIRMED", detail:`The Normans kept the Germanic W- at the front (central French turned the same name into Guillaume, swapping W for G). William the Conqueror carried this form into England in 1066, and English kept it.`},
+    {form:"Willehelm", lang:"Old German", era:"early medieval", type:"Root", grade:"CONFIRMED", detail:`A two-word compound: willo “will, desire” + helm “helmet, protection.” Word for word, “will-helmet” — usually read as “resolute protector.”`}
+  ],
+  cousins:["Wilhelm (German)","Guillaume (French)","Guillermo (Spanish)","Guglielmo (Italian)","Willem (Dutch)","Liam (Irish short form, now a name of its own)"]
+},
+{
+  key:"robert", name:"Robert", meaning:"“bright fame”",
+  steps:[
+    {form:"Robert", lang:"English", era:"today", type:"Today's form", grade:null, detail:`The name as it stands now — a wish-name from a world where being remembered was the prize.`},
+    {form:"Robert", lang:"Old French (Norman)", era:"1000s–1100s", type:"Carried over", grade:"CONFIRMED", detail:`The Normans introduced the name to Britain, where it replaced a rare native Old English cousin, Hreodbeorht, that meant the same thing.`},
+    {form:"Hrodebert", lang:"Old German", era:"early medieval", type:"Root", grade:"CONFIRMED", detail:`hruod “fame” + beraht “bright”: “bright fame.” A wish-name from a world where being remembered was the prize.`}
+  ],
+  cousins:["Rupert (the German form of the same name)","Roberto (Italian, Spanish, Portuguese)","Robin (its medieval pet form)","Roberts and Robinson (surnames: Robert's sons)"]
+},
+{
+  key:"richard", name:"Richard", meaning:"“brave ruler”",
+  steps:[
+    {form:"Richard", lang:"English", era:"today", type:"Today's form", grade:null, detail:`The name as it stands now — a Norman import that three English kings later made royal.`},
+    {form:"Richard", lang:"Old French", era:"1000s–1100s", type:"Carried over", grade:"CONFIRMED", detail:`Another Norman import: three early dukes of Normandy bore it before it crossed to England in 1066, where three kings — including Richard the Lionheart — later made it royal.`},
+    {form:"Ricohard", lang:"Frankish / Old German", era:"early medieval", type:"Root", grade:"CONFIRMED", detail:`rih “ruler, king” (the same root as German Reich and English rich) + hart “hard, brave”: “brave ruler,” or “strong in rule.”`}
+  ],
+  cousins:["Ricardo (Spanish)","Riccardo (Italian)","Rickard (Scandinavian)","Dick (from Rick, by the old rhyming-pet-name habit that also turned Robert into Bob)"]
+},
+{
+  key:"margaret", name:"Margaret", meaning:"“pearl”",
+  steps:[
+    {form:"Margaret", lang:"English", era:"today", type:"Today's form", grade:null, detail:`The name as it stands now — a treasure-name, not a virtue-name: it is a jewel, carried in a word.`},
+    {form:"Margaret", lang:"Old French", era:"1000s–1100s", type:"Carried over", grade:"CONFIRMED", detail:`English has used the name since the 11th century, taken from the French form of the Latin.`},
+    {form:"Margarita", lang:"Latin", era:"Roman era", type:"Latin form", grade:"CONFIRMED", detail:`Latin's form of the Greek word-name; in Spanish and Italian, Margarita is still both the name and the word for a daisy.`},
+    {form:"Margarites", lang:"Greek", era:"ancient", type:"Root word", grade:"CONFIRMED", detail:`Greek μαργαρίτης (margarites) means “pearl” — a treasure-name, not a virtue-name.`},
+    {form:"(older root)", lang:"Indo-Iranian (Persian side)", era:"before Greek", type:"Borrowed word", grade:"PARTLY VERIFIED", detail:`Greek probably borrowed the pearl word from the east — compare Persian morvārīd, “pearl.” “Probably” is the scholars' own word, so that is the grade printed.`}
+  ],
+  cousins:["Margarita (Spanish)","Margherita (Italian)","Margarete (German)","Greta (German, Scandinavian short form)","Rita (short form of Margarita)","Peggy (by the rhyming road: Margaret → Meg → Peg → Peggy)"]
+},
+{
+  key:"catherine", name:"Catherine", meaning:"nobody knows — and the “pure” meaning is a graft",
+  steps:[
+    {form:"Catherine", lang:"English / French", era:"today", type:"Today's form", grade:null, detail:`The name as it stands now. Everyone “knows” it means pure — and that meaning turns out to be an adopted one, as the next step down shows.`},
+    {form:"Katharina", lang:"Latin", era:"early Christian era", type:"Folk-etymology graft", grade:"CONFIRMED", detail:`Early Christians linked the name to Greek katharos, “pure,” and respelled Katerina as Katharina to make the link visible. The graft is documented; “pure” is the name's adopted meaning, not its birth meaning.`},
+    {form:"Aikaterine", lang:"Greek", era:"ancient", type:"Root", grade:"UNKNOWN", detail:`The trail honestly ends here. Behind The Name lists four live candidates — from Hekaterine, “each of the two”; from the goddess Hecate; from aikia, “torture”; or from a Coptic name — and no proof chooses among them. UNKNOWN, printed at full size.`}
+  ],
+  cousins:["Katherine (the other standard English spelling)","Ekaterina (Russian)","Caitlin (Irish Caitlín, by way of French Cateline)","Karen (Danish short form)","Trina (short form)"]
+},
+{
+  key:"alexander", name:"Alexander", meaning:"“defending men”",
+  steps:[
+    {form:"Alexander", lang:"English", era:"today", type:"Today's form", grade:null, detail:`The name as it stands now — famous from one Macedonian king, but already ancient long before him.`},
+    {form:"Alexander", lang:"Latin", era:"Roman era", type:"Latin form", grade:"CONFIRMED", detail:`Latin took the Greek name over whole; English inherited the Latin form.`},
+    {form:"Alexandros", lang:"Greek", era:"ancient", type:"Root", grade:"CONFIRMED", detail:`A compound: alexo “to defend, help” + aner, “man” (genitive andros) = “defending men.” Before Alexander the Great made it famous, it was already an old name — in the Iliad it is another name for the Trojan prince Paris.`},
+    {form:"a-re-ka-sa-da-ra", lang:"Mycenaean Greek", era:"~1200s BC", type:"Earliest written trace", grade:"CONFIRMED", detail:`The name's oldest paper trail: a feminine form, Alexandra, written in Linear B clay tablets some 800 years before Alexander the Great.`}
+  ],
+  cousins:["Alejandro (Spanish)","Alessandro (Italian)","Aleksandr (Russian)","Alexandre (French)","Iskandar (Arabic)","Sasha (Russian pet form)"]
+},
+{
+  key:"sarah", name:"Sarah", meaning:"“lady, princess”",
+  steps:[
+    {form:"Sarah", lang:"English", era:"today", type:"Today's form", grade:null, detail:`The name as it stands now — with a final -h that English only added centuries after the rest of Europe settled on Sara.`},
+    {form:"Sara", lang:"Latin / Greek", era:"ancient onward", type:"Carried over", grade:"CONFIRMED", detail:`The Bible's transmission form, Sara, is still the everyday form in most of Europe; English added the final -h from the Hebrew spelling after the Reformation.`},
+    {form:"Sarah", lang:"Hebrew", era:"ancient", type:"Root", grade:"CONFIRMED", detail:`Hebrew שָׂרָה (Sarah) means “lady, princess, noblewoman” — it is the feminine of sar, “prince, commander.”`},
+    {form:"Sarai", lang:"Hebrew", era:"ancient", type:"Earlier form", grade:"PARTLY VERIFIED", detail:`Genesis 17:15 records the bearer's name changed from Sarai to Sarah. Sarai is usually read as “my princess,” but its exact sense is debated — hence the grade.`}
+  ],
+  cousins:["Sara (most European languages)","Sadie (English pet form)","Sally (older English pet form)","Sarita (Spanish)"]
+},
+{
+  key:"david", name:"David", meaning:"“beloved”",
+  steps:[
+    {form:"David", lang:"English", era:"today", type:"Today's form", grade:null, detail:`The name as it stands now — carried across three alphabets almost without changing a sound.`},
+    {form:"David", lang:"Greek / Latin", era:"ancient onward", type:"Transliteration", grade:"CONFIRMED", detail:`The Greek and Latin Bibles carried the Hebrew name across almost unchanged, and English took it from them.`},
+    {form:"Dawid", lang:"Hebrew", era:"~1000 BC", type:"Root", grade:"CONFIRMED", detail:`From dod (דּוֹד), “beloved” — the same Hebrew word can also mean “uncle,” a term of affection and respect. The name of Israel's second king.`}
+  ],
+  cousins:["Davide (Italian)","Dawid (Polish)","Dafydd (Welsh)","Davi (Portuguese)"]
+},
+{
+  key:"joseph", name:"Joseph", meaning:"“he will add”",
+  steps:[
+    {form:"Joseph", lang:"English", era:"today", type:"Today's form", grade:null, detail:`The name as it stands now — a hope spoken over a newborn, still legible three thousand years later.`},
+    {form:"Iosephus", lang:"Latin", era:"Roman era", type:"Latin form", grade:"CONFIRMED", detail:`Latin's form of the Greek; the -ph- spelling in English is a later learned respelling of the Latin.`},
+    {form:"Ioseph", lang:"Greek", era:"ancient", type:"Transliteration", grade:"CONFIRMED", detail:`Greek Ἰωσήφ (Ioseph) is the Hebrew name in Greek letters.`},
+    {form:"Yosef", lang:"Hebrew", era:"ancient", type:"Root", grade:"CONFIRMED", detail:`Genesis 30:24 gives the reason in the bearer's mother's own words: “may the LORD add to me another son” — Yosef, from yasaf, “to add”: “he will add.”`}
+  ],
+  cousins:["José (Spanish, Portuguese)","Giuseppe (Italian)","Josef (German, Scandinavian)","Yusuf (Arabic)","Józef (Polish)"]
+},
+{
+  key:"anna", name:"Anna", meaning:"“grace”",
+  steps:[
+    {form:"Anna", lang:"English and many languages", era:"today", type:"Today's form", grade:null, detail:`The name as it stands now — the same spelling in dozens of languages, and a palindrome: it reads the same backward as forward.`},
+    {form:"Anna", lang:"Greek / Latin", era:"ancient", type:"Carried over", grade:"CONFIRMED", detail:`Anna is the form of Hannah used in the Greek and Latin Old Testament; from there it spread through the whole Christian world and never left.`},
+    {form:"Channah (Hannah)", lang:"Hebrew", era:"ancient", type:"Root", grade:"CONFIRMED", detail:`From the root ḥanan — the same root as in Yochanan (John) — “to be gracious”: Channah means “grace, favour.”`}
+  ],
+  cousins:["Hannah (the Hebrew form, used in English Bibles)","Anne (French)","Ana (Spanish)","Ann (English spelling)"]
+},
+{
+  key:"peter", name:"Peter", meaning:"“stone” — a name that is a translation, not a sound",
+  steps:[
+    {form:"Peter", lang:"English", era:"today", type:"Today's form", grade:null, detail:`The name as it stands now. Most names travel as sounds copied from language to language — this one traveled as a meaning.`},
+    {form:"Petrus", lang:"Latin", era:"Roman era", type:"Latin form", grade:"CONFIRMED", detail:`Latin's form of the Greek. The Norman French form Piers was everyday English for centuries; the book spelling Peter only replaced it in the 1400s.`},
+    {form:"Petros", lang:"Greek", era:"~1st century", type:"Translation", grade:"CONFIRMED", detail:`Greek Πέτρος (Petros) means “stone” — a coined masculine form of petra, “rock.” It is not a sound-copy of the older name; it is the older name translated.`},
+    {form:"Kepha (Cephas)", lang:"Aramaic", era:"~1st century", type:"Root", grade:"CONFIRMED", detail:`The apostle Simon's new name in his own language: Kepha, “rock, stone” (John 1:42; Matthew 16:18). Peter is what Kepha means, carried into Greek.`}
+  ],
+  cousins:["Pierre (French)","Pedro (Spanish)","Pietro (Italian)","Piotr (Polish)","Petra (the feminine form)"]
+},
+{
+  key:"henry", name:"Henry", meaning:"“home ruler”",
+  steps:[
+    {form:"Henry", lang:"English", era:"today", type:"Today's form", grade:null, detail:`The name as it stands now — though for most of its English life, mouths actually said “Harry.”`},
+    {form:"Henri", lang:"Old French", era:"1000s–1100s", type:"Sound shift", grade:"CONFIRMED", detail:`The French form of the name (from Latin Henricus), carried to England by the Normans; eight English kings bore it. In medieval English mouths it was usually pronounced “Harry.”`},
+    {form:"Heimirich", lang:"Old German", era:"700s onward", type:"Root", grade:"CONFIRMED", detail:`heim “home” + rih “ruler” (the same rih as in Richard): “home ruler.” The later spelling Heinrich was reshaped by other names built on hag, “enclosure.”`}
+  ],
+  cousins:["Heinrich (German)","Enrique (Spanish)","Enrico (Italian)","Henrik (Scandinavian)","Henrique (Portuguese)","Harry (the medieval English spoken form)"]
+}
+];
+
+var ALIASES = {
+  "katherine":"catherine","kate":"catherine","mike":"michael","mick":"michael",
+  "bill":"william","liam":"william","bob":"robert","dick":"richard","rick":"richard",
+  "peggy":"margaret","meg":"margaret","alex":"alexander","sara":"sarah","hannah":"anna",
+  "joe":"joseph","jim":"james","liz":"elizabeth","beth":"elizabeth","jack":"john"
+};
+var BY_KEY = {};
+NAMES.forEach(function(n){ BY_KEY[n.key] = n; });
+
+/* ================= STATE ================= */
+var current = BY_KEY["eve"];
+var direction = "back"; /* "back" = newest first; "fwd" = oldest first + cousins */
+
+/* ================= HELPERS ================= */
+function esc(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function gradeBadge(grade, isDeadEnd){
+  if(!grade) return '<span class="badge start">START</span>';
+  if(grade === "CONFIRMED") return '<span class="badge confirmed">CONFIRMED</span>';
+  if(grade === "PARTLY VERIFIED") return '<span class="badge partly">PARTLY VERIFIED</span>';
+  if(isDeadEnd) return '<span class="badge unknown big">UNKNOWN</span>';
+  return '<span class="badge unknown">UNKNOWN</span>';
+}
+function initials(form){
+  var clean = form.replace(/[()]/g,"").trim();
+  var parts = clean.split(/\s+/);
+  if(parts.length > 1 && parts[0].length <= 3 && /^[a-z]+$/i.test(parts[0])) return parts[0];
+  return clean.slice(0, Math.min(4, clean.length));
+}
+
+/* ================= RENDER ================= */
+var resultEl = document.getElementById("result");
+
+function renderChain(){
+  var entry = current;
+  var steps = entry.steps.slice();
+  if(direction === "fwd") steps.reverse();
+  var rootStep = entry.steps[entry.steps.length - 1];
+  var html = "";
+  html += '<div class="chain-head"><h2>' + esc(entry.name) + '</h2>';
+  html += '<p class="meaning">Headline meaning: <em>' + esc(entry.meaning) + '</em></p>';
+  html += '<p class="howto">' + (direction === "back"
+      ? "Reading back in time — today at the top, the oldest known form at the bottom. Tap any sphere or card to open that step."
+      : "Reading forward — the oldest known form at the top, running down to today's name, with its cousins at the end. Tap any sphere or card to open that step.")
+    + '</p></div>';
+
+  html += '<div class="timeline">';
+  steps.forEach(function(st, i){
+    var isRoot = (st === rootStep);
+    var isFirst = (i === 0);
+    html += '<div class="step' + (isFirst ? " open" : "") + '">';
+    html += '<button type="button" class="sphere' + (isRoot ? " root-sphere" : "") + '" aria-label="Toggle detail for ' + esc(st.form) + '">' + esc(initials(st.form)) + '</button>';
+    html += '<button type="button" class="card" aria-expanded="' + (isFirst ? "true" : "false") + '">';
+    html += '<span class="card-top"><span class="form-name">' + esc(st.form) + '</span>';
+    html += '<span class="lang-era">' + esc(st.lang) + ' · ' + esc(st.era) + '</span></span>';
+    html += '<span class="card-meta"><span class="tag">' + esc(st.type) + '</span>' + gradeBadge(st.grade, st.grade === "UNKNOWN") + '<span class="tap-hint">tap to open</span></span>';
+    html += '<span class="detail">' + esc(st.detail) + '</span>';
+    html += '</button></div>';
+    /* branch card sits right after the root step, wherever the root falls */
+    if(isRoot && entry.branch){
+      html += '<div class="branch"><h3>' + esc(entry.branch.title) + '</h3><p>' + esc(entry.branch.text) + '</p>' + gradeBadge(entry.branch.grade, false) + '</div>';
+    }
+  });
+  html += '</div>';
+
+  if(direction === "fwd"){
+    html += '<section class="cousins"><h3>Its cousins — where the name went</h3>';
+    html += '<p class="intro">The same name, carried into other languages and worn into new shapes:</p><ul>';
+    entry.cousins.forEach(function(c){ html += '<li>' + esc(c) + '</li>'; });
+    html += '</ul></section>';
+  }
+  resultEl.innerHTML = html;
+  wireSteps();
+}
+
+function wireSteps(){
+  var steps = resultEl.querySelectorAll(".step");
+  steps.forEach(function(stepEl){
+    var sphere = stepEl.querySelector(".sphere");
+    var card = stepEl.querySelector(".card");
+    function toggle(){
+      var open = stepEl.classList.toggle("open");
+      card.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    sphere.addEventListener("click", toggle);
+    card.addEventListener("click", toggle);
+  });
+}
+
+function renderNotTraced(typed){
+  var html = '<div class="not-traced">';
+  html += '<span class="badge unknown big">UNKNOWN</span>';
+  html += '<h2>This name isn\u2019t traced yet</h2>';
+  html += '<p>\u201C' + esc(typed) + '\u201D isn\u2019t one of the ' + NAMES.length + ' names traced on this page so far. Rather than invent a chain, this page stops here — a dead end shown as a dead end is still a map. Want it traced? Ask for it on the board:</p>';
+  html += '<a class="btn-link" href="https://theposterboard.fwh.is/">📣 Speak Up!</a>';
+  html += '</div>';
+  resultEl.innerHTML = html;
+}
+
+/* ================= SEARCH ================= */
+var input = document.getElementById("searchInput");
+
+function lookup(raw){
+  var q = (raw || "").trim().toLowerCase();
+  if(!q) return null;
+  for(var i = 0; i < NAMES.length; i++){
+    if(NAMES[i].key === q || NAMES[i].name.toLowerCase() === q) return NAMES[i];
+  }
+  if(ALIASES[q] && BY_KEY[ALIASES[q]]) return BY_KEY[ALIASES[q]];
+  return null;
+}
+function trace(){
+  var typed = input.value.trim();
+  var found = lookup(typed);
+  if(found){
+    current = found;
+    markActiveChip();
+    renderChain();
+  } else if(typed){
+    renderNotTraced(typed);
+  }
+}
+document.getElementById("traceBtn").addEventListener("click", trace);
+input.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); trace(); } });
+
+/* chips */
+var chipsEl = document.getElementById("chips");
+NAMES.forEach(function(n){
+  var b = document.createElement("button");
+  b.type = "button";
+  b.className = "chip";
+  b.textContent = n.name;
+  b.setAttribute("data-key", n.key);
+  b.addEventListener("click", function(){
+    current = n;
+    input.value = n.name;
+    markActiveChip();
+    renderChain();
+  });
+  chipsEl.appendChild(b);
+});
+function markActiveChip(){
+  var chips = chipsEl.querySelectorAll(".chip");
+  chips.forEach(function(c){
+    c.classList.toggle("active", current && c.getAttribute("data-key") === current.key);
+  });
+}
+
+/* direction toggle */
+var dirBack = document.getElementById("dirBack");
+var dirFwd = document.getElementById("dirFwd");
+function setDirection(d){
+  direction = d;
+  dirBack.setAttribute("aria-pressed", d === "back" ? "true" : "false");
+  dirFwd.setAttribute("aria-pressed", d === "fwd" ? "true" : "false");
+  /* only re-render a chain; leave a not-traced panel alone */
+  if(resultEl.querySelector(".timeline")) renderChain();
+}
+dirBack.addEventListener("click", function(){ setDirection("back"); });
+dirFwd.addEventListener("click", function(){ setDirection("fwd"); });
+
+/* ================= MY LIBRARY ================= */
+var LIB_KEY = "ttp-library-v1";
+var LIB_ENTRY = { title:"Name Evolution", url:"name-evolution.html", shelf:"Word & Puzzle" };
+var libBtn = document.getElementById("libBtn");
+function readLib(){
+  try{
+    var raw = localStorage.getItem(LIB_KEY);
+    var arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  }catch(e){ return []; }
+}
+function inLib(){
+  return readLib().some(function(e){ return e && e.url === LIB_ENTRY.url; });
+}
+function paintLibBtn(){
+  var has = inLib();
+  libBtn.textContent = has ? "In your library ✓ — tap to remove" : "Add to my library";
+  libBtn.setAttribute("aria-pressed", has ? "true" : "false");
+}
+libBtn.addEventListener("click", function(){
+  var arr = readLib();
+  if(inLib()){
+    arr = arr.filter(function(e){ return !(e && e.url === LIB_ENTRY.url); });
+  } else {
+    arr.push({ title:LIB_ENTRY.title, url:LIB_ENTRY.url, shelf:LIB_ENTRY.shelf, added:new Date().toISOString() });
+  }
+  try{ localStorage.setItem(LIB_KEY, JSON.stringify(arr)); }catch(e){}
+  paintLibBtn();
+});
+paintLibBtn();
+
+/* ================= START ================= */
+markActiveChip();
+renderChain();
+</script>
+</body>
+</html>
