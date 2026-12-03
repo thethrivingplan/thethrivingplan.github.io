@@ -429,6 +429,8 @@
     <small>This whole place — every game, every blueprint, the paper, the library — saved onto your device, working with no internet at all. The whole thing measures <strong>73.9 MB</strong> on your device. Nothing about this page changes: browsing here stays exactly as it is. The app is an offered door, never a requirement.</small>
     <button type="button" id="ttp-get-app" style="display:block;width:100%;margin-top:.6rem;padding:.7rem 1rem;font:inherit;font-weight:bold;color:var(--accent-ink);background:var(--accent);border:2px solid var(--line);border-radius:999px;cursor:pointer;">Save the whole thing for offline</button>
     <small id="ttp-app-status" role="status" aria-live="polite" style="margin-top:.5rem;"></small>
+    <button type="button" id="ttp-share-app" style="display:block;width:100%;margin-top:.5rem;padding:.7rem 1rem;font:inherit;font-weight:bold;color:var(--accent-ink);background:var(--accent);border:2px solid var(--line);border-radius:999px;cursor:pointer;">📤 Share this app</button>
+    <small id="ttp-share-status" role="status" aria-live="polite" style="margin-top:.5rem;"></small>
     <button type="button" id="ttp-update-nudge" style="display:none;width:100%;margin-top:.5rem;padding:.6rem 1rem;font:inherit;font-weight:bold;color:var(--accent-ink);background:var(--accent);border:2px solid var(--line);border-radius:999px;cursor:pointer;">A newer version of this page is ready — tap here to switch to it</button>
     <small>What works offline: everything inside this place — the pages, the games, the blueprints, your library. What still needs a connection: doors that leave this place (the Poster Board and other sites), and the paper's films — a film saves itself after you have watched it once online. Whenever we publish — and the paper publishes every day — your saved copy refreshes itself the next time you are online.</small>
     <small><strong>Already have one of our single apps installed</strong> — Word Whirl, say, or the Blueprint Room? Your phone gives this site <strong>one app slot</strong>. If Everything will not install, it is not broken: the older app is holding the slot. Remove the older app first, then install Everything — everything in the old app is inside Everything, so nothing is lost.</small>
@@ -1153,7 +1155,7 @@
 
 <script id="ttp-everything-app-js">
 (function(){
-  var CACHE='ttp-apps-v13';
+  var CACHE='ttp-apps-v14';
   var LIST=[
 '/',
 'index.html',
@@ -1521,6 +1523,59 @@
       btn.disabled=false; btn.style.opacity='';
       say('The saving could not start — this browser may be blocking offline storage. Nothing was changed; the doors above all still work online.');
     });
+  });
+})();
+</script>
+<script id="ttp-share-app-js">
+(function(){
+  var shareBtn=document.getElementById('ttp-share-app');
+  if(!shareBtn) return;
+  var shareStatus=document.getElementById('ttp-share-status');
+  var SHARE_URL='https://thethrivingplan.github.io/';
+  var SHARE_TITLE='The Thriving Plan — Everything';
+  var SHARE_TEXT='Everything, the whole thing in one app. Free. Always free.';
+  var shareLabel=shareBtn.textContent;
+  var revertTimer=null;
+  function flashButton(t){
+    shareBtn.textContent=t;
+    if(revertTimer){ clearTimeout(revertTimer); }
+    revertTimer=setTimeout(function(){ shareBtn.textContent=shareLabel; },3000);
+  }
+  function sayShare(t){ if(shareStatus){ shareStatus.textContent=t; } }
+  shareBtn.addEventListener('click',function(){
+    if(navigator.share){
+      navigator.share({title:SHARE_TITLE,text:SHARE_TEXT,url:SHARE_URL}).then(function(){
+        sayShare('Shared — thank you for passing it on.');
+      }).catch(function(){});
+      return;
+    }
+    function copied(){
+      flashButton('Link copied ✓');
+      sayShare('The link is copied — paste it anywhere to pass the app on.');
+    }
+    function showUrl(){
+      flashButton('Copy this link:');
+      if(shareStatus){
+        shareStatus.textContent=SHARE_URL;
+        shareStatus.style.userSelect='all';
+        shareStatus.style.webkitUserSelect='all';
+      }
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(SHARE_URL).then(copied,showUrl);
+    } else {
+      try{
+        var ta=document.createElement('textarea');
+        ta.value=SHARE_URL;
+        ta.style.position='fixed';
+        ta.style.opacity='0';
+        document.body.appendChild(ta);
+        ta.select();
+        var okCopy=document.execCommand('copy');
+        document.body.removeChild(ta);
+        if(okCopy){ copied(); } else { showUrl(); }
+      }catch(e){ showUrl(); }
+    }
   });
 })();
 </script>
