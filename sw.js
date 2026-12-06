@@ -5,7 +5,7 @@
    fetched yet simply is not cached until it can be, and never blocks the rest.
    Same-origin GET requests only.
    No analytics. No tracking. No external requests. No ads. Ever. */
-var CACHE = 'ttp-apps-v22';
+var CACHE = 'ttp-apps-v23';
 
 var PRECACHE = [
   '/',
@@ -161,6 +161,7 @@ var PRECACHE = [
   'the-indoor-garden.html',
   'the-issue-game-your-ballot-2026.html',
   'the-ladder-studio.html',
+  'the-layered-hold.html',
   'the-living-surface.html',
   'the-loop-chair.html',
   'the-loop-drive-blueprint.html',
