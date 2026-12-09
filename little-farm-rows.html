@@ -263,6 +263,40 @@
       .howto b { color: var(--ink); }
       .free-line { text-align: center; color: var(--ink-soft); font-weight: 800; font-size: 0.78rem; margin: 0; }
 
+
+      /* ---------- Rewards: season palettes (looks only; stage signals unchanged) ---------- */
+      body.pal-summer { --bg:#eef6da; --bg-deep:#d9ecc0; --soil:#5f4526; --soil-2:#715430; --soil-line:#a9824f; --leaf:#35c759; }
+      body.pal-gold { --bg:#f8eed3; --bg-deep:#f0dcab; --soil:#66401f; --soil-2:#7a5027; --soil-line:#b08a4e; --leaf:#e0a100; }
+      body.pal-snow { --bg:#e9f1fb; --bg-deep:#cfdff3; --soil:#54423a; --soil-2:#665248; --soil-line:#9a8578; --leaf:#3aa655; }
+      @media (prefers-color-scheme: dark) {
+        body.pal-summer { --bg:#0d1f0a; --bg-deep:#081506; --soil:#4e3a20; --soil-2:#5d472a; }
+        body.pal-gold { --bg:#241a05; --bg-deep:#180f02; --soil:#54371a; --soil-2:#654422; }
+        body.pal-snow { --bg:#0a1626; --bg-deep:#050d18; --soil:#46362e; --soil-2:#554239; }
+      }
+      /* ---------- Rewards window ---------- */
+      .rw-veil { position:fixed; inset:0; z-index:45; background:color-mix(in srgb, var(--board) 88%, transparent); backdrop-filter:blur(3px); display:flex; align-items:center; justify-content:center; padding:10px; }
+      .rw-veil[hidden]{display:none;}
+      .rw-panel { width:100%; max-width:480px; max-height:100%; overflow:hidden; background:var(--card); color:var(--ink); border:2px solid var(--card-line); border-radius:18px; padding:10px 12px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:6px; }
+      .rw-panel h2 { font-family:"Bricolage Grotesque",sans-serif; font-size:1.25rem; margin:0; line-height:1.1; display:flex; justify-content:space-between; align-items:center; }
+      .rw-sheet { font-weight:900; font-size:.95rem; }
+      .rw-bar { height:10px; border-radius:99px; background:color-mix(in srgb, var(--ink) 14%, transparent); overflow:hidden; }
+      .rw-bar > div { height:100%; width:0%; background:linear-gradient(90deg,#2fce6e,#39c2ff); border-radius:99px; }
+      .rw-today { font-size:.82rem; font-weight:800; color:var(--ink-soft); }
+      .rw-tabs { display:flex; gap:6px; flex-wrap:wrap; }
+      .rw-tab { border:2px solid var(--card-line); background:var(--card); color:var(--ink); border-radius:99px; padding:4px 11px; font-family:"Nunito",sans-serif; font-weight:900; font-size:.85rem; cursor:pointer; min-height:34px; }
+      .rw-tab[aria-pressed="true"]{ border-color:var(--accent); background:color-mix(in srgb, var(--accent) 16%, var(--card)); box-shadow:0 0 0 2px var(--accent) inset; }
+      .rw-list { display:flex; flex-direction:column; }
+      .rw-row { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:3px 0; font-size:.85rem; font-weight:800; border-bottom:1px solid color-mix(in srgb, var(--ink) 10%, transparent); }
+      .rw-row:last-child{border-bottom:none;}
+      .rw-row .rw-name{min-width:0;}
+      .rw-row .rw-prog{font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--ink-soft);}
+      .rw-row.done .rw-prog{color:var(--ink);}
+      .rw-row .rw-eq { border:2px solid var(--card-line); background:var(--bg); color:var(--ink); border-radius:99px; padding:2px 10px; font-family:"Nunito",sans-serif; font-weight:900; font-size:.8rem; cursor:pointer; min-height:30px; white-space:nowrap; }
+      .rw-row .rw-eq[aria-pressed="true"]{ border-color:var(--accent); box-shadow:0 0 0 2px var(--accent) inset; }
+      .rw-close{align-self:center;}
+      .rw-toast { position:fixed; top:10px; left:50%; transform:translateX(-50%); z-index:70; max-width:92vw; background:var(--board); color:#fff; border-radius:99px; padding:8px 16px; font-weight:900; font-size:.88rem; text-align:center; box-shadow:var(--shadow); pointer-events:none; }
+      .rw-toast[hidden]{display:none;}
+
       /* ---------- Slim bar while a round is running: the mode rows fold away
          and the field takes the freed space. ---------- */
       .playing-bar {
@@ -430,6 +464,7 @@
         <div class="toggles">
           <button class="hint-btn" id="newGameBtn" type="button">↻ New round</button>
           <button class="hint-btn" id="howBtn" type="button">How it works</button>
+          <button class="hint-btn" id="rewardsBtn" type="button">🏆 Rewards</button>
         </div>
         <div class="settings-row">
           <div class="toggles" role="group" aria-label="Settings">
@@ -456,6 +491,24 @@
         <button class="btn primary" id="howCloseBtn" type="button">Back to the game</button>
       </div>
     </div>
+
+    <!-- Rewards — earned by playing, on this device only. Names, conditions, progress only. -->
+    <div class="rw-veil" id="rwVeil" hidden>
+      <div class="rw-panel" role="dialog" aria-modal="true" aria-labelledby="rwTitle">
+        <h2 id="rwTitle">🏆 Rewards <span class="rw-sheet" id="rwSheet">0 of 13 — 0%</span></h2>
+        <div class="rw-bar" aria-hidden="true"><div id="rwBarFill"></div></div>
+        <div class="rw-today" id="rwToday">Today: 0 of 3 · This week: 0 of 2</div>
+        <div class="rw-tabs" role="group" aria-label="Rewards sections">
+          <button class="rw-tab" type="button" data-rwtab="standing" aria-pressed="true">Standing</button>
+          <button class="rw-tab" type="button" data-rwtab="daily" aria-pressed="false">Daily</button>
+          <button class="rw-tab" type="button" data-rwtab="weekly" aria-pressed="false">Weekly</button>
+          <button class="rw-tab" type="button" data-rwtab="looks" aria-pressed="false">Looks</button>
+        </div>
+        <div class="rw-list" id="rwList"></div>
+        <button class="btn primary rw-close" id="rwCloseBtn" type="button">Back to the game</button>
+      </div>
+    </div>
+    <div class="rw-toast" id="rwToast" role="status" aria-live="polite" hidden></div>
 
     <script>
       (function () {
@@ -631,6 +684,236 @@
           bestMeta.textContent = MODES[mode].timed
             ? "Best harvest: " + bestLabel(mode)
             : "Best time: " + bestLabel(mode);
+        }
+
+        /* ---------- Rewards — earned only by playing; sibling save "lfr-rewards".
+           Existing keys ("lfr-best-*", "lfr-set-*") are never written here.
+           Percentage sheet: M = 13 standing items = 10 standing goals + 3 unlocks
+           (the Spring look is the starting look and is not counted).
+           Seeding (honest): a stored best proves that mode was finished at least
+           once, and proves at least that many crops were picked in one round
+           (12 for Harvest 12 / Calm). Lifetime totals start at that proven floor,
+           never higher. Best-beats and watering cannot be proven from old saves,
+           so they start at 0. Everything else counts from now. ---------- */
+        var RW_KEY = "lfr-rewards";
+        var RW_GOALS = [
+          { id: "first-harvest", name: "First Harvest", need: 1, have: function (st) { return st.harvested; } },
+          { id: "first-day", name: "First Day Finished", need: 1, have: function (st) { return st.finishes; } },
+          { id: "harvest-25", name: "Harvest 25 in all", need: 25, have: function (st) { return st.harvested; } },
+          { id: "harvest-100", name: "Harvest 100 in all", need: 100, have: function (st) { return st.harvested; } },
+          { id: "harvest-300", name: "Harvest 300 in all", need: 300, have: function (st) { return st.harvested; } },
+          { id: "fin-market", name: "Finish Market Day", need: 1, have: function (st) { return st.byMode.market || 0; } },
+          { id: "fin-morning", name: "Finish Morning Round", need: 1, have: function (st) { return st.byMode.morning || 0; } },
+          { id: "fin-beat", name: "Finish Harvest 12", need: 1, have: function (st) { return st.byMode.beat || 0; } },
+          { id: "fin-calm", name: "Finish Calm — the same farm, wilt pressure off", need: 1, have: function (st) { return st.byMode.calm || 0; } },
+          { id: "best-beats-3", name: "Beat your best 3 times", need: 3, have: function (st) { return st.bestBeats; } }
+        ];
+        var RW_UNLOCKS = [
+          { id: "summer", name: "High Summer look", goal: "harvest-25", cond: "Harvest 25 in all" },
+          { id: "gold", name: "Harvest Gold look", goal: "fin-market", cond: "Finish Market Day" },
+          { id: "snow", name: "First Snow look", goal: "fin-calm", cond: "Finish Calm" }
+        ];
+        var RW_DAILY_POOL = [
+          { id: "d-finish2", name: "Finish 2 days today", need: 2, have: function (c) { return c.finishes; } },
+          { id: "d-harvest20", name: "Harvest 20 today", need: 20, have: function (c) { return c.harvested; } },
+          { id: "d-calm1", name: "Finish a Calm day today", need: 1, have: function (c) { return c.byMode.calm || 0; } },
+          { id: "d-market1", name: "Finish a Market Day today", need: 1, have: function (c) { return c.byMode.market || 0; } },
+          { id: "d-water12", name: "Water 12 crops today", need: 12, have: function (c) { return c.watered; } },
+          { id: "d-nowilt1", name: "Finish a day with nothing left past ripe", need: 1, have: function (c) { return c.noWiltFinishes; } }
+        ];
+        var RW_WEEKLY_POOL = [
+          { id: "w-harvest100", name: "Harvest 100 this week", need: 100, have: function (c) { return c.harvested; } },
+          { id: "w-finish6", name: "Finish 6 days this week", need: 6, have: function (c) { return c.finishes; } },
+          { id: "w-modes3", name: "Finish 3 different rounds this week", need: 3, have: function (c) { return Object.keys(c.byMode).filter(function (k) { return c.byMode[k] > 0; }).length; } },
+          { id: "w-water40", name: "Water 40 crops this week", need: 40, have: function (c) { return c.watered; } }
+        ];
+        function rwPad(n) { return (n < 10 ? "0" : "") + n; }
+        function rwDateKey(d) { return d.getFullYear() + "-" + rwPad(d.getMonth() + 1) + "-" + rwPad(d.getDate()); }
+        function rwMondayKey(d) {
+          var m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+          m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
+          return rwDateKey(m);
+        }
+        function rwDoy(d) {
+          var jan1 = new Date(d.getFullYear(), 0, 1);
+          return Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - jan1) / 86400000);
+        }
+        function rwWeekIndex(d) {
+          var m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+          m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
+          return Math.floor(m.getTime() / 604800000);
+        }
+        function rwPick(pool, count, seed) {
+          var out = [], start = ((seed % pool.length) + pool.length) % pool.length;
+          for (var i = 0; i < count; i++) out.push(pool[(start + i) % pool.length].id);
+          return out;
+        }
+        function rwBlankCounters() { return { harvested: 0, finishes: 0, watered: 0, noWiltFinishes: 0, byMode: {} }; }
+        function rwBlankSave(now) {
+          return {
+            v: 1, palette: "spring",
+            stats: { harvested: 0, finishes: 0, watered: 0, bestBeats: 0, noWiltFinishes: 0, byMode: {} },
+            done: {}, unlocks: {},
+            daily: { key: rwDateKey(now), ids: rwPick(RW_DAILY_POOL, 3, rwDoy(now)), c: rwBlankCounters(), done: {} },
+            weekly: { key: rwMondayKey(now), ids: rwPick(RW_WEEKLY_POOL, 2, rwWeekIndex(now)), c: rwBlankCounters(), done: {} },
+            queue: []
+          };
+        }
+        function rwSeedFromBests(rw) {
+          var modes = ["market", "morning", "beat", "calm"], floor = 0, any = false;
+          modes.forEach(function (m) {
+            var b = loadBest(m);
+            if (b != null) {
+              any = true;
+              rw.stats.byMode[m] = Math.max(rw.stats.byMode[m] || 0, 1);
+              rw.stats.finishes += 1;
+              floor = Math.max(floor, MODES[m].timed ? Math.round(b) : 12);
+            }
+          });
+          if (any) rw.stats.harvested = Math.max(rw.stats.harvested, floor);
+          rw.seededFromBests = any;
+        }
+        var rw = null;
+        function rwSave() { try { window.localStorage.setItem(RW_KEY, JSON.stringify(rw)); } catch (e) {} }
+        function rwLoad() {
+          var now = new Date(), parsed = null;
+          try { var raw = window.localStorage.getItem(RW_KEY); if (raw) parsed = JSON.parse(raw); } catch (e) { parsed = null; }
+          if (!parsed || parsed.v !== 1 || !parsed.stats || !parsed.daily || !parsed.weekly) {
+            rw = rwBlankSave(now);
+            rwSeedFromBests(rw);
+          } else { rw = parsed; }
+          // Silent roll-over: a new day / a new Monday-start week resets only that period.
+          if (rw.daily.key !== rwDateKey(now)) rw.daily = { key: rwDateKey(now), ids: rwPick(RW_DAILY_POOL, 3, rwDoy(now)), c: rwBlankCounters(), done: {} };
+          if (rw.weekly.key !== rwMondayKey(now)) rw.weekly = { key: rwMondayKey(now), ids: rwPick(RW_WEEKLY_POOL, 2, rwWeekIndex(now)), c: rwBlankCounters(), done: {} };
+          rwCheck(false);
+          rwSave();
+          rwApplyPalette();
+        }
+        function rwById(pool, id) { for (var i = 0; i < pool.length; i++) if (pool[i].id === id) return pool[i]; return null; }
+        function rwCheck(announceIt) {
+          var changed = false;
+          RW_GOALS.forEach(function (g) {
+            if (!rw.done[g.id] && g.have(rw.stats) >= g.need) {
+              rw.done[g.id] = true; changed = true;
+              rw.queue.push(g.name + " ✓");
+            }
+          });
+          RW_UNLOCKS.forEach(function (u) {
+            if (!rw.unlocks[u.id] && rw.done[u.goal]) {
+              rw.unlocks[u.id] = true; changed = true;
+              rw.queue.push(u.name + " ✓");
+            }
+          });
+          RW_DAILY_POOL.forEach(function (g) {
+            if (rw.daily.ids.indexOf(g.id) >= 0 && !rw.daily.done[g.id] && g.have(rw.daily.c) >= g.need) {
+              rw.daily.done[g.id] = true; changed = true;
+              rw.queue.push("Daily — done ✓");
+            }
+          });
+          RW_WEEKLY_POOL.forEach(function (g) {
+            if (rw.weekly.ids.indexOf(g.id) >= 0 && !rw.weekly.done[g.id] && g.have(rw.weekly.c) >= g.need) {
+              rw.weekly.done[g.id] = true; changed = true;
+              rw.queue.push("Weekly — done ✓");
+            }
+          });
+          if (changed) rwSave();
+          if (announceIt) rwFlushToast();
+          rwRender();
+        }
+        var rwToastTimer = null;
+        function rwFlushToast() {
+          if (!rw || !rw.queue.length) return;
+          var el = document.getElementById("rwToast");
+          var text = "🏆 " + rw.queue.join(" · ");
+          rw.queue = [];
+          rwSave();
+          el.textContent = text;
+          el.hidden = false;
+          announce(text);
+          if (rwToastTimer) clearTimeout(rwToastTimer);
+          rwToastTimer = setTimeout(function () { el.hidden = true; }, 4500);
+        }
+        function rwBump(fn) {
+          fn(rw.stats); fn(rw.daily.c); fn(rw.weekly.c);
+          rwCheck(false);
+        }
+        var RW = {
+          onHarvest: function () { rwBump(function (c) { c.harvested++; }); },
+          onWater: function () { rwBump(function (c) { c.watered++; }); },
+          onFinish: function (m, wiltCount, beatBest) {
+            rwBump(function (c) {
+              c.finishes++;
+              c.byMode[m] = (c.byMode[m] || 0) + 1;
+              if (wiltCount === 0) c.noWiltFinishes++;
+            });
+            if (beatBest) { rw.stats.bestBeats++; rwCheck(false); }
+            rwFlushToast();
+          }
+        };
+        function rwApplyPalette() {
+          document.body.classList.remove("pal-summer", "pal-gold", "pal-snow");
+          if (rw && rw.palette && rw.palette !== "spring") document.body.classList.add("pal-" + rw.palette);
+        }
+        var rwTab = "standing";
+        function rwCounts() {
+          var g = RW_GOALS.filter(function (x) { return rw.done[x.id]; }).length;
+          var u = RW_UNLOCKS.filter(function (x) { return rw.unlocks[x.id]; }).length;
+          return { n: g + u, m: RW_GOALS.length + RW_UNLOCKS.length };
+        }
+        function rwRow(name, have, need, doneFlag) {
+          var row = document.createElement("div");
+          row.className = "rw-row" + (doneFlag ? " done" : "");
+          var n = document.createElement("span"); n.className = "rw-name"; n.textContent = name;
+          var pr = document.createElement("span"); pr.className = "rw-prog";
+          pr.textContent = doneFlag ? "✓" : Math.min(have, need) + " / " + need;
+          row.appendChild(n); row.appendChild(pr);
+          return row;
+        }
+        function rwRender() {
+          if (!rw) return;
+          var c = rwCounts();
+          var pct = Math.round(100 * c.n / c.m);
+          document.getElementById("rwSheet").textContent = c.n + " of " + c.m + " — " + pct + "%";
+          document.getElementById("rwBarFill").style.width = pct + "%";
+          var da = RW_DAILY_POOL.filter(function (g) { return rw.daily.ids.indexOf(g.id) >= 0 && rw.daily.done[g.id]; }).length;
+          var wa = RW_WEEKLY_POOL.filter(function (g) { return rw.weekly.ids.indexOf(g.id) >= 0 && rw.weekly.done[g.id]; }).length;
+          document.getElementById("rwToday").textContent = "Today: " + da + " of 3 · This week: " + wa + " of 2";
+          document.querySelectorAll(".rw-tab").forEach(function (b) {
+            b.setAttribute("aria-pressed", b.dataset.rwtab === rwTab ? "true" : "false");
+          });
+          var list = document.getElementById("rwList");
+          list.innerHTML = "";
+          if (rwTab === "standing") {
+            RW_GOALS.forEach(function (g) { list.appendChild(rwRow(g.name, g.have(rw.stats), g.need, !!rw.done[g.id])); });
+          } else if (rwTab === "daily") {
+            rw.daily.ids.forEach(function (id) { var g = rwById(RW_DAILY_POOL, id); if (g) list.appendChild(rwRow(g.name, g.have(rw.daily.c), g.need, !!rw.daily.done[id])); });
+          } else if (rwTab === "weekly") {
+            rw.weekly.ids.forEach(function (id) { var g = rwById(RW_WEEKLY_POOL, id); if (g) list.appendChild(rwRow(g.name, g.have(rw.weekly.c), g.need, !!rw.weekly.done[id])); });
+          } else {
+            var looks = [{ id: "spring", name: "Spring look", cond: null }].concat(RW_UNLOCKS);
+            looks.forEach(function (u) {
+              var owned = u.id === "spring" || !!rw.unlocks[u.id];
+              var row = document.createElement("div");
+              row.className = "rw-row" + (owned ? " done" : "");
+              var n = document.createElement("span"); n.className = "rw-name";
+              n.textContent = u.name + (owned ? "" : " — " + u.cond);
+              row.appendChild(n);
+              if (owned) {
+                var b = document.createElement("button");
+                b.type = "button"; b.className = "rw-eq";
+                b.textContent = rw.palette === u.id ? "On ✓" : "Use";
+                b.setAttribute("aria-pressed", rw.palette === u.id ? "true" : "false");
+                b.addEventListener("click", function () { rw.palette = u.id; rwSave(); rwApplyPalette(); rwRender(); });
+                row.appendChild(b);
+              } else {
+                var g = rwById(RW_GOALS, u.goal);
+                var pr = document.createElement("span"); pr.className = "rw-prog";
+                pr.textContent = Math.min(g.have(rw.stats), g.need) + " / " + g.need;
+                row.appendChild(pr);
+              }
+              list.appendChild(row);
+            });
+          }
         }
 
         /* ---------- Field ---------- */
@@ -899,6 +1182,7 @@
           buildGrid(false); // field becomes a picture behind the end veil
           var cfg = MODES[mode];
           var prevBest = loadBest(mode);
+          RW.onFinish(mode, wilted, prevBest != null && (cfg.timed ? harvested > prevBest : elapsed < prevBest));
           var bestText = "—";
           var line;
           if (cfg.timed) {
@@ -949,6 +1233,7 @@
             announce("Planted " + p.crop.name + " on plot " + (p.idx + 1) + ".");
           } else if (p.state === "ripe") {
             harvested++;
+            RW.onHarvest();
             var name = p.crop.name;
             clearPlot(p);
             sndHarvest();
@@ -973,6 +1258,7 @@
             var remaining = p.growTotal - p.growElapsed;
             p.growElapsed += remaining / 2;
             p.watered = true;
+            RW.onWater();
             sndWater();
             popPlot(p);
             paintPlot(p, true);
@@ -1050,9 +1336,15 @@
         });
 
         document.getElementById("howBtn").addEventListener("click", function () { document.getElementById("howVeil").hidden = false; });
+        document.getElementById("rewardsBtn").addEventListener("click", function () { rwRender(); document.getElementById("rwVeil").hidden = false; });
+        document.getElementById("rwCloseBtn").addEventListener("click", function () { document.getElementById("rwVeil").hidden = true; });
+        document.getElementById("rwVeil").addEventListener("click", function (e) { if (e.target === this) this.hidden = true; });
+        document.querySelectorAll(".rw-tab").forEach(function (b) {
+          b.addEventListener("click", function () { rwTab = b.dataset.rwtab; rwRender(); });
+        });
         document.getElementById("howCloseBtn").addEventListener("click", function () { document.getElementById("howVeil").hidden = true; });
         document.getElementById("howVeil").addEventListener("click", function (e) { if (e.target === this) this.hidden = true; });
-        document.addEventListener("keydown", function (e) { if (e.key === "Escape") document.getElementById("howVeil").hidden = true; });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape") { document.getElementById("howVeil").hidden = true; document.getElementById("rwVeil").hidden = true; } });
 
         document.getElementById("startBtn").addEventListener("click", startGame);
         document.getElementById("againBtn").addEventListener("click", startGame);
@@ -1093,6 +1385,7 @@
         });
 
         // Test/automation hook: lets a checker read the field state.
+        window.__lfrRewards = function () { return rw; };
         window.__lfr = {
           plots: function () {
             return plots.map(function (p) {
@@ -1105,6 +1398,7 @@
         };
 
         // First paint: an empty field behind the start veil, ready to tap.
+        rwLoad();
         applySettings();
         showMenu();
       })();
