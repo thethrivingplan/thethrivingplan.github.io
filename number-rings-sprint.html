@@ -1,0 +1,1204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#101d33" />
+    <link rel="icon" href="data:," />
+    <title>Number Rings Sprint</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+
+      :root {
+        --bg: #e9eefb;
+        --bg-deep: #d7e0f7;
+        --ink: #101c3d;
+        --ink-soft: #44538a;
+        --board: #1b2450;
+        --board-2: #232d63;
+        --ring-line: rgba(190, 205, 255, 0.35);
+        --num: #f2f5ff;
+        --center-bg: #39448f;
+        --accent: #ffb020;
+        --accent-ink: #241a00;
+        --good: #2fce6e;
+        --bad: #ff5252;
+        --card: #ffffff;
+        --card-line: #c3cfef;
+        --shadow: 0 18px 44px rgba(23, 35, 92, 0.28);
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #060d24;
+          --bg-deep: #04081a;
+          --ink: #eef2ff;
+          --ink-soft: #9aa9dd;
+          --board: #131b42;
+          --board-2: #1a2456;
+          --ring-line: rgba(160, 180, 255, 0.30);
+          --num: #f2f5ff;
+          --center-bg: #2e3a80;
+          --accent: #ffb020;
+          --accent-ink: #241a00;
+          --card: #101a3e;
+          --card-line: #2b3a75;
+          --shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+          color-scheme: dark;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Nunito", system-ui, sans-serif;
+        background: radial-gradient(120% 90% at 50% 0%, var(--bg) 0%, var(--bg-deep) 100%);
+        color: var(--ink);
+        height: 100dvh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 6px 12px max(56px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        -webkit-tap-highlight-color: transparent;
+      }
+      /* The 56px floor keeps the last line clear of the fixed Start/Share
+         door that rides at the bottom of the page. */
+
+      .wrap { width: 100%; max-width: 560px; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+      .sr-only {
+        position: absolute; width: 1px; height: 1px;
+        padding: 0; margin: -1px; overflow: hidden;
+        clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+      }
+
+      /* ---------- HUD ---------- */
+      .hud {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 8px;
+      }
+      .hud .side { display: flex; align-items: center; gap: 8px; }
+      .hud .side.right { justify-content: flex-end; }
+      .stat { line-height: 1.05; }
+      .stat .k { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
+      .stat .v { font-family: "Bricolage Grotesque", "Nunito", sans-serif; font-size: 1.45rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .stat .v.low { color: var(--bad); animation: pulse 0.6s ease-in-out infinite alternate; }
+      @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.1); } }
+
+      .target {
+        text-align: center;
+        background: var(--board);
+        color: #fff;
+        border-radius: 18px;
+        padding: 2px 14px 4px;
+        box-shadow: var(--shadow);
+        min-width: 150px;
+        max-width: 46vw;
+      }
+      .target .k { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: #aebcf5; }
+      .target .v { font-family: "Bricolage Grotesque", sans-serif; font-size: 1.7rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .target .v.pattern { font-size: 1.15rem; letter-spacing: 0.01em; }
+      .target.done .v { color: var(--good); }
+
+      .icon-btn {
+        width: 44px; height: 44px; min-height: 44px;
+        border-radius: 50%;
+        border: 2px solid var(--card-line);
+        background: var(--card);
+        color: var(--ink);
+        font-size: 1.15rem;
+        display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer;
+      }
+      .icon-btn:active { transform: scale(0.93); }
+
+      .progress {
+        width: 100%; height: 10px; border-radius: 99px;
+        background: color-mix(in srgb, var(--ink) 12%, transparent);
+        overflow: hidden;
+      }
+      .progress > div {
+        height: 100%; width: 0%;
+        background: linear-gradient(90deg, #2fce6e, #39c2ff);
+        border-radius: 99px;
+        transition: width 0.25s ease;
+      }
+      .progress-meta { width: 100%; display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 800; color: var(--ink-soft); margin-top: -6px; }
+
+      /* ---------- Board ---------- */
+      .board-zone { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+      .board {
+        position: relative;
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 42%, var(--board-2) 0%, var(--board) 62%, color-mix(in srgb, var(--board) 78%, #000) 100%);
+        box-shadow: var(--shadow), inset 0 0 0 2px var(--ring-line), inset 0 0 60px rgba(0,0,0,0.35);
+        overflow: hidden;
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+        flex: none;
+      }
+      .board.shake { animation: shake 0.32s ease; }
+      @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        20% { transform: translateX(-7px); }
+        45% { transform: translateX(6px); }
+        70% { transform: translateX(-4px); }
+        90% { transform: translateX(3px); }
+      }
+      .ring-guide {
+        position: absolute; border: 1.5px solid var(--ring-line); border-radius: 50%;
+        transform: translate(-50%, -50%); left: 50%; top: 50%;
+        pointer-events: none;
+      }
+      .num {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        border: none; background: transparent;
+        color: var(--num);
+        font-family: "Nunito", sans-serif;
+        font-weight: 900;
+        cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        border-radius: 50%;
+        padding: 0;
+        line-height: 1;
+        min-height: 0;
+      }
+      .num:active { background: rgba(255,255,255,0.14); }
+      .num.correct { animation: pop 0.3s ease; color: var(--good); }
+      .num.correct::after { content: "\2713"; position: absolute; top: -0.3em; right: -0.25em; font-size: 0.62em; color: var(--good); text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+      .num.wronged::after { content: "\2715"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.15em; color: #fff; text-shadow: 0 0 6px rgba(0,0,0,0.8); pointer-events: none; }
+      @keyframes pop { 0% { scale: 1; } 45% { scale: 1.45; } 100% { scale: 1; } }
+      .num.hinting { animation: hintpulse 0.45s ease-in-out 3; border-radius: 50%; }
+      @keyframes hintpulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(255, 176, 32, 0); }
+        50% { box-shadow: 0 0 0 9px rgba(255, 176, 32, 0.55); }
+      }
+      .center-q {
+        position: absolute; left: 50%; top: 50%;
+        transform: translate(-50%, -50%);
+        width: 27%; height: 27%;
+        border-radius: 50%;
+        background: var(--center-bg);
+        box-shadow: inset 0 0 0 1.5px var(--ring-line), 0 4px 14px rgba(0,0,0,0.3);
+        color: #fff;
+        display: flex; align-items: center; justify-content: center;
+        text-align: center;
+        font-family: "Bricolage Grotesque", sans-serif;
+        font-weight: 800;
+        line-height: 1.05;
+        font-variant-numeric: tabular-nums;
+        padding: 4px;
+        z-index: 3;
+      }
+      .center-q.pattern { font-size: 1rem; }
+
+      /* ---------- Overlay panels (inside the board) ---------- */
+      .veil {
+        position: absolute; inset: 0; z-index: 10;
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--board) 82%, transparent);
+        backdrop-filter: blur(3px);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; padding: 13%;
+        color: #eef2ff;
+      }
+      .veil[hidden] { display: none; }
+      .veil h2 { font-family: "Bricolage Grotesque", sans-serif; font-size: clamp(1.4rem, 6.4vw, 2.1rem); font-weight: 800; margin: 0 0 6px; line-height: 1.05; }
+      .veil p { margin: 0 0 14px; font-weight: 700; color: #b9c6f5; font-size: clamp(0.85rem, 3.4vw, 1rem); line-height: 1.45; }
+      .veil .big-emoji { font-size: 2.4rem; margin-bottom: 6px; }
+      .result-grid { display: flex; gap: 18px; margin: 2px 0 16px; }
+      .result-grid .r { line-height: 1.1; }
+      .result-grid .r .rv { font-family: "Bricolage Grotesque", sans-serif; font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .result-grid .r .rk { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #9fb0ea; }
+
+      .btn {
+        font-family: "Nunito", sans-serif;
+        font-weight: 900;
+        border: none; cursor: pointer;
+        border-radius: 99px;
+        padding: 12px 26px;
+        font-size: 1.05rem;
+        min-height: 48px;
+      }
+      .btn.primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 8px 22px rgba(255, 176, 32, 0.4); }
+      .btn.primary:active { transform: scale(0.96); }
+      .btn.ghost { background: transparent; color: #cdd8ff; border: 2px solid rgba(190, 205, 255, 0.45); }
+      .btn-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+      /* ---------- Below-board controls ---------- */
+      .controls { width: 100%; display: flex; flex-direction: column; gap: 3px; align-items: center; }
+      .mode-group { width: 100%; display: flex; flex-direction: column; gap: 2px; align-items: center; }
+      .mode-group-label { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 0 2px; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); }
+      .mode-group-label .group-best { letter-spacing: 0.03em; text-transform: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+      .mode {
+        border: 2px solid var(--card-line);
+        background: var(--card);
+        color: var(--ink);
+        border-radius: 14px;
+        padding: 3px 5px;
+        font-size: 0.8rem;
+        font-family: "Nunito", sans-serif;
+        font-weight: 900;
+        cursor: pointer;
+        min-height: 34px;
+        line-height: 1.05;
+        text-align: center;
+      }
+      .mode small { display: block; font-weight: 800; color: var(--ink-soft); font-size: 0.6rem; }
+      .mode[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--card)); box-shadow: 0 0 0 2px var(--accent) inset; }
+      .toggles { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+      .chip {
+        display: inline-flex; align-items: center; gap: 8px;
+        border: 2px solid var(--card-line); background: var(--card);
+        border-radius: 99px; padding: 4px 11px;
+        font-weight: 800; font-size: 0.84rem; color: var(--ink);
+        cursor: pointer; min-height: 36px;
+      }
+      .chip input { width: 20px; height: 20px; accent-color: #e8930c; margin: 0; }
+      .hint-btn {
+        border: 2px solid var(--card-line); background: var(--card); color: var(--ink);
+        border-radius: 99px; padding: 4px 13px; font-family: "Nunito", sans-serif;
+        font-weight: 900; font-size: 0.88rem; cursor: pointer; min-height: 32px;
+      }
+      .hint-btn:disabled { opacity: 0.45; cursor: default; }
+      .howto { max-width: 480px; text-align: center; color: var(--ink-soft); font-weight: 700; font-size: 0.76rem; line-height: 1.24; margin: 0; }
+      .howto b { color: var(--ink); }
+      .free-line { text-align: center; color: var(--ink-soft); font-weight: 800; font-size: 0.74rem; margin: 0; }
+
+      /* ---------- Playing state: modes fold away, board takes the space ---------- */
+      .playing-bar { display: none; width: 100%; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px; }
+      .playing-bar .pb-name { font-size: 0.78rem; font-weight: 900; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      body.playing .playing-bar { display: flex; }
+      body.playing .mode-group { display: none; }
+
+      /* ---------- Explainer (one tap beneath the face) ---------- */
+      .explainer { position: fixed; inset: 0; z-index: 70; background: rgba(5, 9, 28, 0.55); display: flex; align-items: center; justify-content: center; padding: 14px; }
+      .explainer[hidden] { display: none; }
+      .explainer-card { background: var(--card); color: var(--ink); border-radius: 20px; width: 100%; max-width: 520px; max-height: calc(100dvh - 28px); box-shadow: var(--shadow); text-align: left; padding: 18px 20px; display: flex; flex-direction: column; }
+      .explainer-body { overflow-y: auto; min-height: 0; }
+      .explainer-card h2 { font-family: "Bricolage Grotesque", sans-serif; font-size: 1.45rem; font-weight: 800; margin: 0 0 8px; }
+      .explainer-card h3 { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); margin: 14px 0 5px; }
+      .explainer-card p, .explainer-card li { font-size: 0.92rem; font-weight: 700; line-height: 1.42; }
+      .explainer-card p { margin: 0 0 8px; }
+      .explainer-card ul { margin: 0; padding-left: 20px; }
+      .explainer-card li { margin-bottom: 4px; }
+      .explainer-card .btn { margin-top: 14px; flex: none; align-self: center; }
+
+      /* ---------- Accessibility settings ---------- */
+      .settings { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+      .set-chip { padding: 2px 7px; font-size: 0.76rem; min-height: 29px; gap: 5px; }
+      .set-chip input { width: 15px; height: 15px; }
+      body.hc .mode, body.hc .chip, body.hc .hint-btn, body.hc .icon-btn { border-color: var(--ink); border-width: 2.5px; }
+      body.hc .ring-guide { border-width: 2.5px; border-color: rgba(255, 255, 255, 0.85); }
+      body.hc .num { text-shadow: 0 0 4px rgba(0,0,0,0.9), 0 1px 2px rgba(0,0,0,0.9); }
+      body.hc .target { box-shadow: 0 0 0 3px var(--accent), var(--shadow); }
+      body.hc .veil { background: rgba(5, 9, 28, 0.95); }
+      body.hc .howto, body.hc .mode-group-label, body.hc .stat .k, body.hc .progress-meta, body.hc .free-line, body.hc .playing-bar .pb-name { color: var(--ink); }
+      body.hc .progress { background: color-mix(in srgb, var(--ink) 35%, transparent); }
+      body.calm .board.shake, body.calm .num.correct, body.calm .stat .v.low, body.calm .num.hinting { animation: none; }
+      body.calm .progress > div { transition: none; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .board.shake, .num.correct, .stat .v.low { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="sr-only" id="srStatus" aria-live="polite"></div>
+
+      <!-- HUD -->
+      <div class="hud">
+        <div class="side">
+          <div class="stat">
+            <div class="k">Time</div>
+            <div class="v" id="timeVal">–</div>
+          </div>
+        </div>
+        <div class="target" id="targetBox" aria-live="polite">
+          <div class="k">Question</div>
+          <div class="v" id="targetVal">7 + 5</div>
+        </div>
+        <div class="side right">
+          <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pause game">⏸</button>
+        </div>
+      </div>
+
+      <div class="progress" aria-hidden="true"><div id="progressFill"></div></div>
+      <div class="progress-meta">
+        <span id="qMeta">Question 1 of 12</span>
+        <span id="mistakeMeta">Mistakes 0</span>
+      </div>
+
+      <!-- Board -->
+      <div class="board-zone" id="boardZone">
+        <div class="board" id="board" role="group" aria-label="Answer ring"></div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <div class="playing-bar" id="playingBar">
+          <span class="pb-name" id="playingModeName">Add &amp; take away</span>
+          <button class="hint-btn" id="modesBtn" type="button">Modes</button>
+        </div>
+        <div class="mode-group">
+          <div class="mode-group-label"><span>Against the clock</span></div>
+          <div class="modes" role="group" aria-label="Against the clock">
+            <button class="mode" type="button" data-mode="add" aria-pressed="true">Add &amp; take away<small>12 sums · 60 seconds</small></button>
+            <button class="mode" type="button" data-mode="times" aria-pressed="false">Times tables<small>12 products · 60 seconds</small></button>
+            <button class="mode" type="button" data-mode="pattern" aria-pressed="false">Complete the pattern<small>12 patterns · 75 seconds</small></button>
+          </div>
+        </div>
+        <div class="mode-group">
+          <div class="mode-group-label"><span>Beat your time</span><span class="group-best" id="beatBestReadout"></span></div>
+          <div class="modes" role="group" aria-label="Beat your time">
+            <button class="mode" type="button" data-mode="addbeat" aria-pressed="false">Add &amp; take away<small>12 sums</small></button>
+            <button class="mode" type="button" data-mode="timesbeat" aria-pressed="false">Times tables<small>12 products</small></button>
+            <button class="mode" type="button" data-mode="patternbeat" aria-pressed="false">Complete the pattern<small>12 patterns</small></button>
+          </div>
+        </div>
+        <div class="toggles">
+          <button class="hint-btn" id="hintBtn" type="button" disabled>💡 Hint (<span id="hintsLeft">3</span>)</button>
+          <button class="hint-btn" id="newGameBtn" type="button">↻ New game</button>
+          <button class="hint-btn" id="howBtn" type="button">How it works</button>
+        </div>
+        <div class="settings" role="group" aria-label="Settings">
+          <label class="chip set-chip"><input type="checkbox" id="setContrast" /> Contrast</label>
+          <label class="chip set-chip"><input type="checkbox" id="setMotion" checked /> Motion</label>
+          <label class="chip set-chip"><input type="checkbox" id="setSound" checked /> Sound</label>
+          <label class="chip set-chip"><input type="checkbox" id="setVoice" /> Voice</label>
+        </div>
+        <p class="howto" id="howtoText"><b>How to play:</b> work out the question in the middle, then tap the right answer on the ring. Wrong taps cost <b>3 seconds</b>.</p>
+        <p class="free-line">Free. Always free. Best times live on this device only.</p>
+      </div>
+    </div>
+
+    <!-- Explainer: one tap beneath the face. The face stays pure game. -->
+    <div class="explainer" id="explainer" hidden role="dialog" aria-modal="true" aria-labelledby="explainerTitle">
+      <div class="explainer-card">
+        <div class="explainer-body">
+        <h2 id="explainerTitle">How it works</h2>
+        <p>A question sits in the middle of the ring, and eight possible answers ride the ring around it. Tap the right number. The ring spins a little faster after every right answer, so twelve questions is a sprint.</p>
+        <h3>The questions</h3>
+        <ul>
+          <li><b>Add &amp; take away</b> — quick sums and differences, answers up to 30.</li>
+          <li><b>Times tables</b> — products from the 2s to the 9s.</li>
+          <li><b>Complete the pattern</b> — a short number run with one number missing, like 2, 4, 8, ?. Spot the rule, tap the next number.</li>
+          <li><b>Against the clock</b> — finish twelve questions before the time runs out. A wrong tap costs 3 seconds.</li>
+          <li><b>Beat your time</b> — no clock chasing you. The timer counts up, and your best time is kept on this device.</li>
+        </ul>
+        <h3>What it practices</h3>
+        <p>Playing is the practice. The rounds give your mind a workout in quick adding and subtracting, times-table recall, and spotting the rule hiding in a number run — pattern recognition by feel, while you play. That is what it practices; nothing more is promised.</p>
+        <p>The <b>Settings</b> row can raise the contrast, turn the ring motion or the sound off, or have each question spoken out loud. A wrong tap is always shown with a cross mark and a shake, never by colour alone.</p>
+        </div>
+        <button class="btn primary" id="explainerClose" type="button">Back to the game</button>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var MODES = {
+          add:         { kind: "add",     label: "Add & take away",      sub: "12 sums · 60 seconds",    seconds: 60 },
+          times:       { kind: "times",   label: "Times tables",         sub: "12 products · 60 seconds", seconds: 60 },
+          pattern:     { kind: "pattern", label: "Complete the pattern", sub: "12 patterns · 75 seconds", seconds: 75 },
+          addbeat:     { kind: "add",     label: "Add & take away",      sub: "12 sums",                 timed: false },
+          timesbeat:   { kind: "times",   label: "Times tables",         sub: "12 products",             timed: false },
+          patternbeat: { kind: "pattern", label: "Complete the pattern", sub: "12 patterns",             timed: false }
+        };
+        var BEAT_NAMES = { addbeat: "Add & take away", timesbeat: "Times tables", patternbeat: "Complete the pattern" };
+        var TOTAL_Q = 12;
+
+        var board = document.getElementById("board");
+        var boardZone = document.getElementById("boardZone");
+        var timeVal = document.getElementById("timeVal");
+        var targetVal = document.getElementById("targetVal");
+        var targetBox = document.getElementById("targetBox");
+        var progressFill = document.getElementById("progressFill");
+        var qMeta = document.getElementById("qMeta");
+        var mistakeMeta = document.getElementById("mistakeMeta");
+        var hintBtn = document.getElementById("hintBtn");
+        var hintsLeftEl = document.getElementById("hintsLeft");
+        var srStatus = document.getElementById("srStatus");
+
+        var mode = "add";
+        var spinning = true;
+        var soundOn = true;
+
+        /* ---------- Settings — saved on this device only ---------- */
+        var settings = { contrast: false, motion: true, sound: true, voice: false };
+        (function loadSettings() {
+          function get(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+          var c = get("nrs-set-contrast"); if (c != null) settings.contrast = c === "1";
+          var m = get("nrs-set-motion");
+          if (m != null) settings.motion = m === "1";
+          else if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) settings.motion = false;
+          var sd = get("nrs-set-sound"); if (sd != null) settings.sound = sd === "1";
+          var v = get("nrs-set-voice"); if (v != null) settings.voice = v === "1";
+        })();
+        function saveSetting(k, val) {
+          try { window.localStorage.setItem("nrs-set-" + k, val ? "1" : "0"); } catch (e) {}
+        }
+        function applySettings() {
+          document.body.classList.toggle("hc", settings.contrast);
+          document.body.classList.toggle("calm", !settings.motion);
+          spinning = settings.motion;
+          soundOn = settings.sound;
+          var ec = document.getElementById("setContrast"); if (ec) ec.checked = settings.contrast;
+          var em = document.getElementById("setMotion"); if (em) em.checked = settings.motion;
+          var es = document.getElementById("setSound"); if (es) es.checked = settings.sound;
+          var ev = document.getElementById("setVoice"); if (ev) ev.checked = settings.voice;
+        }
+        function announce(text) { if (srStatus) srStatus.textContent = text; }
+        function speak(text) {
+          if (!settings.voice || !("speechSynthesis" in window)) return;
+          try {
+            window.speechSynthesis.cancel();
+            var u = new SpeechSynthesisUtterance(text);
+            u.rate = 1.05;
+            window.speechSynthesis.speak(u);
+          } catch (e) {}
+        }
+
+        /* ---------- Sound (WebAudio, created on first tap) ---------- */
+        var audioCtx = null;
+        function ac() {
+          if (!audioCtx) {
+            try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+          }
+          if (audioCtx && audioCtx.state === "suspended") { audioCtx.resume(); }
+          return audioCtx;
+        }
+        function blip(freq, dur, type, vol, when) {
+          if (!soundOn) return;
+          var ctx = ac(); if (!ctx) return;
+          var t = ctx.currentTime + (when || 0);
+          var o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(vol || 0.16, t + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(t); o.stop(t + dur + 0.05);
+        }
+        function sndCorrect(n, total) {
+          var f = 440 + (n / total) * 520;
+          blip(f, 0.14, "sine", 0.18);
+          blip(f * 1.5, 0.1, "triangle", 0.08, 0.03);
+        }
+        function sndWrong() { blip(150, 0.18, "sawtooth", 0.07); blip(110, 0.2, "square", 0.05, 0.02); }
+        function sndWin() { [523, 659, 784, 1047].forEach(function (f, i) { blip(f, 0.22, "triangle", 0.16, i * 0.11); }); }
+        function sndLose() { [392, 330, 262].forEach(function (f, i) { blip(f, 0.24, "triangle", 0.13, i * 0.13); }); }
+        function sndTick() { blip(980, 0.05, "sine", 0.06); }
+
+        /* ---------- Question generation ---------- */
+        function randInt(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+        function shuffle(a) {
+          for (var i = a.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var t = a[i]; a[i] = a[j]; a[j] = t;
+          }
+          return a;
+        }
+
+        function genAdd() {
+          if (Math.random() < 0.5) {
+            var a = randInt(2, 20), b = randInt(2, 20);
+            var guard = 0;
+            while (a + b > 30 && guard++ < 50) { a = randInt(2, 20); b = randInt(2, 20); }
+            return { display: a + " + " + b, speak: a + " plus " + b, answer: a + b, kind: "add", pattern: false };
+          }
+          var x = randInt(4, 30), y = randInt(1, x);
+          return { display: x + " \u2212 " + y, speak: x + " minus " + y, answer: x - y, kind: "add", pattern: false };
+        }
+        function genTimes() {
+          var a = randInt(2, 9), b = randInt(2, 9);
+          return { display: a + " \u00d7 " + b, speak: a + " times " + b, answer: a * b, kind: "times", pattern: false };
+        }
+        function genPattern() {
+          for (var attempt = 0; attempt < 20; attempt++) {
+            var rule = randInt(0, 2), terms, ans;
+            if (rule === 0) { // steady step, up or down
+              var start = randInt(1, 12), step = randInt(2, 5);
+              if (Math.random() < 0.25) step = -step;
+              terms = [start, start + step, start + 2 * step];
+              ans = start + 3 * step;
+              if (ans < 0 || terms[0] < 0 || terms[1] < 0 || terms[2] < 0) continue;
+            } else if (rule === 1) { // doubling
+              var s = randInt(2, 5);
+              terms = [s, s * 2, s * 4];
+              ans = s * 8;
+            } else { // growing step: +a, then +a+1, then +a+2
+              var st = randInt(1, 6), a0 = randInt(1, 3);
+              terms = [st, st + a0, st + a0 + (a0 + 1)];
+              ans = terms[2] + a0 + 2;
+            }
+            return { display: terms.join(", ") + ", ?", speak: terms.join(", ") + ", what comes next?", answer: ans, kind: "pattern", pattern: true };
+          }
+          return { display: "2, 4, 8, ?", speak: "2, 4, 8, what comes next?", answer: 16, kind: "pattern", pattern: true };
+        }
+        function genQuestion(kind) {
+          if (kind === "add") return genAdd();
+          if (kind === "times") return genTimes();
+          return genPattern();
+        }
+        function genRound(kind) {
+          var out = [];
+          for (var i = 0; i < TOTAL_Q; i++) out.push(genQuestion(kind));
+          return out;
+        }
+
+        function distractors(answer, kind) {
+          var pool = [];
+          var cands = [answer + 1, answer - 1, answer + 2, answer - 2, answer + 3, answer - 3,
+            answer + 5, answer - 5, answer + 10, answer - 10, answer + 4, answer - 4,
+            answer + 6, answer - 6, answer + 9, answer - 9];
+          if (kind === "times") cands.push(answer + 8, answer - 8, answer + 7, answer - 7, answer + 12, answer - 12);
+          shuffle(cands);
+          cands.forEach(function (c) {
+            if (pool.length < 7 && c >= 0 && c !== answer && pool.indexOf(c) < 0) pool.push(c);
+          });
+          var guard = 0;
+          while (pool.length < 7 && guard++ < 300) {
+            var c = answer + randInt(-15, 15);
+            if (c >= 0 && c !== answer && pool.indexOf(c) < 0) pool.push(c);
+          }
+          return pool;
+        }
+
+        /* ---------- State ---------- */
+        var questions = [];
+        var qIdx = 0;
+        var correct = 0;
+        var mistakes = 0;
+        var hints = 3;
+        var timeLeft = 0;
+        var elapsed = 0;
+        var running = false;
+        var paused = false;
+        var lastTs = null;
+        var rafId = null;
+        var ringAngle = 0;
+        var answers = []; // {value, el, baseAngle, correct}
+
+        /* ---------- Board ---------- */
+        function fitBoard() {
+          var w = boardZone.clientWidth, h = boardZone.clientHeight;
+          if (!w || !h) return;
+          var size = Math.max(180, Math.min(w, h));
+          board.style.width = size + "px";
+          board.style.height = size + "px";
+        }
+
+        function buildBoard(playable) {
+          board.innerHTML = "";
+          answers = [];
+          var q = questions[qIdx] || genQuestion(MODES[mode].kind);
+
+          var guide = document.createElement("div");
+          guide.className = "ring-guide";
+          guide.style.width = "88%"; guide.style.height = "88%";
+          board.appendChild(guide);
+          var centerGuide = document.createElement("div");
+          centerGuide.className = "ring-guide";
+          centerGuide.style.width = "27%"; centerGuide.style.height = "27%";
+          board.appendChild(centerGuide);
+
+          var center = document.createElement("div");
+          center.className = "center-q" + (q.pattern ? " pattern" : "");
+          center.textContent = q.display;
+          center.setAttribute("aria-hidden", "true");
+          board.appendChild(center);
+
+          var opts = distractors(q.answer, q.kind);
+          opts.push(q.answer);
+          shuffle(opts);
+          var offset = Math.random() * 360;
+          opts.forEach(function (v, k) {
+            var b = document.createElement(playable ? "button" : "span");
+            if (playable) {
+              b.type = "button";
+              b.setAttribute("aria-label", "Answer " + v);
+            } else {
+              b.setAttribute("aria-hidden", "true");
+              b.style.pointerEvents = "none";
+              b.style.cursor = "default";
+            }
+            b.className = "num";
+            b.textContent = v;
+            b.dataset.value = v;
+            b.style.width = "16.5%";
+            b.style.height = "16.5%";
+            if (playable) b.addEventListener("click", function () { onTap(v, b); });
+            board.appendChild(b);
+            answers.push({ value: v, el: b, baseAngle: offset + (360 / 8) * k + (Math.random() * 8 - 4), correct: v === q.answer });
+          });
+
+          buildVeils();
+          layout();
+        }
+
+        function buildVeils() {
+          // Start veil
+          var sv = document.createElement("div");
+          sv.className = "veil"; sv.id = "startVeil";
+          sv.hidden = running; // board rebuilds every question; menu shows it, play hides it
+          sv.innerHTML = '<div class="big-emoji" aria-hidden="true">\ud83d\udd22</div>' +
+            '<h2>Answer on the ring</h2>' +
+            '<p id="veilText"></p>' +
+            '<button class="btn primary" id="startBtn" type="button">\u25b6&nbsp; Start sprint</button>';
+          board.appendChild(sv);
+          // Pause veil
+          var pv = document.createElement("div");
+          pv.className = "veil"; pv.id = "pauseVeil"; pv.hidden = true;
+          pv.innerHTML = '<h2>Paused</h2><p>The ring is holding still. Catch your breath.</p>' +
+            '<div class="btn-row"><button class="btn primary" id="resumeBtn" type="button">Resume</button>' +
+            '<button class="btn ghost" id="restartBtn" type="button">Restart</button></div>';
+          board.appendChild(pv);
+          // End veil
+          var ev = document.createElement("div");
+          ev.className = "veil"; ev.id = "endVeil"; ev.hidden = true;
+          ev.innerHTML = '<div class="big-emoji" id="endEmoji" aria-hidden="true">\ud83c\udfc6</div>' +
+            '<h2 id="endTitle">Sprint done!</h2><p id="endLine"></p>' +
+            '<div class="result-grid">' +
+            '<div class="r"><div class="rv" id="endRight">0</div><div class="rk">Right</div></div>' +
+            '<div class="r"><div class="rv" id="endTime">0s</div><div class="rk">Time</div></div>' +
+            '<div class="r"><div class="rv" id="endMiss">0</div><div class="rk">Mistakes</div></div></div>' +
+            '<div class="btn-row"><button class="btn primary" id="againBtn" type="button">Play again</button>' +
+            '<button class="btn ghost" id="endRestartBtn" type="button">Change mode</button></div>';
+          board.appendChild(ev);
+
+          document.getElementById("startBtn").addEventListener("click", startGame);
+          document.getElementById("againBtn").addEventListener("click", startGame);
+          document.getElementById("restartBtn").addEventListener("click", startGame);
+          document.getElementById("resumeBtn").addEventListener("click", resumeGame);
+          document.getElementById("endRestartBtn").addEventListener("click", showMenu);
+          syncVeil();
+        }
+
+        function layout() {
+          var boardPx = board.clientWidth || 300;
+          var scale = boardPx / 540;
+          answers.forEach(function (rec) {
+            var a = (rec.baseAngle + ringAngle) * Math.PI / 180;
+            var x = 50 + 44 * Math.cos(a);
+            var y = 50 + 44 * Math.sin(a);
+            rec.el.style.left = x + "%";
+            rec.el.style.top = y + "%";
+            rec.el.style.fontSize = Math.max(15, 25 * scale) + "px";
+          });
+          var cq = board.querySelector(".center-q");
+          if (cq) {
+            var q = questions[qIdx];
+            cq.style.fontSize = Math.max(11, (q && q.pattern ? 19 : 30) * scale) + "px";
+          }
+        }
+
+        /* ---------- Time formats ---------- */
+        function fmtTime(s) {
+          s = Math.max(0, Math.ceil(s));
+          var m = Math.floor(s / 60), r = s % 60;
+          return m + ":" + (r < 10 ? "0" : "") + r;
+        }
+        function fmtUp(s) {
+          s = Math.max(0, s);
+          var m = Math.floor(s / 60);
+          var rem = s - m * 60;
+          var sec = Math.floor(rem);
+          var tenth = Math.floor((rem - sec) * 10 + 1e-6);
+          return m + ":" + (sec < 10 ? "0" : "") + sec + "." + tenth;
+        }
+
+        /* ---------- Best times — saved on this device only, never sent anywhere ---------- */
+        var beatFocus = "addbeat";
+        function loadBest(m) {
+          try {
+            var v = window.localStorage.getItem("nrs-best-" + m);
+            return v == null ? null : parseFloat(v);
+          } catch (e) { return null; }
+        }
+        function saveBest(m, s) {
+          try { window.localStorage.setItem("nrs-best-" + m, String(s)); } catch (e) {}
+        }
+        function refreshBestReadout() {
+          var el = document.getElementById("beatBestReadout");
+          if (!el) return;
+          var b = loadBest(beatFocus);
+          el.textContent = BEAT_NAMES[beatFocus] + " best: " + (b == null ? "\u2014" : fmtUp(b));
+        }
+
+        /* ---------- HUD / copy ---------- */
+        function currentQ() { return questions[qIdx]; }
+        function syncTarget() {
+          var q = currentQ();
+          if (!q) return;
+          targetVal.textContent = q.display;
+          targetVal.classList.toggle("pattern", !!q.pattern);
+        }
+        function syncVeil() {
+          var p = document.getElementById("veilText");
+          if (!p) return;
+          var cfg = MODES[mode];
+          var head = "The question sits in the middle, and eight answers ride the ring. Tap the right one — the ring spins a little faster after every right answer. ";
+          if (cfg.kind === "add") head += "Twelve quick sums and differences, answers up to 30. ";
+          else if (cfg.kind === "times") head += "Twelve products from the 2s to the 9s. ";
+          else head += "Twelve number runs with one number missing — spot the rule, tap the next number. ";
+          if (cfg.timed === false) {
+            var b = loadBest(mode);
+            p.textContent = head + "No clock chasing you — the timer just counts up." +
+              (b == null ? " Set your best time." : " Your best: " + fmtUp(b) + " — beat it.");
+          } else {
+            p.textContent = head + "Finish all twelve in " + cfg.seconds + " seconds. A wrong tap costs 3 seconds.";
+          }
+        }
+        function syncHowto() {
+          var el = document.getElementById("howtoText");
+          if (!el) return;
+          var cfg = MODES[mode];
+          var wrong = cfg.timed === false
+            ? "Wrong taps just count as mistakes."
+            : "Wrong taps cost <b>3 seconds</b>.";
+          if (cfg.kind === "pattern") {
+            el.innerHTML = "<b>How to play:</b> spot the rule in the run — 2, 4, 8, ? — then tap the next number on the ring. " + wrong;
+          } else if (cfg.kind === "times") {
+            el.innerHTML = "<b>How to play:</b> work out the product in the middle, then tap the right answer on the ring. " + wrong;
+          } else {
+            el.innerHTML = "<b>How to play:</b> work out the question in the middle, then tap the right answer on the ring. " + wrong;
+          }
+        }
+        function syncPlayingBar() {
+          var el = document.getElementById("playingModeName");
+          if (!el) return;
+          var cfg = MODES[mode];
+          el.textContent = cfg.label + " · " + (cfg.timed === false ? "counting up" : cfg.seconds + " seconds");
+        }
+
+        function updateHUD() {
+          var cfg = MODES[mode];
+          if (cfg.timed === false) {
+            timeVal.textContent = (running || correct > 0) ? fmtUp(elapsed) : "0:00.0";
+            timeVal.classList.remove("low");
+          } else {
+            timeVal.textContent = (running || correct > 0) ? fmtTime(timeLeft) : fmtTime(cfg.seconds);
+            timeVal.classList.toggle("low", running && timeLeft <= 10.5);
+          }
+          targetBox.classList.toggle("done", qIdx >= TOTAL_Q);
+          progressFill.style.width = (correct / TOTAL_Q * 100) + "%";
+          qMeta.textContent = "Question " + Math.min(qIdx + 1, TOTAL_Q) + " of " + TOTAL_Q;
+          mistakeMeta.textContent = "Mistakes " + mistakes;
+          hintsLeftEl.textContent = hints;
+          hintBtn.disabled = !running || paused || hints <= 0;
+        }
+
+        /* ---------- Game flow ---------- */
+        function startGame() {
+          var cfg = MODES[mode];
+          questions = genRound(cfg.kind);
+          qIdx = 0; correct = 0; mistakes = 0; hints = 3;
+          timeLeft = cfg.seconds || 0; elapsed = 0;
+          running = true; paused = false;
+          document.body.classList.add("playing");
+          syncPlayingBar();
+          fitBoard();
+          buildBoard(true);
+          document.getElementById("startVeil").hidden = true;
+          document.getElementById("endVeil").hidden = true;
+          document.getElementById("pauseVeil").hidden = true;
+          var pb = document.getElementById("pauseBtn");
+          pb.textContent = "\u23f8"; pb.setAttribute("aria-label", "Pause game");
+          syncTarget();
+          updateHUD();
+          var q = currentQ();
+          announce("Question 1 of 12: " + q.speak);
+          speak(q.speak);
+          ac();
+          lastTs = null;
+          if (rafId) cancelAnimationFrame(rafId);
+          rafId = requestAnimationFrame(loop);
+        }
+
+        function showMenu() {
+          running = false;
+          if (rafId) cancelAnimationFrame(rafId);
+          document.body.classList.remove("playing");
+          paused = false;
+          var pb = document.getElementById("pauseBtn");
+          pb.textContent = "\u23f8"; pb.setAttribute("aria-label", "Pause game");
+          fitBoard();
+          questions = genRound(MODES[mode].kind);
+          qIdx = 0; correct = 0; mistakes = 0; hints = 3;
+          buildBoard(false);
+          document.getElementById("startVeil").hidden = false;
+          syncTarget();
+          updateHUD();
+          syncVeil();
+          syncHowto();
+          refreshBestReadout();
+        }
+
+        function endGame(wonGame) {
+          running = false;
+          if (rafId) cancelAnimationFrame(rafId);
+          document.body.classList.remove("playing");
+          var cfg = MODES[mode];
+          document.getElementById("endEmoji").textContent = wonGame ? "\ud83c\udfc6" : "\u23f0";
+          document.getElementById("endTitle").textContent = wonGame ? "Sprint done!" : "Time's up!";
+          var line;
+          if (wonGame && cfg.timed === false) {
+            var prevBest = loadBest(mode);
+            if (prevBest == null) {
+              saveBest(mode, elapsed);
+              line = "First finish on this one — " + fmtUp(elapsed) + " is your time to beat.";
+            } else if (elapsed < prevBest) {
+              saveBest(mode, elapsed);
+              line = "New best! You beat " + fmtUp(prevBest) + " — now " + fmtUp(elapsed) + ".";
+            } else {
+              line = "Your best is " + fmtUp(prevBest) + " — still standing. Run it again?";
+            }
+            refreshBestReadout();
+          } else if (wonGame) {
+            line = mistakes === 0 ? "A flawless sprint — every answer right first time. Sharp mind!" :
+              elapsed <= cfg.seconds * 0.5 ? "Fast and clean. The ring never stood a chance." :
+              "Right down to the wire — but every last answer found.";
+          } else {
+            line = "You answered " + correct + " of " + TOTAL_Q + ". The rest are still spinning out there\u2026";
+          }
+          document.getElementById("endLine").textContent = line;
+          document.getElementById("endRight").textContent = correct + "/" + TOTAL_Q;
+          document.getElementById("endTime").textContent = cfg.timed === false ? fmtUp(elapsed) : Math.round(elapsed) + "s";
+          document.getElementById("endMiss").textContent = mistakes;
+          document.getElementById("endVeil").hidden = false;
+          document.getElementById("pauseVeil").hidden = true;
+          if (wonGame) sndWin(); else sndLose();
+          announce(wonGame ? "Sprint done! " + correct + " right, " + mistakes + " mistakes." : "Time's up. " + correct + " of " + TOTAL_Q + " right.");
+          speak(wonGame ? "Sprint done!" : "Time's up.");
+          fitBoard();
+          updateHUD();
+        }
+
+        function onTap(value, el) {
+          if (!running || paused) return;
+          var cfg = MODES[mode];
+          var q = currentQ();
+          if (!q) return;
+          var rec = null;
+          for (var i = 0; i < answers.length; i++) if (answers[i].value === value) { rec = answers[i]; break; }
+          if (!rec) return;
+
+          if (value === q.answer) {
+            correct++;
+            el.disabled = true;
+            el.classList.add("correct");
+            el.setAttribute("aria-label", "Answer " + value + ", correct");
+            sndCorrect(correct, TOTAL_Q);
+            qIdx++;
+            if (qIdx >= TOTAL_Q) { syncTarget(); updateHUD(); endGame(true); return; }
+            var next = currentQ();
+            buildBoard(true);
+            syncTarget();
+            announce("Right! Question " + (qIdx + 1) + " of 12: " + next.speak);
+            speak(next.speak);
+          } else {
+            mistakes++;
+            if (cfg.timed !== false) timeLeft = Math.max(0, timeLeft - 3);
+            sndWrong();
+            board.classList.remove("shake");
+            void board.offsetWidth;
+            board.classList.add("shake");
+            el.classList.add("wronged");
+            announce("Not " + value + ". " + q.speak);
+            speak("Not " + value + ". " + q.speak);
+            setTimeout(function () { el.classList.remove("wronged"); }, 600);
+            if (cfg.timed !== false && timeLeft <= 0) { updateHUD(); endGame(false); return; }
+          }
+          updateHUD();
+        }
+
+        var lastTickSecond = -1;
+        function loop(ts) {
+          if (!running) return;
+          if (lastTs == null) lastTs = ts;
+          var dt = Math.min(0.05, (ts - lastTs) / 1000);
+          lastTs = ts;
+
+          if (!paused) {
+            var cfg = MODES[mode];
+            elapsed += dt;
+            if (cfg.timed !== false) timeLeft -= dt;
+            if (spinning) {
+              var speed = Math.min(22, 7 + correct * 1.1);
+              ringAngle += speed * dt;
+              layout();
+            }
+            if (cfg.timed === false) {
+              timeVal.textContent = fmtUp(elapsed);
+              timeVal.classList.remove("low");
+            } else {
+              var whole = Math.ceil(timeLeft);
+              if (timeLeft <= 5.5 && whole !== lastTickSecond && timeLeft > 0) { lastTickSecond = whole; sndTick(); }
+              if (timeLeft <= 0) { timeLeft = 0; updateHUD(); endGame(false); return; }
+              timeVal.textContent = fmtTime(timeLeft);
+              timeVal.classList.toggle("low", timeLeft <= 10.5);
+            }
+          }
+          rafId = requestAnimationFrame(loop);
+        }
+
+        /* ---------- Pause ---------- */
+        function pauseGame() {
+          if (!running || paused) return;
+          paused = true;
+          var pv = document.getElementById("pauseVeil");
+          if (pv) pv.hidden = false;
+          var pb = document.getElementById("pauseBtn");
+          pb.textContent = "\u25b6"; pb.setAttribute("aria-label", "Resume game");
+          updateHUD();
+        }
+        function resumeGame() {
+          paused = false;
+          var pv = document.getElementById("pauseVeil");
+          if (pv) pv.hidden = true;
+          var pb = document.getElementById("pauseBtn");
+          pb.textContent = "\u23f8"; pb.setAttribute("aria-label", "Pause game");
+          updateHUD();
+        }
+
+        /* ---------- Controls ---------- */
+        document.querySelectorAll(".mode").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            mode = btn.dataset.mode;
+            document.querySelectorAll(".mode").forEach(function (b) {
+              b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+            });
+            if (MODES[mode].timed === false) beatFocus = mode;
+            running = false;
+            if (rafId) cancelAnimationFrame(rafId);
+            showMenu();
+          });
+        });
+
+        document.getElementById("modesBtn").addEventListener("click", showMenu);
+        document.getElementById("newGameBtn").addEventListener("click", function () {
+          running = false;
+          if (rafId) cancelAnimationFrame(rafId);
+          showMenu();
+        });
+
+        document.getElementById("pauseBtn").addEventListener("click", function () {
+          if (!running) return;
+          if (paused) resumeGame(); else pauseGame();
+        });
+
+        hintBtn.addEventListener("click", function () {
+          if (!running || paused || hints <= 0) return;
+          hints--;
+          for (var i = 0; i < answers.length; i++) {
+            if (answers[i].correct) {
+              answers[i].el.classList.remove("hinting");
+              void answers[i].el.offsetWidth;
+              answers[i].el.classList.add("hinting");
+              break;
+            }
+          }
+          blip(880, 0.1, "sine", 0.1);
+          updateHUD();
+        });
+
+        /* Explainer — opening it mid-run pauses the clock, so no time is
+           lost while reading. Closing leaves the game paused; tap Resume. */
+        var explainer = document.getElementById("explainer");
+        document.getElementById("howBtn").addEventListener("click", function () {
+          pauseGame();
+          explainer.hidden = false;
+        });
+        document.getElementById("explainerClose").addEventListener("click", function () { explainer.hidden = true; });
+        explainer.addEventListener("click", function (e) { if (e.target === this) this.hidden = true; });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape") explainer.hidden = true; });
+
+        document.getElementById("setContrast").addEventListener("change", function () { settings.contrast = this.checked; saveSetting("contrast", settings.contrast); applySettings(); });
+        document.getElementById("setMotion").addEventListener("change", function () { settings.motion = this.checked; saveSetting("motion", settings.motion); applySettings(); });
+        document.getElementById("setSound").addEventListener("change", function () { settings.sound = this.checked; saveSetting("sound", settings.sound); applySettings(); if (settings.sound) blip(660, 0.08, "sine", 0.12); });
+        document.getElementById("setVoice").addEventListener("change", function () { settings.voice = this.checked; saveSetting("voice", settings.voice); applySettings(); if (settings.voice) speak("Voice on. " + (currentQ() ? currentQ().speak : "")); });
+
+        var resizeTimer = null;
+        window.addEventListener("resize", function () {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(function () { fitBoard(); layout(); }, 150);
+        });
+
+        // Test/automation hook: lets a checker read the round state.
+        window.__nrs = {
+          state: function () {
+            return { mode: mode, qIdx: qIdx, correct: correct, mistakes: mistakes, hints: hints, elapsed: elapsed, timeLeft: timeLeft, running: running, paused: paused };
+          },
+          question: function () {
+            var q = currentQ();
+            return q ? { display: q.display, answer: q.answer, kind: q.kind } : null;
+          },
+          answers: function () { return answers.map(function (a) { return a.value; }); }
+        };
+
+        // First paint: a board behind the start veil
+        applySettings();
+        fitBoard();
+        questions = genRound(MODES[mode].kind);
+        buildBoard(false);
+        syncTarget();
+        updateHUD();
+        syncVeil();
+        syncHowto();
+        refreshBestReadout();
+        // Board size depends on layout; re-fit once fonts settle.
+        requestAnimationFrame(function () { fitBoard(); layout(); });
+      })();
+    </script>
+<!-- ============================================================================
+  TTP SHARE DOOR — estate-wide reusable snippet (fragment, NOT a standalone page)
+  Source of truth: the start-page template (start-page/index.html) carries the
+  same Share control inline in its Everything-app details section; this file is
+  the parameterized form for every OTHER page.
+
+  THE PAIR OF DOORS (Tristan's rule, Dec 3, 2026: no standalone piece ever
+  strands its holder — even a single downloaded game app carries the road home):
+    1. SHARE — shares THIS page: its own canonical URL on
+       thethrivingplan.github.io (derived from the page's location) and its
+       own document title. navigator.share first; clipboard fallback with a
+       "Link copied ✓" flash on the button; final fallback shows the URL as
+       selectable text in the toast.
+    2. START — 🏠 Start, home to https://thethrivingplan.github.io/ , in the
+       exact form of the estate cornerdock — supplied ONLY when the page has
+       no cornerdock of its own.
+
+  INSERTION CONTRACT (for the bulk rollout pass):
+    * Inject this whole block VERBATIM, exactly once per page, immediately
+      BEFORE the closing </body> tag. Anchor to search for: "</body>".
+      No other anchor is needed; the snippet is position:fixed and brings its
+      own styles and script. Do not edit ids/classes — the script finds the
+      page's existing dock by the class ".cornerdock".
+    * Page HAS a cornerdock (<div class="cornerdock"> with 🏠 Start /
+      📚 My Library): the script removes its own Start door and folds the
+      Share button INTO the existing dock (appended after My Library, class
+      switched to the page's own .dockbtn styling). Net change on such pages:
+      one 📤 Share button in the dock.
+    * Page has NO cornerdock (standalone games/apps especially): the snippet
+      renders the pair itself — a fixed bottom-right pill row in the exact
+      cornerdock position/family: [🏠 Start] [📤 Share].
+    * The Start page itself is exempt from the Start half (it IS Start); it
+      carries the Share control inline in its app details section instead.
+    * Idempotence: the script sets window.__ttpShareDoorWired and no-ops if
+      run twice; the rollout should still inject only once per page (marker:
+      the comment "TTP SHARE DOOR" / id "ttp-share-door").
+============================================================================= -->
+<style id="ttp-share-door-css">
+  .ttp-sharedoor{position:fixed;z-index:60;display:flex;gap:.45rem;align-items:center;right:calc(.65rem + env(safe-area-inset-right));bottom:calc(.65rem + env(safe-area-inset-bottom));}
+  .ttp-sd-btn{font-family:inherit;font-size:.92rem;cursor:pointer;text-decoration:none;padding:.55rem .85rem;border-radius:999px;border:2px solid var(--accent,#2f5fb3);background:var(--panel,#ffffff);color:var(--ink,#0a1120);box-shadow:0 6px 14px -4px rgba(2,4,16,.55);line-height:1.2;}
+  .ttp-sd-btn:active{background:var(--panel-act,#e3e6ff);}
+  .ttp-sd-toast{position:fixed;z-index:61;right:calc(.65rem + env(safe-area-inset-right));bottom:calc(3.6rem + env(safe-area-inset-bottom));max-width:86vw;display:none;padding:.6rem .85rem;border-radius:12px;border:2px solid var(--accent,#2f5fb3);background:var(--panel,#ffffff);color:var(--ink,#0a1120);box-shadow:0 6px 14px -4px rgba(2,4,16,.55);font-size:.92rem;line-height:1.35;word-break:break-all;}
+  .ttp-sd-toast.ttp-sd-show{display:block;}
+</style>
+<div class="ttp-sharedoor" id="ttp-share-door">
+  <a class="ttp-sd-btn" id="ttp-sd-start" href="https://thethrivingplan.github.io/">🏠 Start</a>
+  <button type="button" class="ttp-sd-btn" id="ttp-sd-share">📤 Share</button>
+</div>
+<div class="ttp-sd-toast" id="ttp-sd-toast" role="status" aria-live="polite"></div>
+<script id="ttp-share-door-js">
+(function(){
+  if(window.__ttpShareDoorWired) return;
+  window.__ttpShareDoorWired=true;
+  var shareBtn=document.getElementById('ttp-sd-share');
+  if(!shareBtn) return;
+  var wrap=document.getElementById('ttp-share-door');
+  var startDoor=document.getElementById('ttp-sd-start');
+  var toast=document.getElementById('ttp-sd-toast');
+  var dock=document.querySelector('.cornerdock');
+  if(dock){
+    /* The page already carries the road home — fold Share in beside it and
+       drop this snippet's own Start door. */
+    if(startDoor&&startDoor.parentNode){ startDoor.parentNode.removeChild(startDoor); }
+    shareBtn.className='dockbtn';
+    dock.appendChild(shareBtn);
+    if(wrap&&wrap.parentNode){ wrap.parentNode.removeChild(wrap); }
+  }
+  function pageUrl(){
+    var c=document.querySelector('link[rel="canonical"]');
+    if(c&&c.href){ return c.href; }
+    var path=window.location.pathname||'/';
+    path=path.replace(/index\.html$/,'').replace(/start-page\.html$/,'');
+    if(path===''){ path='/'; }
+    return 'https://thethrivingplan.github.io'+path;
+  }
+  var SHARE_URL=pageUrl();
+  var SHARE_TITLE=document.title||'The Thriving Plan';
+  var SHARE_TEXT=SHARE_TITLE+' — The Thriving Plan. Free. Always free.';
+  if(SHARE_URL==='https://thethrivingplan.github.io/'){
+    SHARE_TITLE='The Thriving Plan — Everything';
+    SHARE_TEXT='Everything, the whole thing in one app. Free. Always free.';
+  }
+  var shareLabel=shareBtn.textContent;
+  var revertTimer=null, toastTimer=null;
+  function flashButton(t){
+    shareBtn.textContent=t;
+    if(revertTimer){ clearTimeout(revertTimer); }
+    revertTimer=setTimeout(function(){ shareBtn.textContent=shareLabel; },3000);
+  }
+  function showToast(t,ms){
+    if(!toast) return;
+    toast.textContent=t;
+    toast.classList.add('ttp-sd-show');
+    if(toastTimer){ clearTimeout(toastTimer); }
+    toastTimer=setTimeout(function(){ toast.classList.remove('ttp-sd-show'); },ms||3500);
+  }
+  shareBtn.addEventListener('click',function(){
+    if(navigator.share){
+      navigator.share({title:SHARE_TITLE,text:SHARE_TEXT,url:SHARE_URL}).then(function(){
+        showToast('Shared — thank you for passing it on.');
+      }).catch(function(){});
+      return;
+    }
+    function copied(){
+      flashButton('Link copied ✓');
+      showToast('The link is copied — paste it anywhere to pass it on.');
+    }
+    function showUrl(){
+      flashButton('Copy this link:');
+      if(toast){
+        toast.textContent=SHARE_URL;
+        toast.style.userSelect='all';
+        toast.style.webkitUserSelect='all';
+        toast.classList.add('ttp-sd-show');
+        if(toastTimer){ clearTimeout(toastTimer); }
+        toastTimer=setTimeout(function(){ toast.classList.remove('ttp-sd-show'); },10000);
+      }
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(SHARE_URL).then(copied,showUrl);
+    } else {
+      try{
+        var ta=document.createElement('textarea');
+        ta.value=SHARE_URL;
+        ta.style.position='fixed';
+        ta.style.opacity='0';
+        document.body.appendChild(ta);
+        ta.select();
+        var okCopy=document.execCommand('copy');
+        document.body.removeChild(ta);
+        if(okCopy){ copied(); } else { showUrl(); }
+      }catch(e){ showUrl(); }
+    }
+  });
+})();
+</script>
+<!-- ===== /TTP SHARE DOOR ===== -->
+</body>
+</html>
