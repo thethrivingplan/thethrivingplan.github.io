@@ -243,6 +243,40 @@
       body.hc .board { box-shadow: var(--shadow), inset 0 0 0 3px rgba(255, 255, 255, 0.55), inset 0 0 60px rgba(0, 0, 0, 0.3); }
       body.still .board.shake { animation: none; }
 
+
+      /* ---------- Rewards ---------- */
+      .door-row { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+      body[data-palette="sunset"] { --bg:#ffe9d2; --bg-deep:#ffd3a8; --ink:#3d1503; --ink-soft:#7c3c10; --board:#4d2010; --board-2:#713311; --card:#fff8f1; --card-line:#e5ad7d; --accent:#ff8c1a; --accent-ink:#2a1500; }
+      body[data-palette="forest"] { --bg:#dcf4e0; --bg-deep:#b9e6c6; --ink:#0d2b17; --ink-soft:#2e5c3c; --board:#123322; --board-2:#1c4d33; --card:#f5fff7; --card-line:#93c7a2; --accent:#2fbf71; --accent-ink:#06280f; }
+      body[data-palette="grape"] { --bg:#eee7ff; --bg-deep:#d7c6ff; --ink:#24104d; --ink-soft:#533a8c; --board:#2b1757; --board-2:#3f2578; --card:#faf7ff; --card-line:#bda8ec; --accent:#a678ff; --accent-ink:#1d0b3d; }
+      .rw-veil { position:fixed; inset:0; z-index:45; background:color-mix(in srgb, var(--board) 88%, transparent); backdrop-filter:blur(3px); display:flex; align-items:center; justify-content:center; padding:10px; }
+      .rw-veil[hidden]{display:none;}
+      .rw-panel { width:100%; max-width:480px; max-height:100%; background:var(--card); color:var(--ink); border-radius:20px; padding:12px 14px; box-shadow:var(--shadow); }
+      .rw-head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+      .rw-head h2 { font-family:"Bricolage Grotesque",sans-serif; font-size:1.35rem; margin:0; line-height:1; }
+      .rw-x { width:40px;height:40px;min-height:40px;border-radius:50%;border:2px solid var(--card-line);background:var(--card);color:var(--ink);font-size:1.05rem;cursor:pointer; }
+      .rw-pct { font-weight:900; font-size:1rem; margin:6px 0 4px; font-variant-numeric:tabular-nums; }
+      .rw-bar { height:12px; border-radius:99px; background:var(--card-line); overflow:hidden; }
+      .rw-bar i { display:block; height:100%; width:0%; background:var(--accent); border-radius:99px; transition:width .3s ease; }
+      .rw-comp, .rw-today, .rw-shield { font-weight:800; font-size:.82rem; color:var(--ink-soft); margin:4px 0 0; font-variant-numeric:tabular-nums; }
+      .rw-shield { color:var(--ink); }
+      .rw-sec { font-size:.68rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-soft); margin:9px 0 4px; }
+      .rw-pals { display:flex; gap:6px; flex-wrap:wrap; }
+      .rw-pal { border:2px solid var(--card-line); background:var(--card); color:var(--ink); border-radius:12px; padding:5px 9px; font-family:"Nunito",sans-serif; font-weight:900; font-size:.8rem; cursor:pointer; min-height:36px; line-height:1.15; text-align:left; }
+      .rw-pal small { display:block; font-weight:800; color:var(--ink-soft); font-size:.66rem; }
+      .rw-pal[aria-pressed="true"]{ border-color:var(--accent); box-shadow:0 0 0 2px var(--accent) inset; }
+      .rw-pal:disabled{ opacity:.55; cursor:default; }
+      .rw-tabs { display:flex; gap:6px; margin-top:9px; }
+      .rw-tab { flex:1; border:2px solid var(--card-line); background:var(--card); color:var(--ink); border-radius:12px; padding:5px 4px; font-family:"Nunito",sans-serif; font-weight:900; font-size:.85rem; cursor:pointer; min-height:36px; }
+      .rw-tab[aria-pressed="true"]{ border-color:var(--accent); background:color-mix(in srgb, var(--accent) 16%, var(--card)); }
+      .rw-list { margin-top:6px; }
+      .rw-row { display:flex; justify-content:space-between; gap:10px; padding:3px 2px; font-size:.86rem; font-weight:800; line-height:1.25; border-bottom:1px solid var(--card-line); }
+      .rw-row:last-child{border-bottom:none;}
+      .rw-row .rw-have { white-space:nowrap; font-variant-numeric:tabular-nums; color:var(--ink-soft); }
+      .rw-row.done .rw-have { color:var(--ink); }
+      .rw-toast { position:fixed; left:50%; transform:translateX(-50%); bottom:86px; z-index:55; max-width:88vw; background:var(--card); color:var(--ink); border:2px solid var(--accent); border-radius:99px; padding:8px 16px; font-weight:900; font-size:.92rem; box-shadow:var(--shadow); display:none; text-align:center; }
+      .rw-toast.show{display:block;}
+
       @media (prefers-reduced-motion: reduce) {
         .board.shake { animation: none; }
       }
@@ -330,13 +364,38 @@
             <button class="mode set-chip" type="button" data-set="voice" aria-pressed="false">Voice<small>Off</small></button>
           </div>
         </div>
-        <div>
+        <div class="door-row">
+          <button class="how-btn" id="rwBtn" type="button">🏆 Rewards</button>
           <button class="how-btn" id="howBtn" type="button">How it works</button>
         </div>
         <p class="eyes-line">This one is an eyes-only game — the difference is something you see.</p>
         <p class="free-line">Free. Always free.</p>
       </div>
     </div>
+
+
+    <!-- Rewards — names, conditions, progress only. Earned by playing. -->
+    <div class="rw-veil" id="rwVeil" hidden>
+      <div class="rw-panel" role="dialog" aria-modal="true" aria-labelledby="rwTitle">
+        <div class="rw-head"><h2 id="rwTitle">🏆 Rewards</h2><button class="rw-x" id="rwCloseBtn" type="button" aria-label="Close rewards">✕</button></div>
+        <p class="rw-pct" id="rwPct">0 of 13 — 0%</p>
+        <div class="rw-bar" aria-hidden="true"><i id="rwBarFill"></i></div>
+        <p class="rw-comp" id="rwComp">10 goals + 3 palettes = 13</p>
+        <p class="rw-today" id="rwToday">Today: 0 of 3 · This week: 0 of 2</p>
+        <p class="rw-shield" id="rwShield">🛡 Shield × 0</p>
+        <p class="rw-sec">Palettes</p>
+        <div class="rw-pals" id="rwPals"></div>
+        <div class="rw-tabs" role="group" aria-label="Rewards lists">
+          <button class="rw-tab" type="button" data-tab="standing" aria-pressed="true">Standing</button>
+          <button class="rw-tab" type="button" data-tab="daily" aria-pressed="false">Daily</button>
+          <button class="rw-tab" type="button" data-tab="weekly" aria-pressed="false">Weekly</button>
+        </div>
+        <div class="rw-list" id="rwListStanding"></div>
+        <div class="rw-list" id="rwListDaily" hidden></div>
+        <div class="rw-list" id="rwListWeekly" hidden></div>
+      </div>
+    </div>
+    <div class="rw-toast" id="rwToast" role="status" aria-live="polite"></div>
 
     <!-- "How it works" explainer — one tap beneath the face; the game underneath is untouched while it's open. -->
     <div class="how-veil" id="howVeil" hidden>
@@ -428,6 +487,7 @@
         var lastTs = null;
         var rafId = null;
         var lock = false;     // brief lock during the correct-tap flash
+        var runRawMiss = 0;   // every wrong tap this run, shielded or not (zero-miss honesty)
 
         /* Live round state — also handy for testing/debugging. */
         var state = { oddIndex: -1, delta: 0, dist: 0, pair: null, pairRank: -1, pattern: false };
@@ -589,7 +649,8 @@
         }
 
         function startGame() {
-          round = 1; cleared = 0; mistakes = 0; elapsed = 0;
+          round = 1; cleared = 0; mistakes = 0; elapsed = 0; runRawMiss = 0;
+          RW.startRun();
           running = true; lock = false;
           startVeil.hidden = true;
           endVeil.hidden = true;
@@ -626,6 +687,7 @@
           if (el.classList.contains("miss")) return;
           if (i === state.oddIndex) {
             cleared++;
+            RW.onCleared();
             lock = true;
             if (settings.motion) el.classList.add("hit");
             sndCorrect();
@@ -638,6 +700,17 @@
               updateHUD();
             }, settings.motion ? 250 : 30);
           } else {
+            runRawMiss++;
+            if (RW.useShield()) {
+              el.classList.add("miss");
+              el.disabled = true;
+              sndWrong();
+              board.classList.remove("shake");
+              void board.offsetWidth;
+              if (settings.motion) board.classList.add("shake");
+              updateHUD();
+              return;
+            }
             mistakes++;
             el.classList.add("miss");
             el.disabled = true;
@@ -661,6 +734,185 @@
           timeVal.textContent = fmtUp(elapsed);
           rafId = requestAnimationFrame(loop);
         }
+
+
+        /* ---------- Rewards — "ooo-rewards" sibling save; existing keys untouched ---------- */
+        var RW = (function () {
+          var KEY = "ooo-rewards";
+          var MODES = ["shapes", "colors", "letters"];
+          function blankPeriod(key) { return { key: key, runs: 0, best: 0, plays: { shapes: 0, colors: 0, letters: 0 }, doneIds: [] }; }
+          function blank() {
+            return { v: 1, runs: 0, plays: { shapes: 0, colors: 0, letters: 0 },
+              best: { shapes: 0, colors: 0, letters: 0 }, zeroMissBest: 0,
+              done: {}, shields: 0, palette: "default",
+              daily: blankPeriod(""), weekly: blankPeriod("") };
+          }
+          function dateKey(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+          function mondayKey(now) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate()); var dow = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dow); return dateKey(d); }
+          function dayOfYear(now) { var s = new Date(now.getFullYear(), 0, 0); return Math.floor((now - s) / 864e5); }
+          function weekNum(now) { var s = new Date(now.getFullYear(), 0, 1); return Math.floor(((now - s) / 864e5 + ((s.getDay() + 6) % 7)) / 7) + 1; }
+
+          var data = blank(), fresh = false;
+          try {
+            var raw = window.localStorage.getItem(KEY);
+            if (raw) { var pr = JSON.parse(raw); if (pr && typeof pr === "object") { var b = blank(); for (var k in b) if (pr[k] !== undefined) b[k] = pr[k]; data = b; } }
+            else fresh = true;
+          } catch (e) { fresh = true; }
+          /* Seed honestly from the stored JSON bests: they prove streaks reached
+             (best.rounds per mode), so best streaks seed from them. Bests record
+             no run counts, no per-mode play counts and no miss counts, so runs,
+             plays and the zero-miss best start at 0 — not seeded. */
+          if (fresh) {
+            MODES.forEach(function (m) { var bb = loadBest(m); if (bb && typeof bb.rounds === "number") data.best[m] = Math.max(data.best[m], bb.rounds); });
+          }
+          function save() { try { window.localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} }
+          function ensurePeriods() {
+            var now = new Date(), dk = dateKey(now), wk = mondayKey(now), ch = false;
+            if (data.daily.key !== dk) { data.daily = blankPeriod(dk); ch = true; }
+            if (data.weekly.key !== wk) { data.weekly = blankPeriod(wk); ch = true; }
+            if (ch) save();
+          }
+          ensurePeriods();
+
+          function bestOverall() { return Math.max(data.best.shapes, data.best.colors, data.best.letters); }
+          function modesPlayed(src) { return MODES.filter(function (m) { return src[m] > 0; }).length; }
+          var GOALS = [
+            { id: "first", label: "First run", need: 1, have: function () { return Math.min(1, data.runs); } },
+            { id: "s10", label: "Streak 10", need: 10, have: function () { return Math.min(10, bestOverall()); } },
+            { id: "s20", label: "Streak 20", need: 20, have: function () { return Math.min(20, bestOverall()); } },
+            { id: "s35", label: "Streak 35", need: 35, have: function () { return Math.min(35, bestOverall()); } },
+            { id: "s50", label: "Streak 50", need: 50, have: function () { return Math.min(50, bestOverall()); } },
+            { id: "colors15", label: "Variant — Colors: Streak 15", need: 15, have: function () { return Math.min(15, data.best.colors); } },
+            { id: "letters15", label: "Letters: Streak 15", need: 15, have: function () { return Math.min(15, data.best.letters); } },
+            { id: "allmodes", label: "Play all three modes", need: 3, have: function () { return modesPlayed(data.plays); } },
+            { id: "zm20", label: "No misses: Streak 20", need: 20, have: function () { return Math.min(20, data.zeroMissBest); } },
+            { id: "runs25", label: "25 runs", need: 25, have: function () { return Math.min(25, data.runs); } }
+          ];
+          var PALETTES = [
+            { id: "default", label: "Default", cond: "", goal: null },
+            { id: "sunset", label: "Sunset", cond: "Streak 20", goal: "s20" },
+            { id: "forest", label: "Forest", cond: "Variant — Colors: Streak 15", goal: "colors15" },
+            { id: "grape", label: "Grape", cond: "25 runs", goal: "runs25" }
+          ];
+          /* Palettes skin page chrome / board frame ONLY (CSS variables for
+             bg, board, card, accent). They never touch tile signal values:
+             Colors lightness distance (colorDist), the striped pattern, Shapes
+             size deltas and Letters glyphs are generated exactly as before. */
+          function paletteUnlocked(pal) { return !pal.goal || !!data.done[pal.goal]; }
+
+          var DAILY_POOL = [
+            { id: "d-runs3", label: "3 runs today", need: 3, val: function (p) { return p.runs; } },
+            { id: "d-streak12", label: "Streak 12 today", need: 12, val: function (p) { return p.best; } },
+            { id: "d-letters", label: "Letters run today", need: 1, val: function (p) { return p.plays.letters; } },
+            { id: "d-colors", label: "Colors run today", need: 1, val: function (p) { return p.plays.colors; } },
+            { id: "d-shapes", label: "Shapes run today", need: 1, val: function (p) { return p.plays.shapes; } },
+            { id: "d-streak8", label: "Streak 8 today", need: 8, val: function (p) { return p.best; } },
+            { id: "d-runs2", label: "2 runs today", need: 2, val: function (p) { return p.runs; } },
+            { id: "d-modes2", label: "2 modes today", need: 2, val: function (p) { return modesPlayed(p.plays); } }
+          ];
+          var WEEKLY_POOL = [
+            { id: "w-streak30", label: "Streak 30 this week", need: 30, val: function (p) { return p.best; } },
+            { id: "w-runs12", label: "12 runs this week", need: 12, val: function (p) { return p.runs; } },
+            { id: "w-streak20", label: "Streak 20 this week", need: 20, val: function (p) { return p.best; } },
+            { id: "w-runs8", label: "8 runs this week", need: 8, val: function (p) { return p.runs; } },
+            { id: "w-colors4", label: "4 Colors runs this week", need: 4, val: function (p) { return p.plays.colors; } },
+            { id: "w-modes3", label: "All three modes this week", need: 3, val: function (p) { return modesPlayed(p.plays); } }
+          ];
+          function pick(pool, count, start) { var out = []; for (var i = 0; i < count; i++) out.push(pool[(start + i) % pool.length]); return out; }
+          function dailySet() { return pick(DAILY_POOL, 3, (dayOfYear(new Date()) - 1) % DAILY_POOL.length); }
+          function weeklySet() { return pick(WEEKLY_POOL, 2, (weekNum(new Date()) - 1) % WEEKLY_POOL.length); }
+
+          var toastEl = document.getElementById("rwToast"), toastTimer = null;
+          function toast(msg) {
+            toastEl.textContent = msg; toastEl.classList.add("show");
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2800);
+            speak(msg);
+          }
+          function checkPeriod(set, period, word) {
+            set.forEach(function (g) {
+              if (g.val(period) >= g.need && period.doneIds.indexOf(g.id) < 0) {
+                period.doneIds.push(g.id); toast(word + " — done ✓ " + g.label);
+              }
+            });
+          }
+          function checkAll(grantShields) {
+            ensurePeriods();
+            GOALS.forEach(function (g) {
+              if (!data.done[g.id] && g.have() >= g.need) {
+                data.done[g.id] = true;
+                if (grantShields) {
+                  var before = data.shields; data.shields = Math.min(3, data.shields + 1);
+                  toast("🏆 " + g.label + " ✓" + (data.shields > before ? " · 🛡 +1" : ""));
+                }
+              }
+            });
+            checkPeriod(dailySet(), data.daily, "Daily");
+            checkPeriod(weeklySet(), data.weekly, "Weekly");
+            save(); render();
+          }
+          function counts() {
+            var g = GOALS.filter(function (x) { return data.done[x.id]; }).length;
+            var u = PALETTES.filter(function (x) { return x.goal && data.done[x.goal]; }).length;
+            return { n: g + u, m: GOALS.length + (PALETTES.length - 1), goals: g, unlocks: u };
+          }
+          function rowHtml(label, have, need, done) {
+            return '<div class="rw-row' + (done ? " done" : "") + '"><span>' + label + (done ? " ✓" : "") + '</span><span class="rw-have">' + have + " / " + need + "</span></div>";
+          }
+          function render() {
+            var c = counts(), pct = c.m ? Math.round(100 * c.n / c.m) : 0;
+            document.getElementById("rwPct").textContent = c.n + " of " + c.m + " — " + pct + "%";
+            document.getElementById("rwBarFill").style.width = pct + "%";
+            document.getElementById("rwComp").textContent = GOALS.length + " goals + " + (PALETTES.length - 1) + " palettes = " + c.m;
+            var d = dailySet(), w = weeklySet();
+            var da = d.filter(function (g) { return g.val(data.daily) >= g.need; }).length;
+            var wa = w.filter(function (g) { return g.val(data.weekly) >= g.need; }).length;
+            document.getElementById("rwToday").textContent = "Today: " + da + " of 3 · This week: " + wa + " of 2";
+            document.getElementById("rwShield").textContent = "🛡 Shield × " + data.shields;
+            document.getElementById("rwListStanding").innerHTML = GOALS.map(function (g) { return rowHtml(g.label, g.have(), g.need, !!data.done[g.id]); }).join("");
+            document.getElementById("rwListDaily").innerHTML = d.map(function (g) { var v = Math.min(g.need, g.val(data.daily)); return rowHtml(g.label, v, g.need, v >= g.need); }).join("");
+            document.getElementById("rwListWeekly").innerHTML = w.map(function (g) { var v = Math.min(g.need, g.val(data.weekly)); return rowHtml(g.label, v, g.need, v >= g.need); }).join("");
+            var pals = document.getElementById("rwPals"); pals.innerHTML = "";
+            PALETTES.forEach(function (pal) {
+              var un = paletteUnlocked(pal), b = document.createElement("button");
+              b.type = "button"; b.className = "rw-pal"; b.dataset.pal = pal.id;
+              b.setAttribute("aria-pressed", data.palette === pal.id ? "true" : "false");
+              b.innerHTML = pal.label + (data.palette === pal.id ? " ✓" : "") + (pal.cond ? "<small>" + (un ? pal.cond + " ✓" : "🔒 " + pal.cond) + "</small>" : "<small>Start</small>");
+              b.disabled = !un;
+              b.addEventListener("click", function () { data.palette = pal.id; applyPalette(); save(); render(); });
+              pals.appendChild(b);
+            });
+          }
+          function applyPalette() {
+            if (data.palette && data.palette !== "default") document.body.dataset.palette = data.palette;
+            else delete document.body.dataset.palette;
+          }
+          /* First load: mark anything the seeded bests already prove — silently, no shields. */
+          GOALS.forEach(function (g) { if (g.have() >= g.need) data.done[g.id] = true; });
+          applyPalette(); save(); render();
+          return {
+            data: data, render: render, counts: counts, dailySet: dailySet, weeklySet: weeklySet,
+            startRun: function () {
+              ensurePeriods();
+              data.runs++; data.plays[mode]++;
+              data.daily.runs++; data.daily.plays[mode]++;
+              data.weekly.runs++; data.weekly.plays[mode]++;
+              checkAll(true);
+            },
+            onCleared: function () {
+              if (cleared > data.best[mode]) data.best[mode] = cleared;
+              if (cleared > data.daily.best) data.daily.best = cleared;
+              if (cleared > data.weekly.best) data.weekly.best = cleared;
+              if (runRawMiss === 0 && cleared > data.zeroMissBest) data.zeroMissBest = cleared;
+              checkAll(true);
+            },
+            useShield: function () {
+              if (data.shields <= 0) return false;
+              data.shields--; save(); render(); toast("🛡 Shield used"); return true;
+            }
+          };
+        })();
+        window.__oooRewards = RW;
 
         /* ---------- Controls ---------- */
         document.querySelectorAll(".mode[data-mode]").forEach(function (btn) {
@@ -688,6 +940,18 @@
         var howVeil = document.getElementById("howVeil");
         document.getElementById("howBtn").addEventListener("click", function () { howVeil.hidden = false; });
         document.getElementById("howCloseBtn").addEventListener("click", function () { howVeil.hidden = true; });
+        var rwVeil = document.getElementById("rwVeil");
+        document.getElementById("rwBtn").addEventListener("click", function () { RW.render(); rwVeil.hidden = false; });
+        document.getElementById("rwCloseBtn").addEventListener("click", function () { rwVeil.hidden = true; });
+        rwVeil.addEventListener("click", function (e) { if (e.target === rwVeil) rwVeil.hidden = true; });
+        document.querySelectorAll(".rw-tab").forEach(function (tab) {
+          tab.addEventListener("click", function () {
+            document.querySelectorAll(".rw-tab").forEach(function (t) { t.setAttribute("aria-pressed", t === tab ? "true" : "false"); });
+            document.getElementById("rwListStanding").hidden = tab.dataset.tab !== "standing";
+            document.getElementById("rwListDaily").hidden = tab.dataset.tab !== "daily";
+            document.getElementById("rwListWeekly").hidden = tab.dataset.tab !== "weekly";
+          });
+        });
         howVeil.addEventListener("click", function (e) { if (e.target === howVeil) howVeil.hidden = true; });
         document.getElementById("changeBtn").addEventListener("click", function () {
           endVeil.hidden = true;
