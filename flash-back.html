@@ -1,0 +1,970 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Flash Back</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+
+      :root {
+        --bg: #e9eefb;
+        --bg-deep: #d7e0f7;
+        --ink: #101c3d;
+        --ink-soft: #44538a;
+        --board: #1b2450;
+        --board-2: #232d63;
+        --ring-line: rgba(190, 205, 255, 0.35);
+        --num: #f2f5ff;
+        --center-bg: #39448f;
+        --accent: #ffb020;
+        --accent-ink: #241a00;
+        --good: #2fce6e;
+        --bad: #ff5252;
+        --card: #ffffff;
+        --card-line: #c3cfef;
+        --shadow: 0 18px 44px rgba(23, 35, 92, 0.28);
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #060d24;
+          --bg-deep: #04081a;
+          --ink: #eef2ff;
+          --ink-soft: #9aa9dd;
+          --board: #131b42;
+          --board-2: #1a2456;
+          --ring-line: rgba(160, 180, 255, 0.30);
+          --num: #f2f5ff;
+          --center-bg: #2e3a80;
+          --accent: #ffb020;
+          --accent-ink: #241a00;
+          --card: #101a3e;
+          --card-line: #2b3a75;
+          --shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+          color-scheme: dark;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Nunito", system-ui, sans-serif;
+        background: radial-gradient(120% 90% at 50% 0%, var(--bg) 0%, var(--bg-deep) 100%);
+        color: var(--ink);
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 8px 12px 12px;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .wrap { width: 100%; max-width: 560px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+
+      /* ---------- HUD ---------- */
+      .hud {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 8px;
+      }
+      .hud .side { display: flex; align-items: center; gap: 8px; }
+      .hud .side.right { justify-content: flex-end; }
+      .stat { line-height: 1.05; }
+      .stat .k { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
+      .stat .v { font-family: "Bricolage Grotesque", "Nunito", sans-serif; font-size: 1.45rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+      .target {
+        text-align: center;
+        background: var(--board);
+        color: #fff;
+        border-radius: 18px;
+        padding: 4px 20px 6px;
+        box-shadow: var(--shadow);
+        min-width: 128px;
+      }
+      .target .k { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: #aebcf5; }
+      .target .v { font-family: "Bricolage Grotesque", sans-serif; font-size: 2.5rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+      .target.done .v { color: var(--good); }
+
+      .icon-btn {
+        width: 44px; height: 44px; min-height: 44px;
+        border-radius: 50%;
+        border: 2px solid var(--card-line);
+        background: var(--card);
+        color: var(--ink);
+        font-size: 1.15rem;
+        display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer;
+      }
+      .icon-btn:active { transform: scale(0.93); }
+
+      .progress {
+        width: 100%; height: 10px; border-radius: 99px;
+        background: color-mix(in srgb, var(--ink) 12%, transparent);
+        overflow: hidden;
+      }
+      .progress > div {
+        height: 100%; width: 0%;
+        background: linear-gradient(90deg, #2fce6e, #39c2ff);
+        border-radius: 99px;
+        transition: width 0.25s ease;
+      }
+      .progress-meta { width: 100%; display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 800; color: var(--ink-soft); margin-top: -6px; }
+
+      /* ---------- Board ---------- */
+      .board-zone { position: relative; width: min(94vw, 540px); aspect-ratio: 1 / 1; }
+      .board {
+        position: absolute; inset: 0;
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 42%, var(--board-2) 0%, var(--board) 62%, color-mix(in srgb, var(--board) 78%, #000) 100%);
+        box-shadow: var(--shadow), inset 0 0 0 2px var(--ring-line), inset 0 0 60px rgba(0,0,0,0.35);
+        overflow: hidden;
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .board.shake { animation: shake 0.32s ease; }
+      @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        20% { transform: translateX(-7px); }
+        45% { transform: translateX(6px); }
+        70% { transform: translateX(-4px); }
+        90% { transform: translateX(3px); }
+      }
+      .ring-guide {
+        position: absolute; border: 1.5px solid var(--ring-line); border-radius: 50%;
+        transform: translate(-50%, -50%); left: 50%; top: 50%;
+        pointer-events: none;
+      }
+      .dot {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        width: 16%; height: 16%;
+        display: flex; align-items: center; justify-content: center;
+        font-family: "Nunito", sans-serif; font-weight: 900;
+        color: #ffffff; text-shadow: 0 1px 4px rgba(0,0,0,0.55);
+        border-radius: 50%;
+        border: 3px solid color-mix(in srgb, var(--c) 75%, #ffffff);
+        background: color-mix(in srgb, var(--c) 30%, var(--board-2));
+        cursor: pointer;
+        padding: 0;
+        min-height: 0;
+        transition: transform 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+      }
+      .dot.lit {
+        background: var(--c);
+        border-color: #ffffff; border-width: 4px;
+        box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 35%, transparent), 0 0 26px 8px color-mix(in srgb, var(--c) 65%, transparent);
+        transform: translate(-50%, -50%) scale(1.28);
+      }
+      .dot .num-label {
+        display: inline-flex; align-items: center; justify-content: center;
+        min-width: 1.5em; min-height: 1.5em; border-radius: 50%;
+        font-size: clamp(12px, 3.9vw, 18px); line-height: 1; padding: 0.08em;
+      }
+      /* Calm-motion flash: NO strobe, NO scale — the number is highlighted
+         and a still outline marker rings the dot for the flash duration. */
+      .dot.calm-lit { border-color: #ffffff; border-width: 5px; outline: 3px solid #ffffff; outline-offset: 3px; }
+      .dot.calm-lit .num-label { background: var(--c); color: #101c3d; text-shadow: none; box-shadow: 0 0 0 2px #101c3d; }
+      body.calm .board.shake { animation: none; }
+      body.calm .dot { transition: none; }
+      /* High contrast: unlit dots go dark and plain, lit dots go full-color
+         with a thick white border — difference rests on brightness + border,
+         never hue alone. */
+      body.hc .dot { border-width: 4px; border-color: #ffffff; background: #0d1433; }
+      body.hc .dot.lit { background: var(--c); border-width: 5px; outline: 3px solid #ffffff; outline-offset: 1px; }
+      body.hc .dot.calm-lit { background: #0d1433; }
+      body.hc .board { box-shadow: var(--shadow), inset 0 0 0 3px #ffffff, inset 0 0 60px rgba(0,0,0,0.35); }
+      .board.locked .dot { cursor: default; }
+      .center-disc {
+        position: absolute; left: 50%; top: 50%;
+        transform: translate(-50%, -50%);
+        width: 27%; height: 27%;
+        border-radius: 50%;
+        background: var(--center-bg);
+        box-shadow: inset 0 0 0 1.5px var(--ring-line), 0 4px 14px rgba(0,0,0,0.3);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        color: #eef2ff; text-align: center;
+        pointer-events: none;
+        z-index: 3;
+        padding: 2%;
+      }
+      .center-disc .face { font-size: clamp(1.3rem, 6vw, 2rem); line-height: 1.1; }
+      .center-disc .word { font-size: clamp(0.6rem, 2.6vw, 0.78rem); font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; color: #b9c6f5; }
+
+      /* ---------- Overlay panels ---------- */
+      .veil {
+        position: absolute; inset: 0; z-index: 10;
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--board) 82%, transparent);
+        backdrop-filter: blur(3px);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; padding: 12%;
+        color: #eef2ff;
+      }
+      .veil[hidden] { display: none; }
+      .veil h2 { font-family: "Bricolage Grotesque", sans-serif; font-size: clamp(1.5rem, 6.4vw, 2.2rem); font-weight: 800; margin: 0 0 6px; line-height: 1.05; }
+      .veil p { margin: 0 0 14px; font-weight: 700; color: #b9c6f5; font-size: clamp(0.85rem, 3.4vw, 1rem); line-height: 1.45; }
+      .veil .big-emoji { font-size: 2.4rem; margin-bottom: 6px; }
+      .result-grid { display: flex; gap: 18px; margin: 2px 0 16px; }
+      .result-grid .r { line-height: 1.1; }
+      .result-grid .r .rv { font-family: "Bricolage Grotesque", sans-serif; font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .result-grid .r .rk { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #9fb0ea; }
+
+      .btn {
+        font-family: "Nunito", sans-serif;
+        font-weight: 900;
+        border: none; cursor: pointer;
+        border-radius: 99px;
+        padding: 12px 26px;
+        font-size: 1.05rem;
+        min-height: 48px;
+      }
+      .btn.primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 8px 22px rgba(255, 176, 32, 0.4); }
+      .btn.primary:active { transform: scale(0.96); }
+      .btn.ghost { background: transparent; color: #cdd8ff; border: 2px solid rgba(190, 205, 255, 0.45); }
+      .btn-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+      /* ---------- Below-board controls ---------- */
+      .controls { width: 100%; display: flex; flex-direction: column; gap: 7px; align-items: center; }
+      .mode-group { width: 100%; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+      .mode-group-label { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 0 2px; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); }
+      .mode-group-label .group-best { letter-spacing: 0.03em; text-transform: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .modes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+      .mode {
+        border: 2px solid var(--card-line);
+        background: var(--card);
+        color: var(--ink);
+        border-radius: 16px;
+        padding: 6px 10px;
+        font-size: 0.95rem;
+        font-family: "Nunito", sans-serif;
+        font-weight: 900;
+        cursor: pointer;
+        min-height: 48px;
+        line-height: 1.15;
+        text-align: left;
+      }
+      .mode small { display: block; font-weight: 800; color: var(--ink-soft); font-size: 0.72rem; }
+      .mode[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--card)); box-shadow: 0 0 0 2px var(--accent) inset; }
+      .toggles { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+      .hint-btn {
+        border: 2px solid var(--card-line); background: var(--card); color: var(--ink);
+        border-radius: 99px; padding: 6px 15px; font-family: "Nunito", sans-serif;
+        font-weight: 900; font-size: 0.95rem; cursor: pointer; min-height: 40px;
+      }
+      .hint-btn:disabled { opacity: 0.45; cursor: default; }
+      .howto { max-width: 480px; text-align: center; color: var(--ink-soft); font-weight: 700; font-size: 0.85rem; line-height: 1.4; margin: 0; }
+      .howto b { color: var(--ink); }
+      .free { margin: 0; text-align: center; color: var(--ink-soft); font-weight: 800; font-size: 0.8rem; }
+
+      /* Shorter screens: shrink the board a touch so the whole game
+         still fits on one screen. */
+      @media (max-height: 900px) {
+        .board-zone { width: min(74vw, 540px); }
+      }
+      /* ---------- Settings row (Contrast / Motion / Sound / Voice) ---------- */
+      .settings { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+      .set-btn {
+        border: 2px solid var(--card-line); background: var(--card); color: var(--ink);
+        border-radius: 99px; padding: 4px 11px; font-family: "Nunito", sans-serif;
+        font-weight: 900; font-size: 0.85rem; cursor: pointer; min-height: 36px;
+      }
+      .set-btn span { color: var(--ink-soft); font-weight: 800; }
+      .set-btn[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
+      .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      /* ---------- Explainer (one tap beneath the face) ---------- */
+      .explainer {
+        position: fixed; inset: 10px; z-index: 50;
+        background: var(--card); color: var(--ink);
+        border: 2px solid var(--card-line); border-radius: 20px;
+        box-shadow: var(--shadow);
+        padding: 20px 18px; overflow-y: auto;
+        display: flex; flex-direction: column; gap: 10px;
+      }
+      .explainer[hidden] { display: none; }
+      .explainer h2 { font-family: "Bricolage Grotesque", sans-serif; font-size: 1.5rem; margin: 0; }
+      .explainer h3 { font-family: "Bricolage Grotesque", sans-serif; font-size: 1.05rem; margin: 6px 0 0; }
+      .explainer p { margin: 0; font-weight: 700; font-size: 0.92rem; line-height: 1.5; color: var(--ink-soft); }
+      .explainer p b { color: var(--ink); }
+      .explainer .btn { align-self: center; margin-top: 4px; background: var(--accent); color: var(--accent-ink); box-shadow: 0 8px 22px rgba(255, 176, 32, 0.4); }
+
+      @media (prefers-reduced-motion: reduce) {
+        .board.shake { animation: none; }
+        .dot { transition: none; }
+      }
+    </style>
+  <!-- ttp-app-kit -->
+<meta name="theme-color" content="#101d33">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Flash Back">
+<!-- /ttp-app-kit -->
+</head>
+  <body>
+    <div class="wrap">
+      <!-- HUD -->
+      <div class="hud">
+        <div class="side">
+          <div class="stat">
+            <div class="k">Length</div>
+            <div class="v" id="lenVal">3</div>
+          </div>
+        </div>
+        <div class="target" id="targetBox">
+          <div class="k">Round</div>
+          <div class="v" id="roundVal">–</div>
+        </div>
+        <div class="side right">
+          <button class="icon-btn" id="soundBtn" type="button" aria-label="Toggle sound">🔊</button>
+        </div>
+      </div>
+
+      <div class="progress" aria-hidden="true"><div id="progressFill"></div></div>
+      <div class="progress-meta">
+        <span id="progressMeta">Round 1 · 0 of 3</span>
+        <span id="bestMeta">Best –</span>
+      </div>
+
+      <!-- Board -->
+      <div class="board-zone">
+        <div class="board locked" id="board" role="group" aria-label="Ring of flashing dots"></div>
+
+        <!-- Start veil -->
+        <div class="veil" id="startVeil">
+          <div class="big-emoji" aria-hidden="true">💡</div>
+          <h2>Flash Back</h2>
+          <p id="veilText">Watch the flashes, then tap them back in order.</p>
+          <button class="btn primary" id="startBtn" type="button">▶&nbsp; Start</button>
+        </div>
+
+        <!-- End veil -->
+        <div class="veil" id="endVeil" hidden>
+          <div class="big-emoji" id="endEmoji" aria-hidden="true">💡</div>
+          <h2 id="endTitle">Run over</h2>
+          <p id="endLine"></p>
+          <div class="result-grid">
+            <div class="r"><div class="rv" id="endScore">0</div><div class="rk">You got</div></div>
+            <div class="r"><div class="rv" id="endBest">0</div><div class="rk">Best</div></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" id="againBtn" type="button">Play again</button>
+            <button class="btn ghost" id="endChangeBtn" type="button">Change style</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <div class="mode-group">
+          <div class="mode-group-label"><span>Play it back</span><span class="group-best" id="modeBestReadout"></span></div>
+          <div class="modes" role="group" aria-label="Play it back">
+            <button class="mode" type="button" data-mode="forwards" aria-pressed="true">Forwards<small>same order</small></button>
+            <button class="mode" type="button" data-mode="backwards" aria-pressed="false">Backwards<small>reverse order</small></button>
+            <button class="mode" type="button" data-mode="quick" aria-pressed="false">Quick flashes<small>faster flashes</small></button>
+          </div>
+        </div>
+        <div class="toggles">
+          <button class="hint-btn" id="watchBtn" type="button" disabled>👀 Watch again</button>
+          <button class="hint-btn" id="newGameBtn" type="button">↻ New game</button>
+          <button class="hint-btn" id="howBtn" type="button">❓ How it works</button>
+        </div>
+        <div class="settings" role="group" aria-label="Settings">
+          <button class="set-btn" id="setContrast" type="button" aria-pressed="false">Contrast <span>Off</span></button>
+          <button class="set-btn" id="setMotion" type="button" aria-pressed="false">Motion <span>Full</span></button>
+          <button class="set-btn" id="setSound" type="button" aria-pressed="true">Sound <span>On</span></button>
+          <button class="set-btn" id="setVoice" type="button" aria-pressed="false">Voice <span>Off</span></button>
+        </div>
+        <p class="howto" id="howto"><b>How to play:</b> watch the dots flash, then tap them back in the order they flashed. Each round adds one more. One wrong tap ends the run.</p>
+        <p class="free">Free. Always free.</p>
+      </div>
+    </div>
+    <!-- Explainer — one tap beneath; the face stays pure game. -->
+    <div class="explainer" id="explainer" hidden role="dialog" aria-label="How Flash Back works">
+      <h2>How it works</h2>
+      <p>Watch the numbered dots flash, one by one. Then tap them back in the same order they flashed. A run starts with <b>3 flashes</b> — every round you finish adds one more. <b>One wrong tap ends the run.</b> Your score is the longest chain you held.</p>
+      <h3>The three ways to play</h3>
+      <p><b>Forwards</b> — tap them back in the order shown. <b>Backwards</b> — tap them in reverse: last shown, first tapped. <b>Quick flashes</b> — forwards, but the flashes come faster.</p>
+      <p><b>Watch again</b> lets you see the current chain one more time — once per round.</p>
+      <h3>The settings, in plain words</h3>
+      <p><b>Contrast</b> makes the dots bolder, so lit and unlit are easier to tell apart. <b>Motion</b> set to Calm swaps the pulsing flash for a still ring around the dot's number — same timing, calmer light. <b>Sound</b> is the little tone each dot makes. <b>Voice</b> speaks each dot's number as it flashes and tells you when it's your turn, so the game can be played by ear. Every dot also carries its number on its face — nothing here rests on color or sound alone.</p>
+      <h3>What it practices</h3>
+      <p>Holding a short sequence in mind. Watching and listening together. Attention, for the length of a chain. That's the practice, stated as practice — what it does for you is yours to notice. We just made the game.</p>
+      <button class="btn" id="explainerClose" type="button">Back to the game</button>
+    </div>
+    <div class="sr-only" id="live" aria-live="polite" role="status"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var DOT_COUNT = 12;
+        var START_LEN = 3;
+        // The ring game's found-colors, extended around the ring.
+        var DOT_COLORS = ["#ff5a5a", "#39c2ff", "#ffd23f", "#52e07a", "#ff7ad9", "#3fe0c5", "#ffa94d", "#b78bff", "#ff8a5c", "#4dd0e1", "#aee85a", "#f06292"];
+        // One distinct tone per dot (C major climbing).
+        var DOT_TONES = [262, 294, 330, 349, 392, 440, 494, 523, 587, 659, 698, 784];
+
+        var MODES = {
+          forwards:  { rev: false, on: 520, gap: 180 },
+          backwards: { rev: true,  on: 520, gap: 180 },
+          quick:     { rev: false, on: 310, gap: 110 }
+        };
+        var MODE_NAMES = { forwards: "Forwards", backwards: "Backwards", quick: "Quick flashes" };
+        var VEIL_TEXT = {
+          forwards: "Watch the flashes, then tap them back in order.",
+          backwards: "Watch the flashes, then tap them back in reverse — last shown, first tapped.",
+          quick: "Watch the flashes — they come fast — then tap them back in order."
+        };
+        var HOWTO_TEXT = {
+          forwards: "<b>How to play:</b> watch the dots flash, then tap them back in the order they flashed. Each round adds one more. One wrong tap ends the run.",
+          backwards: "<b>How to play:</b> watch the dots flash, then tap them back in reverse — last shown, first tapped. Each round adds one more. One wrong tap ends the run.",
+          quick: "<b>How to play:</b> the dots flash fast — watch closely, then tap them back in order. Each round adds one more. One wrong tap ends the run."
+        };
+
+        var board = document.getElementById("board");
+        var lenVal = document.getElementById("lenVal");
+        var roundVal = document.getElementById("roundVal");
+        var targetBox = document.getElementById("targetBox");
+        var progressFill = document.getElementById("progressFill");
+        var progressMeta = document.getElementById("progressMeta");
+        var bestMeta = document.getElementById("bestMeta");
+        var startVeil = document.getElementById("startVeil");
+        var endVeil = document.getElementById("endVeil");
+        var watchBtn = document.getElementById("watchBtn");
+
+        var mode = "forwards";
+
+        /* ---------- Accessibility settings — on this device only ---------- */
+        function loadSet(key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } }
+        function saveSet(key, v) { try { window.localStorage.setItem(key, v); } catch (e) {} }
+        var soundOn = loadSet("fb-set-sound") !== "off";
+        var voiceOn = loadSet("fb-set-voice") === "on";
+        var contrastOn = loadSet("fb-set-contrast") === "on";
+        var motionPref = loadSet("fb-set-motion");
+        var calmMotion = motionPref ? motionPref === "calm" :
+          (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        var NUM_WORDS = ["One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve"];
+        function speak(text) {
+          if (!voiceOn) return;
+          try {
+            var u = new SpeechSynthesisUtterance(text);
+            u.rate = 1.15;
+            window.speechSynthesis.speak(u);
+          } catch (e) {}
+        }
+        function announce(text, spoken) {
+          var live = document.getElementById("live");
+          if (live) live.textContent = text;
+          if (spoken) speak(spoken);
+        }
+
+        var dots = [];          // button elements, index = dot id
+        var sequence = [];      // dot ids, in shown order
+        var inputIdx = 0;       // how many correct taps so far this round
+        var completed = 0;      // longest sequence completed this run (= score)
+        var phase = "idle";     // idle | showing | input | between | over
+        var replayUsed = false; // one Watch-again per round
+        var playToken = 0;      // cancels stale playback timers
+        var timers = [];
+
+        /* ---------- Sound (WebAudio, created on first tap) ---------- */
+        var audioCtx = null;
+        function ac() {
+          if (!audioCtx) {
+            try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+          }
+          if (audioCtx && audioCtx.state === "suspended") { audioCtx.resume(); }
+          return audioCtx;
+        }
+        function blip(freq, dur, type, vol, when) {
+          if (!soundOn) return;
+          var ctx = ac(); if (!ctx) return;
+          var t = ctx.currentTime + (when || 0);
+          var o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(vol || 0.16, t + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(t); o.stop(t + dur + 0.05);
+        }
+        function sndWrong() { blip(150, 0.18, "sawtooth", 0.07); blip(110, 0.2, "square", 0.05, 0.02); }
+        function sndRound() { [523, 659, 784].forEach(function (f, i) { blip(f, 0.16, "triangle", 0.13, i * 0.08); }); }
+        function sndOver() { [392, 330, 262].forEach(function (f, i) { blip(f, 0.24, "triangle", 0.13, i * 0.13); }); }
+
+        /* ---------- Bests — saved on this device only, never sent anywhere ---------- */
+        function loadBest(m) {
+          try {
+            var v = window.localStorage.getItem("fb-best-" + m);
+            return v == null ? null : parseInt(v, 10);
+          } catch (e) { return null; }
+        }
+        function saveBest(m, n) {
+          try { window.localStorage.setItem("fb-best-" + m, String(n)); } catch (e) {}
+        }
+
+        /* ---------- Board building ---------- */
+        function buildBoard() {
+          board.innerHTML = "";
+          dots = [];
+          var guide = document.createElement("div");
+          guide.className = "ring-guide";
+          guide.style.width = "76%"; guide.style.height = "76%";
+          board.appendChild(guide);
+
+          for (var i = 0; i < DOT_COUNT; i++) {
+            var a = (-90 + (360 / DOT_COUNT) * i) * Math.PI / 180;
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "dot";
+            b.dataset.dot = i;
+            b.setAttribute("aria-label", "Dot " + (i + 1));
+            var lab = document.createElement("span");
+            lab.className = "num-label";
+            lab.textContent = i + 1;
+            b.appendChild(lab);
+            b.style.setProperty("--c", DOT_COLORS[i]);
+            b.style.left = (50 + 38 * Math.cos(a)) + "%";
+            b.style.top = (50 + 38 * Math.sin(a)) + "%";
+            (function (id, el) {
+              el.addEventListener("click", function () { onTap(id, el); });
+            })(i, b);
+            board.appendChild(b);
+            dots.push(b);
+          }
+
+          var disc = document.createElement("div");
+          disc.className = "center-disc";
+          disc.id = "centerDisc";
+          disc.innerHTML = '<div class="face" id="centerFace">💡</div><div class="word" id="centerWord">Flash Back</div>';
+          board.appendChild(disc);
+        }
+
+        function setCenter(face, word) {
+          var f = document.getElementById("centerFace");
+          var w = document.getElementById("centerWord");
+          if (f) f.textContent = face;
+          if (w) w.textContent = word;
+        }
+
+        /* ---------- HUD ---------- */
+        function roundNum() { return Math.max(1, sequence.length - START_LEN + 1); }
+        function expectedOrder() {
+          return MODES[mode].rev ? sequence.slice().reverse() : sequence.slice();
+        }
+        function updateHUD() {
+          var len = Math.max(START_LEN, sequence.length);
+          lenVal.textContent = len;
+          roundVal.textContent = phase === "idle" ? "–" : roundNum();
+          targetBox.classList.toggle("done", phase === "input");
+          progressFill.style.width = (len ? (inputIdx / len * 100) : 0) + "%";
+          progressMeta.textContent = phase === "showing" ? "Round " + roundNum() + " · watch…" :
+            "Round " + roundNum() + " · " + inputIdx + " of " + len;
+          var b = loadBest(mode);
+          bestMeta.textContent = "Best " + (b == null ? "–" : b);
+          var readout = document.getElementById("modeBestReadout");
+          if (readout) readout.textContent = MODE_NAMES[mode] + " best: " + (b == null ? "—" : b);
+          watchBtn.disabled = !(phase === "input" && !replayUsed);
+        }
+        function syncVeil() {
+          var p = document.getElementById("veilText");
+          var b = loadBest(mode);
+          p.innerHTML = VEIL_TEXT[mode] + (b == null ? "" : ' Your best here: <b style="color:#fff">' + b + "</b> — beat it.");
+          document.getElementById("howto").innerHTML = HOWTO_TEXT[mode];
+        }
+
+        /* ---------- Playback ---------- */
+        function later(fn, ms) { var id = setTimeout(fn, ms); timers.push(id); return id; }
+        function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+        function flashDot(id, dur, sayIt) {
+          var el = dots[id];
+          if (!el) return;
+          var cls = calmMotion ? "calm-lit" : "lit";
+          el.classList.add(cls);
+          el.dataset.flashCls = cls;
+          blip(DOT_TONES[id], Math.max(0.12, dur / 1000), "sine", 0.17);
+          if (sayIt) speak(NUM_WORDS[id]);
+          later(function () { el.classList.remove(cls); }, dur);
+        }
+
+        function playSequence(done) {
+          var cfg = MODES[mode];
+          var token = ++playToken;
+          phase = "showing";
+          board.classList.add("locked");
+          setCenter("👀", "Watch");
+          updateHUD();
+          var step = cfg.on + cfg.gap;
+          // A short beat before the first flash so eyes can settle.
+          announce("Watch — " + sequence.length + " flashes coming.");
+          sequence.forEach(function (id, k) {
+            later(function () { if (token === playToken) flashDot(id, cfg.on, true); }, 450 + k * step);
+          });
+          later(function () {
+            if (token !== playToken) return;
+            phase = "input";
+            inputIdx = 0;
+            board.classList.remove("locked");
+            announce("Your turn — " + sequence.length + " to tap back.", "Your turn — " + sequence.length + " to tap back.");
+            setCenter("👆", MODES[mode].rev ? "Reverse!" : "Your turn");
+            updateHUD();
+            if (done) done();
+          }, 450 + sequence.length * step + 120);
+        }
+
+        /* ---------- Game flow ---------- */
+        function startGame() {
+          clearTimers();
+          playToken++;
+          sequence = [];
+          completed = 0;
+          inputIdx = 0;
+          startVeil.hidden = true;
+          endVeil.hidden = true;
+          ac();
+          nextRound();
+        }
+
+        function nextRound() {
+          // First round lands on START_LEN; every later round grows by one.
+          if (sequence.length === 0) {
+            while (sequence.length < START_LEN) sequence.push(Math.floor(Math.random() * DOT_COUNT));
+          } else {
+            sequence.push(Math.floor(Math.random() * DOT_COUNT));
+          }
+          replayUsed = false;
+          inputIdx = 0;
+          playSequence();
+        }
+
+        function endGame() {
+          phase = "over";
+          clearTimers();
+          playToken++;
+          board.classList.add("locked");
+          var prevBest = loadBest(mode);
+          var isNewBest = prevBest == null ? completed > 0 : completed > prevBest;
+          if (completed > 0 && (prevBest == null || completed > prevBest)) saveBest(mode, completed);
+          var best = loadBest(mode);
+          document.getElementById("endEmoji").textContent = completed >= 8 ? "🏆" : "💡";
+          document.getElementById("endTitle").textContent = completed === 0 ? "So close!" : "Run over";
+          document.getElementById("endLine").textContent =
+            completed === 0 ? "That first sequence slipped away. Watch closely — it comes right back." :
+            isNewBest ? "New best! A " + completed + "-long chain, from memory alone." :
+            "You held a " + completed + "-long chain in your head. One slip ended it — go again?";
+          document.getElementById("endScore").textContent = completed;
+          document.getElementById("endBest").textContent = best == null ? completed : best;
+          endVeil.hidden = false;
+          setCenter("💡", "Flash Back");
+          sndOver();
+          updateHUD();
+          syncVeil();
+        }
+
+        function onTap(id, el) {
+          if (phase !== "input") return; // taps during playback never count
+          var want = expectedOrder()[inputIdx];
+          if (id === want) {
+            flashDot(id, 220, false);
+            inputIdx++;
+            announce("Dot " + (id + 1) + " — " + inputIdx + " of " + sequence.length + ".",
+                     inputIdx < sequence.length ? NUM_WORDS[id] : undefined);
+            if (inputIdx >= sequence.length) {
+              completed = sequence.length;
+              phase = "between";
+              board.classList.add("locked");
+              setCenter("⭐", "Got it!");
+              sndRound();
+              updateHUD();
+              later(nextRound, 850);
+            } else {
+              updateHUD();
+            }
+          } else {
+            announce("Wrong dot — run over. You got " + completed + ".",
+                     "Wrong — run over. You got " + completed + ".");
+            sndWrong();
+            board.classList.remove("shake");
+            void board.offsetWidth;
+            board.classList.add("shake");
+            var wcls = calmMotion ? "calm-lit" : "lit";
+            el.classList.add(wcls);
+            later(function () { el.classList.remove(wcls); }, 200);
+            later(endGame, 380);
+            phase = "between";
+          }
+        }
+
+        /* ---------- Controls ---------- */
+        document.querySelectorAll(".mode").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            mode = btn.dataset.mode;
+            document.querySelectorAll(".mode").forEach(function (b) {
+              b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+            });
+            clearTimers();
+            playToken++;
+            phase = "idle";
+            sequence = []; completed = 0; inputIdx = 0;
+            endVeil.hidden = true;
+            startVeil.hidden = false;
+            board.classList.add("locked");
+            setCenter("💡", "Flash Back");
+            updateHUD();
+            syncVeil();
+          });
+        });
+
+        document.getElementById("startBtn").addEventListener("click", startGame);
+        document.getElementById("againBtn").addEventListener("click", startGame);
+        document.getElementById("endChangeBtn").addEventListener("click", function () {
+          endVeil.hidden = true;
+          startVeil.hidden = false;
+          phase = "idle";
+          sequence = []; completed = 0; inputIdx = 0;
+          board.classList.add("locked");
+          setCenter("💡", "Flash Back");
+          updateHUD();
+          syncVeil();
+        });
+        document.getElementById("newGameBtn").addEventListener("click", function () {
+          clearTimers();
+          playToken++;
+          phase = "idle";
+          sequence = []; completed = 0; inputIdx = 0;
+          endVeil.hidden = true;
+          startVeil.hidden = false;
+          board.classList.add("locked");
+          setCenter("💡", "Flash Back");
+          updateHUD();
+          syncVeil();
+        });
+
+        watchBtn.addEventListener("click", function () {
+          if (phase !== "input" || replayUsed) return;
+          replayUsed = true;
+          inputIdx = 0;
+          playSequence();
+        });
+
+        document.getElementById("soundBtn").addEventListener("click", function () {
+          soundOn = !soundOn;
+          saveSet("fb-set-sound", soundOn ? "on" : "off");
+          applySettings();
+          if (soundOn) blip(660, 0.08, "sine", 0.12);
+        });
+
+        /* ---------- Settings wiring ---------- */
+        function applySettings() {
+          document.body.classList.toggle("hc", contrastOn);
+          document.body.classList.toggle("calm", calmMotion);
+          var c = document.getElementById("setContrast");
+          c.setAttribute("aria-pressed", contrastOn ? "true" : "false");
+          c.querySelector("span").textContent = contrastOn ? "On" : "Off";
+          var m = document.getElementById("setMotion");
+          m.setAttribute("aria-pressed", calmMotion ? "true" : "false");
+          m.querySelector("span").textContent = calmMotion ? "Calm" : "Full";
+          var so = document.getElementById("setSound");
+          so.setAttribute("aria-pressed", soundOn ? "true" : "false");
+          so.querySelector("span").textContent = soundOn ? "On" : "Off";
+          document.getElementById("soundBtn").textContent = soundOn ? "🔊" : "🔇";
+          var v = document.getElementById("setVoice");
+          v.setAttribute("aria-pressed", voiceOn ? "true" : "false");
+          v.querySelector("span").textContent = voiceOn ? "On" : "Off";
+        }
+        document.getElementById("howBtn").addEventListener("click", function () {
+          document.getElementById("explainer").hidden = false;
+        });
+        document.getElementById("explainerClose").addEventListener("click", function () {
+          document.getElementById("explainer").hidden = true;
+        });
+        document.getElementById("setContrast").addEventListener("click", function () {
+          contrastOn = !contrastOn; saveSet("fb-set-contrast", contrastOn ? "on" : "off"); applySettings();
+        });
+        document.getElementById("setMotion").addEventListener("click", function () {
+          calmMotion = !calmMotion; saveSet("fb-set-motion", calmMotion ? "calm" : "full"); applySettings();
+        });
+        document.getElementById("setSound").addEventListener("click", function () {
+          soundOn = !soundOn; saveSet("fb-set-sound", soundOn ? "on" : "off"); applySettings();
+          if (soundOn) blip(660, 0.08, "sine", 0.12);
+        });
+        document.getElementById("setVoice").addEventListener("click", function () {
+          voiceOn = !voiceOn; saveSet("fb-set-voice", voiceOn ? "on" : "off"); applySettings();
+          if (voiceOn) speak("Voice on.");
+        });
+
+        // Test/inspection hook: the game's own state, read-only copies.
+        window.__fb = {
+          get sequence() { return sequence.slice(); },
+          get expected() { return expectedOrder(); },
+          get phase() { return phase; },
+          get mode() { return mode; },
+          get inputIdx() { return inputIdx; },
+          get completed() { return completed; },
+          get replayUsed() { return replayUsed; },
+          get calmMotion() { return calmMotion; },
+          get voiceOn() { return voiceOn; },
+          get contrastOn() { return contrastOn; },
+          timing: function () {
+            var c = MODES[mode];
+            return { on: c.on, gap: c.gap, interval: c.on + c.gap };
+          }
+        };
+
+        buildBoard();
+        applySettings();
+        updateHUD();
+        syncVeil();
+      })();
+    </script>
+  <script id="ttp-app-sw">if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+<!-- ============================================================================
+  TTP SHARE DOOR — estate-wide reusable snippet (fragment, NOT a standalone page)
+  Source of truth: the start-page template (start-page/index.html) carries the
+  same Share control inline in its Everything-app details section; this file is
+  the parameterized form for every OTHER page.
+
+  THE PAIR OF DOORS (Tristan's rule, Dec 3, 2026: no standalone piece ever
+  strands its holder — even a single downloaded game app carries the road home):
+    1. SHARE — shares THIS page: its own canonical URL on
+       thethrivingplan.github.io (derived from the page's location) and its
+       own document title. navigator.share first; clipboard fallback with a
+       "Link copied ✓" flash on the button; final fallback shows the URL as
+       selectable text in the toast.
+    2. START — 🏠 Start, home to https://thethrivingplan.github.io/ , in the
+       exact form of the estate cornerdock — supplied ONLY when the page has
+       no cornerdock of its own.
+
+  INSERTION CONTRACT (for the bulk rollout pass):
+    * Inject this whole block VERBATIM, exactly once per page, immediately
+      BEFORE the closing </body> tag. Anchor to search for: "</body>".
+      No other anchor is needed; the snippet is position:fixed and brings its
+      own styles and script. Do not edit ids/classes — the script finds the
+      page's existing dock by the class ".cornerdock".
+    * Page HAS a cornerdock (<div class="cornerdock"> with 🏠 Start /
+      📚 My Library): the script removes its own Start door and folds the
+      Share button INTO the existing dock (appended after My Library, class
+      switched to the page's own .dockbtn styling). Net change on such pages:
+      one 📤 Share button in the dock.
+    * Page has NO cornerdock (standalone games/apps especially): the snippet
+      renders the pair itself — a fixed bottom-right pill row in the exact
+      cornerdock position/family: [🏠 Start] [📤 Share].
+    * The Start page itself is exempt from the Start half (it IS Start); it
+      carries the Share control inline in its app details section instead.
+    * Idempotence: the script sets window.__ttpShareDoorWired and no-ops if
+      run twice; the rollout should still inject only once per page (marker:
+      the comment "TTP SHARE DOOR" / id "ttp-share-door").
+============================================================================= -->
+<style id="ttp-share-door-css">
+  .ttp-sharedoor{position:fixed;z-index:60;display:flex;gap:.45rem;align-items:center;right:calc(.65rem + env(safe-area-inset-right));bottom:calc(.65rem + env(safe-area-inset-bottom));}
+  .ttp-sd-btn{font-family:inherit;font-size:.92rem;cursor:pointer;text-decoration:none;padding:.55rem .85rem;border-radius:999px;border:2px solid var(--accent,#2f5fb3);background:var(--panel,#ffffff);color:var(--ink,#0a1120);box-shadow:0 6px 14px -4px rgba(2,4,16,.55);line-height:1.2;}
+  .ttp-sd-btn:active{background:var(--panel-act,#e3e6ff);}
+  .ttp-sd-toast{position:fixed;z-index:61;right:calc(.65rem + env(safe-area-inset-right));bottom:calc(3.6rem + env(safe-area-inset-bottom));max-width:86vw;display:none;padding:.6rem .85rem;border-radius:12px;border:2px solid var(--accent,#2f5fb3);background:var(--panel,#ffffff);color:var(--ink,#0a1120);box-shadow:0 6px 14px -4px rgba(2,4,16,.55);font-size:.92rem;line-height:1.35;word-break:break-all;}
+  .ttp-sd-toast.ttp-sd-show{display:block;}
+</style>
+<div class="ttp-sharedoor" id="ttp-share-door">
+  <a class="ttp-sd-btn" id="ttp-sd-start" href="https://thethrivingplan.github.io/">🏠 Start</a>
+  <button type="button" class="ttp-sd-btn" id="ttp-sd-share">📤 Share</button>
+</div>
+<div class="ttp-sd-toast" id="ttp-sd-toast" role="status" aria-live="polite"></div>
+<script id="ttp-share-door-js">
+(function(){
+  if(window.__ttpShareDoorWired) return;
+  window.__ttpShareDoorWired=true;
+  var shareBtn=document.getElementById('ttp-sd-share');
+  if(!shareBtn) return;
+  var wrap=document.getElementById('ttp-share-door');
+  var startDoor=document.getElementById('ttp-sd-start');
+  var toast=document.getElementById('ttp-sd-toast');
+  var dock=document.querySelector('.cornerdock');
+  if(dock){
+    /* The page already carries the road home — fold Share in beside it and
+       drop this snippet's own Start door. */
+    if(startDoor&&startDoor.parentNode){ startDoor.parentNode.removeChild(startDoor); }
+    shareBtn.className='dockbtn';
+    dock.appendChild(shareBtn);
+    if(wrap&&wrap.parentNode){ wrap.parentNode.removeChild(wrap); }
+  }
+  function pageUrl(){
+    var c=document.querySelector('link[rel="canonical"]');
+    if(c&&c.href){ return c.href; }
+    var path=window.location.pathname||'/';
+    path=path.replace(/index\.html$/,'').replace(/start-page\.html$/,'');
+    if(path===''){ path='/'; }
+    return 'https://thethrivingplan.github.io'+path;
+  }
+  var SHARE_URL=pageUrl();
+  var SHARE_TITLE=document.title||'The Thriving Plan';
+  var SHARE_TEXT=SHARE_TITLE+' — The Thriving Plan. Free. Always free.';
+  if(SHARE_URL==='https://thethrivingplan.github.io/'){
+    SHARE_TITLE='The Thriving Plan — Everything';
+    SHARE_TEXT='Everything, the whole thing in one app. Free. Always free.';
+  }
+  var shareLabel=shareBtn.textContent;
+  var revertTimer=null, toastTimer=null;
+  function flashButton(t){
+    shareBtn.textContent=t;
+    if(revertTimer){ clearTimeout(revertTimer); }
+    revertTimer=setTimeout(function(){ shareBtn.textContent=shareLabel; },3000);
+  }
+  function showToast(t,ms){
+    if(!toast) return;
+    toast.textContent=t;
+    toast.classList.add('ttp-sd-show');
+    if(toastTimer){ clearTimeout(toastTimer); }
+    toastTimer=setTimeout(function(){ toast.classList.remove('ttp-sd-show'); },ms||3500);
+  }
+  shareBtn.addEventListener('click',function(){
+    if(navigator.share){
+      navigator.share({title:SHARE_TITLE,text:SHARE_TEXT,url:SHARE_URL}).then(function(){
+        showToast('Shared — thank you for passing it on.');
+      }).catch(function(){});
+      return;
+    }
+    function copied(){
+      flashButton('Link copied ✓');
+      showToast('The link is copied — paste it anywhere to pass it on.');
+    }
+    function showUrl(){
+      flashButton('Copy this link:');
+      if(toast){
+        toast.textContent=SHARE_URL;
+        toast.style.userSelect='all';
+        toast.style.webkitUserSelect='all';
+        toast.classList.add('ttp-sd-show');
+        if(toastTimer){ clearTimeout(toastTimer); }
+        toastTimer=setTimeout(function(){ toast.classList.remove('ttp-sd-show'); },10000);
+      }
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(SHARE_URL).then(copied,showUrl);
+    } else {
+      try{
+        var ta=document.createElement('textarea');
+        ta.value=SHARE_URL;
+        ta.style.position='fixed';
+        ta.style.opacity='0';
+        document.body.appendChild(ta);
+        ta.select();
+        var okCopy=document.execCommand('copy');
+        document.body.removeChild(ta);
+        if(okCopy){ copied(); } else { showUrl(); }
+      }catch(e){ showUrl(); }
+    }
+  });
+})();
+</script>
+<!-- ===== /TTP SHARE DOOR ===== -->
+</body>
+</html>
