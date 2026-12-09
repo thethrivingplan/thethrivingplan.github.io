@@ -1,0 +1,1320 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Sort the Sky</title>
+    <meta name="theme-color" content="#101d33" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Sort the Sky" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+
+      :root {
+        --bg: #e9eefb;
+        --bg-deep: #d7e0f7;
+        --ink: #101c3d;
+        --ink-soft: #44538a;
+        --board: #1b2450;
+        --board-2: #232d63;
+        --accent: #ffb020;
+        --accent-ink: #241a00;
+        --good: #2fce6e;
+        --bad: #ff5252;
+        --card: #ffffff;
+        --card-line: #c3cfef;
+        --shadow: 0 18px 44px rgba(23, 35, 92, 0.28);
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #060d24;
+          --bg-deep: #04081a;
+          --ink: #eef2ff;
+          --ink-soft: #9aa9dd;
+          --board: #131b42;
+          --board-2: #1a2456;
+          --accent: #ffb020;
+          --accent-ink: #241a00;
+          --card: #101a3e;
+          --card-line: #2b3a75;
+          --shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+          color-scheme: dark;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Nunito", system-ui, sans-serif;
+        background: radial-gradient(120% 90% at 50% 0%, var(--bg) 0%, var(--bg-deep) 100%);
+        color: var(--ink);
+        height: 100dvh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 6px 12px calc(48px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .wrap { width: 100%; max-width: 560px; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+
+      /* ---------- HUD ---------- */
+      .hud {
+        width: 100%;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 8px;
+      }
+      .hud .side { display: flex; align-items: center; gap: 8px; }
+      .hud .side.right { justify-content: flex-end; }
+      .stat { line-height: 1.05; }
+      .stat .k { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
+      .stat .v { font-family: "Bricolage Grotesque", "Nunito", sans-serif; font-size: 1.45rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .stat .v.low { color: var(--bad); animation: pulse 0.6s ease-in-out infinite alternate; }
+      .stat.streak .v { font-size: 1.15rem; white-space: nowrap; }
+      @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.1); } }
+
+      .rule-card {
+        justify-self: center;
+        text-align: center;
+        background: var(--board);
+        color: #fff;
+        border-radius: 18px;
+        padding: 4px 14px 6px;
+        box-shadow: var(--shadow);
+        min-width: 150px;
+        max-width: 250px;
+      }
+      .rule-card .k { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: #aebcf5; }
+      .rule-card .v { font-family: "Bricolage Grotesque", sans-serif; font-size: 1rem; font-weight: 800; line-height: 1.18; }
+      .rule-card .v.mystery { color: var(--accent); }
+
+      .icon-btn {
+        width: 44px; height: 44px; min-height: 44px;
+        border-radius: 50%;
+        border: 2px solid var(--card-line);
+        background: var(--card);
+        color: var(--ink);
+        font-size: 1.15rem;
+        display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer;
+      }
+      .icon-btn:active { transform: scale(0.93); }
+
+      .progress {
+        width: 100%; height: 10px; border-radius: 99px;
+        background: color-mix(in srgb, var(--ink) 12%, transparent);
+        overflow: hidden;
+      }
+      .progress > div {
+        height: 100%; width: 0%;
+        background: linear-gradient(90deg, #2fce6e, #39c2ff);
+        border-radius: 99px;
+        transition: width 0.25s ease;
+      }
+      .progress-meta { width: 100%; display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 800; color: var(--ink-soft); margin-top: -4px; }
+
+      /* ---------- Sky ---------- */
+      .sky-zone { position: relative; width: 100%; flex: 1; min-height: 0; }
+      .sky {
+        position: absolute; inset: 0;
+        border-radius: 24px;
+        overflow: hidden;
+        background: linear-gradient(180deg, #9ccdf2 0%, #cfe8fb 45%, #eaf6ff 100%);
+        box-shadow: var(--shadow), inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .sky.night {
+        background: linear-gradient(180deg, #070c26 0%, #111a44 55%, #1c2658 100%);
+        box-shadow: var(--shadow), inset 0 0 0 2px rgba(150, 170, 255, 0.35);
+      }
+      .deco { position: absolute; pointer-events: none; }
+      .deco.sun { top: 8px; right: 14px; font-size: 34px; opacity: 0.9; }
+      .deco.moon { top: 8px; right: 14px; font-size: 32px; opacity: 0.95; }
+      .deco.cloud { font-size: 30px; opacity: 0.5; }
+      .deco.star { color: #fff; font-size: 13px; opacity: 0.85; }
+      .deco-item {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        opacity: 0.72;
+        animation: floaty 5s ease-in-out infinite;
+      }
+      .deco-item .glyph { font-size: 34px; line-height: 1.05; display: block; }
+      .deco-item .name { font-size: 11px; font-weight: 900; color: var(--ink); }
+      .sky.night .deco-item .name { color: #eef2ff; }
+      @keyframes floaty {
+        0%, 100% { transform: translate(-50%, -50%) translateY(0); }
+        50% { transform: translate(-50%, -50%) translateY(-8px); }
+      }
+
+      .sky-item {
+        position: absolute;
+        left: 0; top: 0;
+        transform: translate(-50%, -50%);
+        width: 80px;
+        background: var(--card);
+        border: 2px solid var(--card-line);
+        border-radius: 18px;
+        padding: 6px 2px 5px;
+        display: flex; flex-direction: column; align-items: center;
+        cursor: pointer;
+        box-shadow: 0 5px 14px rgba(10, 16, 48, 0.2);
+        font-family: "Nunito", sans-serif;
+        z-index: 2;
+      }
+      .sky-item .glyph { font-size: 38px; line-height: 1.05; }
+      .sky-item .name { font-size: 11px; font-weight: 900; color: var(--ink); line-height: 1.1; text-align: center; }
+      .sky-item .mark {
+        position: absolute; top: -10px; right: -10px;
+        width: 26px; height: 26px; border-radius: 50%;
+        display: none; align-items: center; justify-content: center;
+        font-size: 15px; font-weight: 900; color: #fff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      }
+      .sky-item.right { border-color: var(--good); animation: pop 0.3s ease; }
+      .sky-item.right .mark { display: flex; background: var(--good); }
+      .sky-item.right .mark::before { content: "\2713"; }
+      .sky-item.wrong { border-color: var(--bad); animation: shake 0.32s ease; }
+      .sky-item.wrong .mark { display: flex; background: var(--bad); }
+      .sky-item.wrong .mark::before { content: "\2715"; }
+      .sky-item.gone { opacity: 0; transition: opacity 0.3s ease; pointer-events: none; }
+      .sky.night .sky-item { background: rgba(22, 30, 72, 0.94); border-color: rgba(190, 205, 255, 0.55); }
+      .sky.night .sky-item .name { color: #eef2ff; }
+      @keyframes pop { 0% { scale: 1; } 45% { scale: 1.18; } 100% { scale: 1; } }
+      @keyframes shake {
+        0%, 100% { transform: translate(-50%, -50%) translateX(0); }
+        20% { transform: translate(-50%, -50%) translateX(-7px); }
+        45% { transform: translate(-50%, -50%) translateX(6px); }
+        70% { transform: translate(-50%, -50%) translateX(-4px); }
+        90% { transform: translate(-50%, -50%) translateX(3px); }
+      }
+
+      .sky-feedback {
+        position: absolute; left: 50%; bottom: 10px;
+        transform: translateX(-50%);
+        background: rgba(16, 28, 61, 0.9);
+        color: #eef2ff;
+        border-radius: 99px;
+        padding: 6px 14px;
+        font-weight: 800; font-size: 0.82rem;
+        opacity: 0; transition: opacity 0.2s ease;
+        pointer-events: none;
+        z-index: 6;
+        max-width: 92%;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .sky-feedback.show { opacity: 1; }
+
+      /* ---------- Overlay panels ---------- */
+      .veil {
+        position: absolute; inset: 0; z-index: 10;
+        border-radius: 24px;
+        background: color-mix(in srgb, var(--board) 84%, transparent);
+        backdrop-filter: blur(3px);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; padding: 8% 10%;
+        color: #eef2ff;
+        overflow-y: auto;
+      }
+      .veil[hidden] { display: none; }
+      .veil h2 { font-family: "Bricolage Grotesque", sans-serif; font-size: clamp(1.5rem, 6.4vw, 2.1rem); font-weight: 800; margin: 0 0 6px; line-height: 1.05; }
+      .veil p { margin: 0 0 14px; font-weight: 700; color: #b9c6f5; font-size: clamp(0.85rem, 3.4vw, 1rem); line-height: 1.45; }
+      .veil p b { color: #fff; }
+      .veil .big-emoji { font-size: 2.4rem; margin-bottom: 6px; }
+      .result-grid { display: flex; gap: 18px; margin: 2px 0 16px; flex-wrap: wrap; justify-content: center; }
+      .result-grid .r { line-height: 1.1; }
+      .result-grid .r .rv { font-family: "Bricolage Grotesque", sans-serif; font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .result-grid .r .rk { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #9fb0ea; }
+
+      .btn {
+        font-family: "Nunito", sans-serif;
+        font-weight: 900;
+        border: none; cursor: pointer;
+        border-radius: 99px;
+        padding: 12px 26px;
+        font-size: 1.05rem;
+        min-height: 48px;
+      }
+      .btn.primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 8px 22px rgba(255, 176, 32, 0.4); }
+      .btn.primary:active { transform: scale(0.96); }
+      .btn.ghost { background: transparent; color: #cdd8ff; border: 2px solid rgba(190, 205, 255, 0.45); }
+      .btn-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+      /* ---------- Below-sky controls ---------- */
+      .controls { width: 100%; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+      .mode-group { width: 100%; display: flex; flex-direction: column; gap: 3px; align-items: center; }
+      .mode-group-label { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 0 2px; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); }
+      .mode-group-label .group-best { letter-spacing: 0.03em; text-transform: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .modes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+      .mode {
+        border: 2px solid var(--card-line);
+        background: var(--card);
+        color: var(--ink);
+        border-radius: 14px;
+        padding: 4px 10px;
+        font-size: 0.86rem;
+        font-family: "Nunito", sans-serif;
+        font-weight: 900;
+        cursor: pointer;
+        min-height: 40px;
+        line-height: 1.1;
+        text-align: left;
+      }
+      .mode small { display: block; font-weight: 800; color: var(--ink-soft); font-size: 0.64rem; }
+      .mode[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--card)); box-shadow: 0 0 0 2px var(--accent) inset; }
+      .toggles { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+      .hint-btn {
+        border: 2px solid var(--card-line); background: var(--card); color: var(--ink);
+        border-radius: 99px; padding: 4px 13px; font-family: "Nunito", sans-serif;
+        font-weight: 900; font-size: 0.88rem; cursor: pointer; min-height: 36px;
+      }
+      .howto { max-width: 480px; text-align: center; color: var(--ink-soft); font-weight: 700; font-size: 0.78rem; line-height: 1.3; margin: 0; }
+      .howto b { color: var(--ink); }
+      .free-line { text-align: center; color: var(--ink-soft); font-weight: 800; font-size: 0.78rem; margin: 0; }
+
+      /* ---------- Playing state: modes fold away, the sky takes the room ---------- */
+      .playing-bar { width: 100%; display: none; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px; }
+      .playing-bar .pb-label { font-size: 0.76rem; font-weight: 900; color: var(--ink-soft); letter-spacing: 0.06em; text-transform: uppercase; }
+      body.playing .playing-bar { display: flex; }
+      body.playing .mode-group, body.playing .toggles, body.playing .howto, body.playing .free-line { display: none; }
+
+      /* ---------- Accessibility settings ---------- */
+      .settings { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+      .chip {
+        display: inline-flex; align-items: center; gap: 8px;
+        border: 2px solid var(--card-line); background: var(--card);
+        border-radius: 99px; padding: 4px 11px;
+        font-weight: 800; font-size: 0.84rem; color: var(--ink);
+        cursor: pointer; min-height: 36px;
+      }
+      .chip input { width: 20px; height: 20px; accent-color: #e8930c; margin: 0; }
+      .set-chip { padding: 2px 9px; font-size: 0.8rem; min-height: 32px; gap: 6px; }
+      .set-chip input { width: 17px; height: 17px; }
+      body.hc .mode, body.hc .chip, body.hc .hint-btn, body.hc .icon-btn { border-color: var(--ink); border-width: 2.5px; }
+      body.hc .sky-item { border-color: var(--ink); border-width: 2.5px; }
+      body.hc .sky { box-shadow: 0 0 0 3px var(--ink), var(--shadow); }
+      body.hc .rule-card { box-shadow: 0 0 0 3px var(--accent), var(--shadow); }
+      body.hc .veil { background: rgba(5, 9, 28, 0.96); }
+      body.hc .howto, body.hc .mode-group-label, body.hc .stat .k, body.hc .progress-meta, body.hc .playing-bar .pb-label { color: var(--ink); }
+      body.hc .progress { background: color-mix(in srgb, var(--ink) 35%, transparent); }
+      body.calm .sky-item.right, body.calm .sky-item.wrong, body.calm .deco-item, body.calm .stat .v.low { animation: none; }
+      body.calm .sky-item.gone { transition: none; }
+      body.calm .progress > div { transition: none; }
+
+      .sr-only {
+        position: absolute; width: 1px; height: 1px;
+        padding: 0; margin: -1px; overflow: hidden;
+        clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+      }
+
+      /* ---------- Explainer (one tap beneath the face) ---------- */
+      .explainer { position: fixed; inset: 0; z-index: 70; background: rgba(5, 9, 28, 0.55); display: flex; align-items: center; justify-content: center; padding: 14px; }
+      .explainer[hidden] { display: none; }
+      .explainer-card { background: var(--card); color: var(--ink); border-radius: 20px; width: 100%; max-width: 520px; max-height: calc(100dvh - 28px); overflow-y: auto; padding: 18px 20px; box-shadow: var(--shadow); text-align: left; }
+      .explainer-card h2 { font-family: "Bricolage Grotesque", sans-serif; font-size: 1.45rem; font-weight: 800; margin: 0 0 8px; }
+      .explainer-card h3 { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); margin: 14px 0 5px; }
+      .explainer-card p, .explainer-card li { font-size: 0.92rem; font-weight: 700; line-height: 1.42; }
+      .explainer-card p { margin: 0 0 8px; }
+      .explainer-card ul { margin: 0; padding-left: 20px; }
+      .explainer-card li { margin-bottom: 4px; }
+      .explainer-card .btn { margin-top: 14px; }
+
+      @media (max-height: 820px) {
+        .sky-item { width: 70px; }
+        .sky-item .glyph { font-size: 32px; }
+        .mode { padding: 2px 8px; min-height: 36px; }
+        .howto { font-size: 0.72rem; }
+        .rule-card .v { font-size: 0.92rem; }
+        .veil p { font-size: 0.85rem; }
+      }
+      /* Short screens: the start/end panels must fit inside the sky area,
+         not spill over the mode rows beneath it. */
+      @media (max-height: 844px) {
+        .veil { padding: 4% 8%; }
+        .veil h2 { font-size: 1.25rem; margin-bottom: 4px; }
+        .veil p { font-size: 0.8rem; margin-bottom: 8px; }
+        .veil .big-emoji { font-size: 1.7rem; margin-bottom: 2px; }
+        .veil .btn { padding: 9px 20px; font-size: 0.95rem; min-height: 44px; }
+        .result-grid { gap: 12px; margin: 0 0 10px; }
+        .result-grid .r .rv { font-size: 1.3rem; }
+        /* Give the sky more room on short screens by tightening the rows below it. */
+        .wrap { gap: 4px; }
+        .controls { gap: 3px; }
+        .mode-group { gap: 2px; }
+        .mode { min-height: 36px; }
+        .howto, .free-line { font-size: 0.72rem; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .sky-item.right, .sky-item.wrong, .deco-item, .stat .v.low { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <!-- HUD -->
+      <div class="hud">
+        <div class="side">
+          <div class="stat">
+            <div class="k">Time</div>
+            <div class="v" id="timeVal">1:00</div>
+          </div>
+          <div class="stat streak">
+            <div class="k">Streak</div>
+            <div class="v" id="streakVal" aria-label="Current streak, zero">🔥 0</div>
+          </div>
+        </div>
+        <div class="rule-card" id="ruleCard" aria-live="polite">
+          <div class="k" id="ruleKicker">Tap only</div>
+          <div class="v" id="ruleText">the weather</div>
+        </div>
+        <div class="side right">
+          <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pause game">⏸</button>
+        </div>
+      </div>
+
+      <div class="progress" aria-hidden="true"><div id="progressFill"></div></div>
+      <div class="progress-meta">
+        <span id="sortedMeta">Sorted 0</span>
+        <span id="mistakeMeta">Wrong taps 0 · Missed 0</span>
+      </div>
+
+      <!-- Sky -->
+      <div class="sky-zone">
+        <div class="sky" id="sky" role="group" aria-label="Sky play area">
+          <div id="decor" aria-hidden="true"></div>
+          <div id="items"></div>
+          <div class="sky-feedback" id="feedback"></div>
+        </div>
+
+        <!-- Start veil -->
+        <div class="veil" id="startVeil">
+          <div class="big-emoji" id="startEmoji" aria-hidden="true">🌤️</div>
+          <h2>Sort the sky</h2>
+          <p id="startText"></p>
+          <button class="btn primary" id="startBtn" type="button">▶&nbsp; Start sorting</button>
+        </div>
+
+        <!-- Pause veil -->
+        <div class="veil" id="pauseVeil" hidden>
+          <h2>Paused</h2>
+          <p>The sky is holding still. Catch your breath.</p>
+          <div class="btn-row">
+            <button class="btn primary" id="resumeBtn" type="button">Resume</button>
+            <button class="btn ghost" id="restartBtn" type="button">Restart</button>
+          </div>
+        </div>
+
+        <!-- End veil -->
+        <div class="veil" id="endVeil" hidden>
+          <div class="big-emoji" id="endEmoji" aria-hidden="true">🏆</div>
+          <h2 id="endTitle">Round complete!</h2>
+          <p id="endRule" hidden></p>
+          <p id="endLine"></p>
+          <div class="result-grid">
+            <div class="r"><div class="rv" id="endCorrect">0</div><div class="rk">Sorted</div></div>
+            <div class="r"><div class="rv" id="endMissed">0</div><div class="rk">Missed</div></div>
+            <div class="r"><div class="rv" id="endWrong">0</div><div class="rk">Wrong taps</div></div>
+            <div class="r"><div class="rv" id="endBest">—</div><div class="rk" id="endBestLabel">Best</div></div>
+            <div class="r"><div class="rv" id="endStreak">🔥 0</div><div class="rk">Best streak</div></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" id="againBtn" type="button">Play again</button>
+            <button class="btn ghost" id="endModesBtn" type="button">Change mode</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <div class="playing-bar" id="playingBar">
+          <span class="pb-label" id="playingLabel">Weather · Against the clock</span>
+          <button class="hint-btn" id="modesBtn" type="button">Modes</button>
+        </div>
+        <div class="mode-group">
+          <div class="mode-group-label"><span>Rule stated — against the clock</span><span class="group-best" id="clockBestReadout"></span></div>
+          <div class="modes" role="group" aria-label="Rule stated against the clock">
+            <button class="mode" type="button" data-kind="clock" data-rule="fly" aria-pressed="false">Fly on their own<small>60 seconds</small></button>
+            <button class="mode" type="button" data-kind="clock" data-rule="weather" aria-pressed="true">Weather<small>60 seconds</small></button>
+            <button class="mode" type="button" data-kind="clock" data-rule="made" aria-pressed="false">Made to fly<small>60 seconds</small></button>
+            <button class="mode" type="button" data-kind="clock" data-rule="night" aria-pressed="false">Beyond our sky<small>60 seconds</small></button>
+          </div>
+        </div>
+        <div class="mode-group">
+          <div class="mode-group-label"><span>Beat your time — sort 20</span><span class="group-best" id="beatBestReadout"></span></div>
+          <div class="modes" role="group" aria-label="Beat your time">
+            <button class="mode" type="button" data-kind="beat" data-rule="fly" aria-pressed="false">Fly on their own<small>20 items</small></button>
+            <button class="mode" type="button" data-kind="beat" data-rule="weather" aria-pressed="false">Weather<small>20 items</small></button>
+            <button class="mode" type="button" data-kind="beat" data-rule="made" aria-pressed="false">Made to fly<small>20 items</small></button>
+            <button class="mode" type="button" data-kind="beat" data-rule="night" aria-pressed="false">Beyond our sky<small>20 items</small></button>
+          </div>
+        </div>
+        <div class="mode-group">
+          <div class="mode-group-label"><span>Find the rule — beat your time</span><span class="group-best" id="findBestReadout"></span></div>
+          <div class="modes" role="group" aria-label="Find the rule">
+            <button class="mode" type="button" data-kind="find" data-rule="" aria-pressed="false">Find the rule<small>20 items · rule hidden</small></button>
+          </div>
+        </div>
+        <div class="mode-group">
+          <div class="mode-group-label"><span>Night Sky — against the clock</span><span class="group-best" id="nightBestReadout"></span></div>
+          <div class="modes" role="group" aria-label="Night Sky">
+            <button class="mode" type="button" data-kind="night" data-rule="night" aria-pressed="false">Night Sky<small>60 seconds · dark sky</small></button>
+          </div>
+        </div>
+        <div class="toggles">
+          <button class="hint-btn" id="newGameBtn" type="button">↻ New round</button>
+          <button class="hint-btn" id="howBtn" type="button">How it works</button>
+        </div>
+        <div class="settings" role="group" aria-label="Settings">
+          <label class="chip set-chip"><input type="checkbox" id="setContrast" /> Contrast</label>
+          <label class="chip set-chip"><input type="checkbox" id="setMotion" checked /> Motion</label>
+          <label class="chip set-chip"><input type="checkbox" id="setSound" checked /> Sound</label>
+          <label class="chip set-chip"><input type="checkbox" id="setVoice" /> Voice</label>
+        </div>
+        <p class="howto" id="howtoText"><b>How to play:</b> things drift across the sky — tap only the ones that match the rule card. A match that drifts away is a miss; a wrong tap is a mistake.</p>
+        <p class="free-line">Free. Always free. Best scores live on this device only.</p>
+      </div>
+    </div>
+    <div class="sr-only" id="srStatus" aria-live="polite"></div>
+
+    <!-- Explainer: one tap beneath the face. The face stays pure game. -->
+    <div class="explainer" id="explainer" hidden role="dialog" aria-modal="true" aria-labelledby="explainerTitle">
+      <div class="explainer-card">
+        <h2 id="explainerTitle">How it works</h2>
+        <p>Things drift across the sky, one after another. The rule card at the top says what to tap — only the things that match the rule. Tap a match and it counts; tap anything else and it's a mistake; let a match drift away and it's a miss.</p>
+        <h3>The four rules</h3>
+        <ul>
+          <li><b>Fly on their own</b> — Bird, Bee, Bat, Butterfly.</li>
+          <li><b>The weather</b> — Cloud, Rain, Snow, Lightning.</li>
+          <li><b>Made to fly</b> — Plane, Helicopter, Kite, Balloon, Rocket.</li>
+          <li><b>Beyond our sky</b> — Star, Moon, Comet, Planet, Satellite, Shooting star.</li>
+        </ul>
+        <h3>The streak</h3>
+        <p>Every correct sort in a row builds your streak — the 🔥 counts it, and the number is the streak. A wrong tap or a miss sends it back to zero. Your best streak stays on this device, and every round plays against it.</p>
+        <h3>The ways to play</h3>
+        <ul>
+          <li><b>Against the clock</b> — 60 seconds, sort as many matches as you can. Your best score stays on this device.</li>
+          <li><b>Beat your time</b> — sort 20 things as fast as you can. The timer counts up; your best time stays on this device.</li>
+          <li><b>Find the rule</b> — the rule is hidden. Tap and watch the ✓ and ✗: the feedback tells you what fits. Sort 20 things, beat your time, and the rule is revealed at the end.</li>
+          <li><b>Night Sky</b> — the same beyond-our-sky rule under a dark sky, against the clock for 60 seconds.</li>
+        </ul>
+        <p>When you play again, the rule changes — no ceremony, just a new rule on the card. That's the point: the sorting habit has to keep up with a rule that moves.</p>
+        <h3>What it practices</h3>
+        <p>Playing is the practice. Sorting by a rule, and switching rules between rounds, gives your mind a workout in holding a category in mind, checking each new thing against it, and letting the rule change without losing the thread. That is what it practices; nothing more is promised.</p>
+        <p>Every item is a picture <b>with its name printed under it</b> — nothing here is told by color alone. The <b>Settings</b> row can raise the contrast, stop the drifting (items sit still instead), turn the sound off, or have the rule and each tapped thing spoken out loud.</p>
+        <button class="btn primary" id="explainerClose" type="button">Back to the game</button>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* ---------- The sky's things: a drawn shape with its name under it ---------- */
+        var ITEMS = [
+          { name: "Bird",        glyph: "\uD83D\uDC26", rule: "fly" },
+          { name: "Bee",         glyph: "\uD83D\uDC1D", rule: "fly" },
+          { name: "Bat",         glyph: "\uD83E\uDD87", rule: "fly" },
+          { name: "Butterfly",   glyph: "\uD83E\uDD8B", rule: "fly" },
+          { name: "Cloud",       glyph: "\u2601\uFE0F", rule: "weather" },
+          { name: "Rain",        glyph: "\uD83C\uDF27\uFE0F", rule: "weather" },
+          { name: "Snow",        glyph: "\u2744\uFE0F", rule: "weather" },
+          { name: "Lightning",   glyph: "\u26A1", rule: "weather" },
+          { name: "Plane",       glyph: "\u2708\uFE0F", rule: "made" },
+          { name: "Helicopter",  glyph: "\uD83D\uDE81", rule: "made" },
+          { name: "Kite",        glyph: "\uD83E\uDE81", rule: "made" },
+          { name: "Balloon",     glyph: "\uD83C\uDF88", rule: "made" },
+          { name: "Rocket",      glyph: "\uD83D\uDE80", rule: "made" },
+          { name: "Star",        glyph: "\u2B50", rule: "night" },
+          { name: "Moon",        glyph: "\uD83C\uDF19", rule: "night" },
+          { name: "Comet",       glyph: "\u2604\uFE0F", rule: "night" },
+          { name: "Planet",      glyph: "\uD83E\uDE90", rule: "night" },
+          { name: "Satellite",   glyph: "\uD83D\uDEF0\uFE0F", rule: "night" },
+          { name: "Shooting star", glyph: "\uD83C\uDF20", rule: "night" }
+        ];
+        var RULES = {
+          fly:     { label: "Fly on their own", short: "fly on their own", full: "Tap only the things that fly on their own.", members: "Bird, Bee, Bat, Butterfly" },
+          weather: { label: "Weather", short: "the weather", full: "Tap only the weather.", members: "Cloud, Rain, Snow, Lightning" },
+          made:    { label: "Made to fly", short: "made to fly", full: "Tap only the things people made to fly.", members: "Plane, Helicopter, Kite, Balloon, Rocket" },
+          night:   { label: "Beyond our sky", short: "beyond our sky", full: "Tap only the things that live beyond our sky.", members: "Star, Moon, Comet, Planet, Satellite, Shooting star" }
+        };
+        var RULE_ORDER = ["fly", "weather", "made", "night"];
+        var ROUND_SECONDS = 60;
+        var ROUND_ITEMS = 20;
+        var SPAWN_EVERY = 1.5;
+        var DRIFT_SECONDS = 7.5;   // roughly how long an item takes to cross the sky
+        var STILL_SECONDS = 4;     // how long a still item stays, with Motion off
+
+        var sky = document.getElementById("sky");
+        var itemsLayer = document.getElementById("items");
+        var decorLayer = document.getElementById("decor");
+        var timeVal = document.getElementById("timeVal");
+        var ruleKicker = document.getElementById("ruleKicker");
+        var ruleText = document.getElementById("ruleText");
+        var progressFill = document.getElementById("progressFill");
+        var sortedMeta = document.getElementById("sortedMeta");
+        var mistakeMeta = document.getElementById("mistakeMeta");
+        var startVeil = document.getElementById("startVeil");
+        var pauseVeil = document.getElementById("pauseVeil");
+        var endVeil = document.getElementById("endVeil");
+        var feedbackEl = document.getElementById("feedback");
+        var srStatus = document.getElementById("srStatus");
+
+        /* mode: { kind: "clock" | "beat" | "find" | "night", rule: "fly" | "weather" | "made" | "night" } */
+        var mode = { kind: "clock", rule: "weather" };
+        var clockRule = "weather";
+        var beatRule = "weather";
+        var findRule = "weather";
+        var running = false;
+        var paused = false;
+        var correct = 0, misses = 0, wrong = 0;
+        var streak = 0, roundBest = 0;
+        var bestStreak = (function () { var b = loadNum("sts-best-streak"); return b == null ? 0 : b; })();
+        var spawned = 0, resolved = 0;
+        var timeLeft = ROUND_SECONDS, elapsed = 0;
+        var active = [];           // {item, el, x, y, speed, dwell, resolved, match}
+        var spawnAcc = 0;
+        var lastTs = null, rafId = null;
+        var lastSpawnedName = "";
+        var feedbackTimer = null;
+        var lastTickSecond = -1;
+
+        /* ---------- Settings — saved on this device only ---------- */
+        var settings = { contrast: false, motion: true, sound: true, voice: false };
+        (function loadSettings() {
+          function get(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+          var c = get("sts-set-contrast"); if (c != null) settings.contrast = c === "1";
+          var m = get("sts-set-motion");
+          if (m != null) settings.motion = m === "1";
+          else if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) settings.motion = false;
+          var sd = get("sts-set-sound"); if (sd != null) settings.sound = sd === "1";
+          var v = get("sts-set-voice"); if (v != null) settings.voice = v === "1";
+        })();
+        function saveSetting(k, val) {
+          try { window.localStorage.setItem("sts-set-" + k, val ? "1" : "0"); } catch (e) {}
+        }
+        function applySettings() {
+          document.body.classList.toggle("hc", settings.contrast);
+          document.body.classList.toggle("calm", !settings.motion);
+          var ec = document.getElementById("setContrast"); if (ec) ec.checked = settings.contrast;
+          var em = document.getElementById("setMotion"); if (em) em.checked = settings.motion;
+          var es = document.getElementById("setSound"); if (es) es.checked = settings.sound;
+          var ev = document.getElementById("setVoice"); if (ev) ev.checked = settings.voice;
+        }
+        function speak(text) {
+          if (!settings.voice || !("speechSynthesis" in window)) return;
+          try {
+            window.speechSynthesis.cancel();
+            var u = new SpeechSynthesisUtterance(text);
+            u.rate = 1.05;
+            window.speechSynthesis.speak(u);
+          } catch (e) {}
+        }
+
+        /* ---------- Sound (WebAudio, created on first tap) ---------- */
+        var audioCtx = null;
+        function ac() {
+          if (!audioCtx) {
+            try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+          }
+          if (audioCtx && audioCtx.state === "suspended") { audioCtx.resume(); }
+          return audioCtx;
+        }
+        function blip(freq, dur, type, vol, when) {
+          if (!settings.sound) return;
+          var ctx = ac(); if (!ctx) return;
+          var t = ctx.currentTime + (when || 0);
+          var o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(vol || 0.16, t + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(t); o.stop(t + dur + 0.05);
+        }
+        function sndCorrect() { blip(660, 0.12, "sine", 0.16); blip(990, 0.12, "triangle", 0.1, 0.06); }
+        function sndWrong() { blip(150, 0.18, "sawtooth", 0.07); blip(110, 0.2, "square", 0.05, 0.02); }
+        function sndMiss() { blip(330, 0.16, "sine", 0.08); blip(220, 0.2, "sine", 0.06, 0.08); }
+        function sndWin() { [523, 659, 784, 1047].forEach(function (f, i) { blip(f, 0.22, "triangle", 0.16, i * 0.11); }); }
+        function sndLose() { [392, 330, 262].forEach(function (f, i) { blip(f, 0.24, "triangle", 0.13, i * 0.13); }); }
+        function sndTick() { blip(980, 0.05, "sine", 0.06); }
+
+        /* ---------- Time formats ---------- */
+        function fmtTime(s) {
+          s = Math.max(0, Math.ceil(s));
+          var m = Math.floor(s / 60), r = s % 60;
+          return m + ":" + (r < 10 ? "0" : "") + r;
+        }
+        function fmtUp(s) {
+          s = Math.max(0, s);
+          var m = Math.floor(s / 60);
+          var rem = s - m * 60;
+          var sec = Math.floor(rem);
+          var tenth = Math.floor((rem - sec) * 10 + 1e-6);
+          return m + ":" + (sec < 10 ? "0" : "") + sec + "." + tenth;
+        }
+
+        /* ---------- Bests — saved on this device only, never sent anywhere ---------- */
+        function loadNum(key) {
+          try { var v = window.localStorage.getItem(key); return v == null ? null : parseFloat(v); }
+          catch (e) { return null; }
+        }
+        function saveNum(key, n) {
+          try { window.localStorage.setItem(key, String(n)); } catch (e) {}
+        }
+        function scoreKey(rule) { return "sts-score-" + rule; }
+        function timeKey(rule) { return "sts-time-" + rule; }
+        function isTimed() { return mode.kind === "clock" || mode.kind === "night"; }
+        function bestForMode() {
+          if (mode.kind === "find") return loadNum(timeKey("find"));
+          if (isTimed()) return loadNum(scoreKey(mode.rule));
+          return loadNum(timeKey(mode.rule));
+        }
+        function refreshBestReadouts() {
+          var cs = loadNum(scoreKey(clockRule));
+          var cb = document.getElementById("clockBestReadout");
+          if (cb) cb.textContent = RULES[clockRule].label + " best: " + (cs == null ? "\u2014" : cs);
+          var bt = loadNum(timeKey(beatRule));
+          var bb = document.getElementById("beatBestReadout");
+          if (bb) bb.textContent = RULES[beatRule].label + " best: " + (bt == null ? "\u2014" : fmtUp(bt));
+          var ft = loadNum(timeKey("find"));
+          var fb = document.getElementById("findBestReadout");
+          if (fb) fb.textContent = "Best: " + (ft == null ? "\u2014" : fmtUp(ft));
+          var ns = loadNum(scoreKey("night"));
+          var nb = document.getElementById("nightBestReadout");
+          if (nb) nb.textContent = "Best: " + (ns == null ? "\u2014" : ns);
+        }
+
+        /* ---------- Feedback: words + check/cross, never sound alone ---------- */
+        function showFeedback(text) {
+          feedbackEl.textContent = text;
+          feedbackEl.classList.add("show");
+          if (srStatus) srStatus.textContent = text;
+          if (feedbackTimer) clearTimeout(feedbackTimer);
+          feedbackTimer = setTimeout(function () { feedbackEl.classList.remove("show"); }, 2400);
+        }
+
+        function isMatch(item) { return item.rule === mode.rule; }
+
+        function pickItem() {
+          var matchProb = mode.kind === "night" ? 0.5 : 0.42;
+          var wantMatch = Math.random() < matchProb;
+          var pool = ITEMS.filter(function (it) { return wantMatch ? isMatch(it) : !isMatch(it); });
+          var pick = pool[Math.floor(Math.random() * pool.length)];
+          if (pick.name === lastSpawnedName && pool.length > 1) {
+            pick = pool[(pool.indexOf(pick) + 1) % pool.length];
+          }
+          lastSpawnedName = pick.name;
+          return pick;
+        }
+
+        function spawnItem() {
+          if (!running) return;
+          if (!isTimed() && spawned >= ROUND_ITEMS) return;
+          var item = pickItem();
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "sky-item";
+          btn.setAttribute("aria-label", item.name + ", in the sky");
+          var g = document.createElement("span");
+          g.className = "glyph";
+          g.textContent = item.glyph;
+          g.setAttribute("aria-hidden", "true");
+          var n = document.createElement("span");
+          n.className = "name";
+          n.textContent = item.name;
+          var mark = document.createElement("span");
+          mark.className = "mark";
+          mark.setAttribute("aria-hidden", "true");
+          btn.appendChild(g);
+          btn.appendChild(n);
+          btn.appendChild(mark);
+          itemsLayer.appendChild(btn);
+          var rec = {
+            item: item, el: btn, resolved: false, match: isMatch(item),
+            x: 108, y: 14 + Math.random() * 64,
+            speed: (118 / DRIFT_SECONDS) * (0.85 + Math.random() * 0.3),
+            dwell: STILL_SECONDS
+          };
+          if (!settings.motion) {
+            rec.x = 12 + Math.random() * 72;
+            rec.y = 16 + Math.random() * 62;
+          }
+          btn.style.left = rec.x + "%";
+          btn.style.top = rec.y + "%";
+          btn.addEventListener("click", function () { onTap(rec); });
+          active.push(rec);
+          spawned++;
+          updateHUD();
+        }
+
+        function removeRec(rec) {
+          var i = active.indexOf(rec);
+          if (i >= 0) active.splice(i, 1);
+          if (rec.el.parentNode) rec.el.parentNode.removeChild(rec.el);
+        }
+
+        function clearSky() {
+          while (active.length) removeRec(active[0]);
+          spawned = 0; resolved = 0;
+          spawnAcc = 0;
+        }
+
+        /* ---------- Decor: a quiet sky behind the start veil ---------- */
+        function buildDecor() {
+          decorLayer.innerHTML = "";
+          var night = mode.kind === "night";
+          function decoEl(cls, glyph, x, y) {
+            var d = document.createElement("div");
+            d.className = "deco " + cls;
+            d.textContent = glyph;
+            d.style.left = x + "%";
+            d.style.top = y + "%";
+            decorLayer.appendChild(d);
+          }
+          if (night) {
+            decoEl("moon", "\uD83C\uDF19", 82, 6);
+            decoEl("star", "\u2726", 12, 10);
+            decoEl("star", "\u2726", 30, 26);
+            decoEl("star", "\u2726", 62, 14);
+            decoEl("star", "\u2726", 88, 46);
+            decoEl("star", "\u2726", 44, 8);
+            decoItem("Star", "\u2B50", 20, 34);
+            decoItem("Moon", "\uD83C\uDF19", 56, 62);
+            decoItem("Comet", "\u2604\uFE0F", 82, 26);
+          } else {
+            decoEl("sun", "\u2600\uFE0F", 84, 4);
+            decoEl("cloud", "\u2601\uFE0F", 10, 8);
+            decoEl("cloud", "\u2601\uFE0F", 64, 22);
+            decoItem("Bird", "\uD83D\uDC26", 18, 34);
+            decoItem("Rocket", "\uD83D\uDE80", 56, 62);
+            decoItem("Cloud", "\u2601\uFE0F", 80, 28);
+          }
+        }
+        function decoItem(name, glyph, x, y) {
+          var d = document.createElement("div");
+          d.className = "deco-item";
+          d.style.left = x + "%";
+          d.style.top = y + "%";
+          var g = document.createElement("span");
+          g.className = "glyph";
+          g.textContent = glyph;
+          var n = document.createElement("span");
+          n.className = "name";
+          n.textContent = name;
+          d.appendChild(g);
+          d.appendChild(n);
+          decorLayer.appendChild(d);
+        }
+
+        /* ---------- HUD and rule card ---------- */
+        function ruleLabel() {
+          return mode.kind === "find" ? "Find the rule" :
+                 mode.kind === "night" ? "Night Sky" : RULES[mode.rule].label;
+        }
+        function syncRuleCard() {
+          if (mode.kind === "find") {
+            ruleKicker.textContent = "Rule";
+            ruleText.textContent = "??? — find it!";
+            ruleText.classList.add("mystery");
+          } else {
+            ruleKicker.textContent = "Tap only";
+            ruleText.textContent = RULES[mode.rule].short;
+            ruleText.classList.remove("mystery");
+          }
+        }
+        function updateHUD() {
+          if (isTimed()) {
+            timeVal.textContent = (running || correct > 0 || wrong > 0 || misses > 0) ? fmtTime(timeLeft) : fmtTime(ROUND_SECONDS);
+            timeVal.classList.toggle("low", running && timeLeft <= 10.5);
+            progressFill.style.width = ((ROUND_SECONDS - Math.max(0, timeLeft)) / ROUND_SECONDS * 100) + "%";
+          } else {
+            timeVal.textContent = fmtUp(elapsed);
+            timeVal.classList.remove("low");
+            progressFill.style.width = (resolved / ROUND_ITEMS * 100) + "%";
+          }
+          sortedMeta.textContent = isTimed() ? "Sorted " + correct : "Sorted " + correct + " of " + ROUND_ITEMS;
+          var sv = document.getElementById("streakVal");
+          if (sv) { sv.textContent = "\uD83D\uDD25 " + streak; sv.setAttribute("aria-label", "Current streak, " + streak); }
+          mistakeMeta.textContent = "Wrong taps " + wrong + " · Missed " + misses;
+          var pl = document.getElementById("playingLabel");
+          if (pl) pl.textContent = ruleLabel() + " · " + (isTimed() ? "Against the clock" : "Beat your time");
+        }
+        function syncStartVeil() {
+          var p = document.getElementById("startText");
+          var emoji = document.getElementById("startEmoji");
+          var best = bestForMode();
+          if (mode.kind === "find") {
+            emoji.textContent = "\u2753";
+            p.innerHTML = "The rule is <b>hidden</b>. Tap what you think fits — the <b>\u2713</b> and <b>\u2715</b> will teach you. Sort 20 things as fast as you can." +
+              (best == null ? "" : " Your best: <b>" + fmtUp(best) + "</b>.");
+          } else if (mode.kind === "night") {
+            emoji.textContent = "\uD83C\uDF19";
+            p.innerHTML = "A dark sky. <b>" + RULES.night.full + "</b> 60 seconds — sort as many as you can." +
+              (best == null ? "" : " Your best score: <b>" + best + "</b>.");
+          } else if (isTimed()) {
+            emoji.textContent = "\uD83C\uDF24\uFE0F";
+            p.innerHTML = "<b>" + RULES[mode.rule].full + "</b> 60 seconds — sort as many as you can." +
+              (best == null ? "" : " Your best score: <b>" + best + "</b>.");
+          } else {
+            emoji.textContent = "\uD83C\uDF24\uFE0F";
+            p.innerHTML = "<b>" + RULES[mode.rule].full + "</b> Sort all 20 things as fast as you can." +
+              (best == null ? "" : " Your best: <b>" + fmtUp(best) + "</b>.");
+          }
+          if (bestStreak > 0) p.innerHTML += " Best streak: <b>\uD83D\uDD25 " + bestStreak + "</b>.";
+        }
+        function syncHowto() {
+          var el = document.getElementById("howtoText");
+          if (!el) return;
+          if (mode.kind === "find") {
+            el.innerHTML = "<b>How to play:</b> the rule is hidden — tap things and watch the <b>\u2713</b> and <b>\u2715</b>. A match that drifts away is a miss; a wrong tap is a mistake. Sort 20, as fast as you can.";
+          } else {
+            el.innerHTML = "<b>How to play:</b> things drift across the sky — tap only the ones that match the rule card. A match that drifts away is a miss; a wrong tap is a mistake.";
+          }
+        }
+
+        /* ---------- Game flow ---------- */
+        function stopClock() {
+          if (rafId) cancelAnimationFrame(rafId);
+          rafId = null;
+          lastTs = null;
+        }
+        function showMenu() {
+          running = false;
+          paused = false;
+          streak = 0; roundBest = 0;
+          stopClock();
+          clearSky();
+          document.body.classList.remove("playing");
+          endVeil.hidden = true;
+          pauseVeil.hidden = true;
+          startVeil.hidden = false;
+          var pb = document.getElementById("pauseBtn");
+          pb.textContent = "\u23F8";
+          pb.setAttribute("aria-label", "Pause game");
+          buildDecor();
+          syncRuleCard();
+          syncStartVeil();
+          syncHowto();
+          updateHUD();
+          refreshBestReadouts();
+        }
+        function startGame() {
+          correct = 0; misses = 0; wrong = 0;
+          streak = 0; roundBest = 0;
+          timeLeft = ROUND_SECONDS; elapsed = 0;
+          spawned = 0; resolved = 0;
+          lastTickSecond = -1;
+          lastSpawnedName = "";
+          running = true; paused = false;
+          startVeil.hidden = true;
+          endVeil.hidden = true;
+          pauseVeil.hidden = true;
+          document.body.classList.add("playing");
+          syncRuleCard();
+          decorLayer.innerHTML = "";
+          clearSky();
+          updateHUD();
+          if (mode.kind === "find") speak("Find the rule. Watch the checks and crosses.");
+          else speak(RULES[mode.rule].full);
+          ac();
+          spawnItem();
+          lastTs = null;
+          stopClock();
+          rafId = requestAnimationFrame(loop);
+        }
+        function endGame() {
+          running = false;
+          stopClock();
+          while (active.length) removeRec(active[0]);
+          document.body.classList.remove("playing");
+          var timed = isTimed();
+          var prevBest = bestForMode();
+          var line = "";
+          var bestShown = "\u2014";
+          if (timed) {
+            if (prevBest == null || correct > prevBest) {
+              saveNum(scoreKey(mode.rule), correct);
+              line = prevBest == null
+                ? "First finish — " + correct + " sorted is your score to beat."
+                : "New best score! You beat " + prevBest + " — now " + correct + ".";
+            } else {
+              line = correct === 0 ? "Nothing sorted this time — the sky was quick. Try again?"
+                : "Your best score is " + prevBest + " — still standing. Run it again?";
+            }
+            bestShown = String(loadNum(scoreKey(mode.rule)));
+            document.getElementById("endBestLabel").textContent = "Best score";
+            document.getElementById("endEmoji").textContent = "\u23F0";
+            document.getElementById("endTitle").textContent = "Time's up!";
+          } else {
+            if (prevBest == null || elapsed < prevBest) {
+              saveNum(timeKey(mode.kind === "find" ? "find" : mode.rule), elapsed);
+              line = prevBest == null
+                ? "First finish — " + fmtUp(elapsed) + " is your time to beat."
+                : "New best! You beat " + fmtUp(prevBest) + " — now " + fmtUp(elapsed) + ".";
+            } else {
+              line = "Your best is " + fmtUp(prevBest) + " — still standing. Run it again?";
+            }
+            bestShown = fmtUp(loadNum(timeKey(mode.kind === "find" ? "find" : mode.rule)));
+            document.getElementById("endBestLabel").textContent = "Best time";
+            document.getElementById("endEmoji").textContent = "\uD83C\uDFC6";
+            document.getElementById("endTitle").textContent = mode.kind === "find" ? "Rule found!" : "Sorted!";
+          }
+          var endRuleEl = document.getElementById("endRule");
+          if (mode.kind === "find") {
+            endRuleEl.innerHTML = "The hidden rule was: <b>" + RULES[findRule].full + "</b> " + RULES[findRule].members + ".";
+            endRuleEl.hidden = false;
+          } else {
+            endRuleEl.hidden = true;
+          }
+          document.getElementById("endLine").textContent = line + " Best streak this round: " + roundBest + ".";
+          document.getElementById("endStreak").textContent = "\uD83D\uDD25 " + bestStreak;
+          document.getElementById("endCorrect").textContent = correct;
+          document.getElementById("endMissed").textContent = misses;
+          document.getElementById("endWrong").textContent = wrong;
+          document.getElementById("endBest").textContent = bestShown;
+          endVeil.hidden = false;
+          if (timed) sndLose(); else sndWin();
+          speak(mode.kind === "find" ? "Rule found! " + RULES[findRule].full : "Round complete. " + correct + " sorted.");
+          updateHUD();
+          refreshBestReadouts();
+        }
+
+        function onTap(rec) {
+          if (!running || paused || rec.resolved) return;
+          rec.resolved = true;
+          resolved++;
+          if (rec.match) {
+            correct++;
+            streak++;
+            if (streak > roundBest) roundBest = streak;
+            if (streak > bestStreak) { bestStreak = streak; saveNum("sts-best-streak", bestStreak); }
+            rec.el.classList.add("right");
+            rec.el.setAttribute("aria-label", rec.item.name + ", sorted, correct");
+            sndCorrect();
+            showFeedback("\u2713 " + rec.item.name + " — right! \uD83D\uDD25 " + streak);
+            speak(rec.item.name + " — right.");
+          } else {
+            wrong++;
+            streak = 0;
+            rec.el.classList.add("wrong");
+            rec.el.setAttribute("aria-label", rec.item.name + ", not it");
+            sndWrong();
+            showFeedback("\u2715 " + rec.item.name + " — not it.");
+            speak(rec.item.name + " — not it.");
+          }
+          setTimeout(function () {
+            rec.el.classList.add("gone");
+            setTimeout(function () { removeRec(rec); }, 320);
+          }, rec.match ? 320 : 620);
+          updateHUD();
+          if (!isTimed() && resolved >= ROUND_ITEMS) { endGame(); }
+        }
+
+        function driftOff(rec) {
+          if (rec.resolved) { removeRec(rec); return; }
+          rec.resolved = true;
+          resolved++;
+          if (rec.match) {
+            misses++;
+            streak = 0;
+            sndMiss();
+            showFeedback("Missed a " + rec.item.name + " — it fit the rule.");
+            speak("Missed a " + rec.item.name + ".");
+          } else if (mode.kind === "find") {
+            showFeedback("\u2713 Left the " + rec.item.name + " — right call.");
+          }
+          removeRec(rec);
+          updateHUD();
+          if (!isTimed() && resolved >= ROUND_ITEMS) { endGame(); }
+        }
+
+        function loop(ts) {
+          if (!running) return;
+          if (lastTs == null) lastTs = ts;
+          var dt = Math.min(0.05, (ts - lastTs) / 1000);
+          lastTs = ts;
+          if (!paused) {
+            elapsed += dt;
+            if (isTimed()) timeLeft -= dt;
+            spawnAcc += dt;
+            var interval = settings.motion ? SPAWN_EVERY : SPAWN_EVERY + 0.1;
+            var cap = settings.motion ? 6 : 4;
+            if (spawnAcc >= interval && active.length < cap && (isTimed() || spawned < ROUND_ITEMS)) {
+              spawnAcc = 0;
+              spawnItem();
+            }
+            var snapshot = active.slice();
+            for (var i = 0; i < snapshot.length; i++) {
+              var rec = snapshot[i];
+              if (rec.resolved) continue;
+              if (settings.motion) {
+                rec.x -= rec.speed * dt;
+                rec.el.style.left = rec.x + "%";
+                if (rec.x < -12) driftOff(rec);
+              } else {
+                rec.dwell -= dt;
+                if (rec.dwell <= 0.5) rec.el.classList.add("gone");
+                if (rec.dwell <= 0) driftOff(rec);
+              }
+            }
+            if (isTimed()) {
+              var whole = Math.ceil(timeLeft);
+              if (timeLeft <= 5.5 && whole !== lastTickSecond && timeLeft > 0) { lastTickSecond = whole; sndTick(); }
+              if (timeLeft <= 0) { timeLeft = 0; updateHUD(); endGame(); return; }
+            }
+            updateHUD();
+          }
+          rafId = requestAnimationFrame(loop);
+        }
+
+        /* ---------- Rule rotation: the rule changes between rounds, no ceremony ---------- */
+        function nextRule() {
+          var idx = RULE_ORDER.indexOf(mode.rule);
+          return RULE_ORDER[(idx + 1) % RULE_ORDER.length];
+        }
+        function playAgain() {
+          if (mode.kind === "find") {
+            findRule = RULE_ORDER[Math.floor(Math.random() * RULE_ORDER.length)];
+            mode.rule = findRule;
+          } else if (mode.kind === "night") {
+            mode.rule = "night";
+          } else {
+            var nr = nextRule();
+            mode.rule = nr;
+            if (mode.kind === "clock") clockRule = nr; else beatRule = nr;
+          }
+          syncPressed();
+          startGame();
+        }
+        function syncPressed() {
+          document.querySelectorAll(".mode").forEach(function (b) {
+            var on = b.dataset.kind === mode.kind &&
+              (mode.kind === "find" || mode.kind === "night" ? true : b.dataset.rule === mode.rule);
+            b.setAttribute("aria-pressed", on ? "true" : "false");
+          });
+        }
+
+        /* ---------- Controls ---------- */
+        document.querySelectorAll(".mode").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var kind = btn.dataset.kind;
+            if (kind === "find") {
+              findRule = RULE_ORDER[Math.floor(Math.random() * RULE_ORDER.length)];
+              mode = { kind: "find", rule: findRule };
+            } else if (kind === "night") {
+              mode = { kind: "night", rule: "night" };
+            } else {
+              mode = { kind: kind, rule: btn.dataset.rule };
+              if (kind === "clock") clockRule = btn.dataset.rule; else beatRule = btn.dataset.rule;
+            }
+            syncPressed();
+            sky.classList.toggle("night", kind === "night");
+            showMenu();
+          });
+        });
+
+        document.getElementById("howBtn").addEventListener("click", function () { document.getElementById("explainer").hidden = false; });
+        document.getElementById("explainerClose").addEventListener("click", function () { document.getElementById("explainer").hidden = true; });
+        document.getElementById("explainer").addEventListener("click", function (e) { if (e.target === this) this.hidden = true; });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape") document.getElementById("explainer").hidden = true; });
+
+        document.getElementById("startBtn").addEventListener("click", startGame);
+        document.getElementById("againBtn").addEventListener("click", playAgain);
+        document.getElementById("restartBtn").addEventListener("click", startGame);
+        document.getElementById("newGameBtn").addEventListener("click", function () { showMenu(); });
+        document.getElementById("endModesBtn").addEventListener("click", function () { showMenu(); });
+        document.getElementById("modesBtn").addEventListener("click", function () { showMenu(); });
+
+        document.getElementById("pauseBtn").addEventListener("click", function () {
+          if (!running) return;
+          paused = !paused;
+          pauseVeil.hidden = !paused;
+          this.textContent = paused ? "\u25B6" : "\u23F8";
+          this.setAttribute("aria-label", paused ? "Resume game" : "Pause game");
+          updateHUD();
+        });
+        document.getElementById("resumeBtn").addEventListener("click", function () {
+          paused = false;
+          pauseVeil.hidden = true;
+          var pb = document.getElementById("pauseBtn");
+          pb.textContent = "\u23F8"; pb.setAttribute("aria-label", "Pause game");
+          updateHUD();
+        });
+
+        document.getElementById("setContrast").addEventListener("change", function () { settings.contrast = this.checked; saveSetting("contrast", settings.contrast); applySettings(); });
+        document.getElementById("setMotion").addEventListener("change", function () { settings.motion = this.checked; saveSetting("motion", settings.motion); applySettings(); });
+        document.getElementById("setSound").addEventListener("change", function () { settings.sound = this.checked; saveSetting("sound", settings.sound); applySettings(); if (settings.sound) blip(660, 0.08, "sine", 0.12); });
+        document.getElementById("setVoice").addEventListener("change", function () { settings.voice = this.checked; saveSetting("voice", settings.voice); applySettings(); if (settings.voice) speak("Voice on."); });
+
+        // Test/automation hook: lets a checker read the game's state.
+        window.__sts = {
+          state: function () {
+            return {
+              kind: mode.kind, rule: mode.rule, running: running, paused: paused,
+              correct: correct, misses: misses, wrong: wrong,
+              streak: streak, bestStreak: bestStreak, roundBest: roundBest,
+              spawned: spawned, resolved: resolved,
+              elapsed: elapsed, timeLeft: timeLeft,
+              active: active.filter(function (r) { return !r.resolved; }).map(function (r) { return r.item.name; })
+            };
+          }
+        };
+
+        // First paint: a quiet sky behind the start veil.
+        applySettings();
+        syncPressed();
+        showMenu();
+      })();
+    </script>
+<!-- ============================================================================
+  TTP SHARE DOOR — estate-wide reusable snippet (fragment, NOT a standalone page)
+  Source of truth: the start-page template (start-page/index.html) carries the
+  same Share control inline in its Everything-app details section; this file is
+  the parameterized form for every OTHER page.
+
+  THE PAIR OF DOORS (Tristan's rule, Dec 3, 2026: no standalone piece ever
+  strands its holder — even a single downloaded game app carries the road home):
+    1. SHARE — shares THIS page: its own canonical URL on
+       thethrivingplan.github.io (derived from the page's location) and its
+       own document title. navigator.share first; clipboard fallback with a
+       "Link copied ✓" flash on the button; final fallback shows the URL as
+       selectable text in the toast.
+    2. START — 🏠 Start, home to https://thethrivingplan.github.io/ , in the
+       exact form of the estate cornerdock — supplied ONLY when the page has
+       no cornerdock of its own.
+
+  INSERTION CONTRACT (for the bulk rollout pass):
+    * Inject this whole block VERBATIM, exactly once per page, immediately
+      BEFORE the closing </body> tag. Anchor to search for: "</body>".
+      No other anchor is needed; the snippet is position:fixed and brings its
+      own styles and script. Do not edit ids/classes — the script finds the
+      page's existing dock by the class ".cornerdock".
+    * Page HAS a cornerdock (<div class="cornerdock"> with 🏠 Start /
+      📚 My Library): the script removes its own Start door and folds the
+      Share button INTO the existing dock (appended after My Library, class
+      switched to the page's own .dockbtn styling). Net change on such pages:
+      one 📤 Share button in the dock.
+    * Page has NO cornerdock (standalone games/apps especially): the snippet
+      renders the pair itself — a fixed bottom-right pill row in the exact
+      cornerdock position/family: [🏠 Start] [📤 Share].
+    * The Start page itself is exempt from the Start half (it IS Start); it
+      carries the Share control inline in its app details section instead.
+    * Idempotence: the script sets window.__ttpShareDoorWired and no-ops if
+      run twice; the rollout should still inject only once per page (marker:
+      the comment "TTP SHARE DOOR" / id "ttp-share-door").
+============================================================================= -->
+<style id="ttp-share-door-css">
+  .ttp-sharedoor{position:fixed;z-index:60;display:flex;gap:.45rem;align-items:center;right:calc(.65rem + env(safe-area-inset-right));bottom:calc(.65rem + env(safe-area-inset-bottom));}
+  .ttp-sd-btn{font-family:inherit;font-size:.92rem;cursor:pointer;text-decoration:none;padding:.55rem .85rem;border-radius:999px;border:2px solid var(--accent,#2f5fb3);background:var(--panel,#ffffff);color:var(--ink,#0a1120);box-shadow:0 6px 14px -4px rgba(2,4,16,.55);line-height:1.2;}
+  .ttp-sd-btn:active{background:var(--panel-act,#e3e6ff);}
+  .ttp-sd-toast{position:fixed;z-index:61;right:calc(.65rem + env(safe-area-inset-right));bottom:calc(3.6rem + env(safe-area-inset-bottom));max-width:86vw;display:none;padding:.6rem .85rem;border-radius:12px;border:2px solid var(--accent,#2f5fb3);background:var(--panel,#ffffff);color:var(--ink,#0a1120);box-shadow:0 6px 14px -4px rgba(2,4,16,.55);font-size:.92rem;line-height:1.35;word-break:break-all;}
+  .ttp-sd-toast.ttp-sd-show{display:block;}
+</style>
+<div class="ttp-sharedoor" id="ttp-share-door">
+  <a class="ttp-sd-btn" id="ttp-sd-start" href="https://thethrivingplan.github.io/">🏠 Start</a>
+  <button type="button" class="ttp-sd-btn" id="ttp-sd-share">📤 Share</button>
+</div>
+<div class="ttp-sd-toast" id="ttp-sd-toast" role="status" aria-live="polite"></div>
+<script id="ttp-share-door-js">
+(function(){
+  if(window.__ttpShareDoorWired) return;
+  window.__ttpShareDoorWired=true;
+  var shareBtn=document.getElementById('ttp-sd-share');
+  if(!shareBtn) return;
+  var wrap=document.getElementById('ttp-share-door');
+  var startDoor=document.getElementById('ttp-sd-start');
+  var toast=document.getElementById('ttp-sd-toast');
+  var dock=document.querySelector('.cornerdock');
+  if(dock){
+    /* The page already carries the road home — fold Share in beside it and
+       drop this snippet's own Start door. */
+    if(startDoor&&startDoor.parentNode){ startDoor.parentNode.removeChild(startDoor); }
+    shareBtn.className='dockbtn';
+    dock.appendChild(shareBtn);
+    if(wrap&&wrap.parentNode){ wrap.parentNode.removeChild(wrap); }
+  }
+  function pageUrl(){
+    var c=document.querySelector('link[rel="canonical"]');
+    if(c&&c.href){ return c.href; }
+    var path=window.location.pathname||'/';
+    path=path.replace(/index\.html$/,'').replace(/start-page\.html$/,'');
+    if(path===''){ path='/'; }
+    return 'https://thethrivingplan.github.io'+path;
+  }
+  var SHARE_URL=pageUrl();
+  var SHARE_TITLE=document.title||'The Thriving Plan';
+  var SHARE_TEXT=SHARE_TITLE+' — The Thriving Plan. Free. Always free.';
+  if(SHARE_URL==='https://thethrivingplan.github.io/'){
+    SHARE_TITLE='The Thriving Plan — Everything';
+    SHARE_TEXT='Everything, the whole thing in one app. Free. Always free.';
+  }
+  var shareLabel=shareBtn.textContent;
+  var revertTimer=null, toastTimer=null;
+  function flashButton(t){
+    shareBtn.textContent=t;
+    if(revertTimer){ clearTimeout(revertTimer); }
+    revertTimer=setTimeout(function(){ shareBtn.textContent=shareLabel; },3000);
+  }
+  function showToast(t,ms){
+    if(!toast) return;
+    toast.textContent=t;
+    toast.classList.add('ttp-sd-show');
+    if(toastTimer){ clearTimeout(toastTimer); }
+    toastTimer=setTimeout(function(){ toast.classList.remove('ttp-sd-show'); },ms||3500);
+  }
+  shareBtn.addEventListener('click',function(){
+    if(navigator.share){
+      navigator.share({title:SHARE_TITLE,text:SHARE_TEXT,url:SHARE_URL}).then(function(){
+        showToast('Shared — thank you for passing it on.');
+      }).catch(function(){});
+      return;
+    }
+    function copied(){
+      flashButton('Link copied ✓');
+      showToast('The link is copied — paste it anywhere to pass it on.');
+    }
+    function showUrl(){
+      flashButton('Copy this link:');
+      if(toast){
+        toast.textContent=SHARE_URL;
+        toast.style.userSelect='all';
+        toast.style.webkitUserSelect='all';
+        toast.classList.add('ttp-sd-show');
+        if(toastTimer){ clearTimeout(toastTimer); }
+        toastTimer=setTimeout(function(){ toast.classList.remove('ttp-sd-show'); },10000);
+      }
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(SHARE_URL).then(copied,showUrl);
+    } else {
+      try{
+        var ta=document.createElement('textarea');
+        ta.value=SHARE_URL;
+        ta.style.position='fixed';
+        ta.style.opacity='0';
+        document.body.appendChild(ta);
+        ta.select();
+        var okCopy=document.execCommand('copy');
+        document.body.removeChild(ta);
+        if(okCopy){ copied(); } else { showUrl(); }
+      }catch(e){ showUrl(); }
+    }
+  });
+})();
+</script>
+<!-- ===== /TTP SHARE DOOR ===== -->
+  </body>
+</html>
