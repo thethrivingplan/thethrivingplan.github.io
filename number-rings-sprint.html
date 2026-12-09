@@ -308,6 +308,37 @@
       body.calm .board.shake, body.calm .num.correct, body.calm .stat .v.low, body.calm .num.hinting { animation: none; }
       body.calm .progress > div { transition: none; }
 
+
+      /* ---------- Rewards ---------- */
+      .rewards-door { padding: 2px 9px; font-size: 0.76rem; min-height: 29px; }
+      body[data-palette="sunset"] { --board: #3a1430; --board-2: #5b2149; --center-bg: #7c3263; --accent: #ff9e2c; --ring-line: rgba(255, 190, 220, 0.40); }
+      body[data-palette="meadow"] { --board: #0d2f22; --board-2: #174734; --center-bg: #1f6b4a; --accent: #ffd23f; --ring-line: rgba(170, 255, 210, 0.35); }
+      body[data-palette="gold"] { --board: #26200c; --board-2: #3d3414; --center-bg: #5c4d1a; --accent: #ffcf3f; --ring-line: rgba(255, 230, 150, 0.40); }
+      .rewards-card { padding: 14px 16px; gap: 5px; }
+      .rw-head { display: flex; justify-content: space-between; align-items: center; }
+      .rw-head h2 { margin: 0; }
+      .rw-close { width: 36px; height: 36px; min-height: 36px; font-size: 0.95rem; flex: none; }
+      .rw-pct { font-family: "Bricolage Grotesque", sans-serif; font-size: 1.3rem; font-weight: 800; line-height: 1.1; }
+      .rw-bar { height: 12px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 14%, transparent); overflow: hidden; flex: none; }
+      .rw-bar > div { height: 100%; width: 0%; background: linear-gradient(90deg, #2fce6e, #39c2ff); border-radius: 99px; }
+      .rw-line { font-size: 0.82rem; font-weight: 800; color: var(--ink-soft); line-height: 1.25; }
+      body.hc .rw-line { color: var(--ink); }
+      .rw-tabs { display: flex; gap: 6px; flex: none; }
+      .rw-tabs button { flex: 1; border: 2px solid var(--card-line); background: var(--card); color: var(--ink); border-radius: 99px; padding: 3px 8px; font-family: "Nunito", sans-serif; font-weight: 900; font-size: 0.84rem; cursor: pointer; min-height: 30px; }
+      .rw-tabs button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--card)); box-shadow: 0 0 0 2px var(--accent) inset; }
+      .rw-panel { display: flex; flex-direction: column; gap: 1px; min-height: 0; }
+      .rw-panel[hidden] { display: none; }
+      .rw-h { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); margin: 5px 0 1px; }
+      .rw-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 0.8rem; font-weight: 700; line-height: 1.2; padding: 2px 0; border-bottom: 1px solid var(--card-line); }
+      .rw-row .st { font-variant-numeric: tabular-nums; font-weight: 900; white-space: nowrap; }
+      .rw-equips { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; align-items: center; }
+      .rw-equips .rw-h { margin: 0 2px 0 0; }
+      .rw-equips button { font-size: 0.72rem; padding: 2px 9px; min-height: 26px; border-radius: 99px; border: 2px solid var(--card-line); background: var(--card); color: var(--ink); font-family: "Nunito", sans-serif; font-weight: 800; cursor: pointer; }
+      .rw-equips button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+      .rw-equips button:disabled { opacity: 0.45; cursor: default; }
+      .reward-toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: 80; background: var(--card); color: var(--ink); border: 2px solid var(--accent); border-radius: 14px; padding: 8px 14px; font-weight: 900; font-size: 0.85rem; box-shadow: var(--shadow); max-width: 88vw; text-align: center; }
+      .reward-toast[hidden] { display: none; }
+
       @media (prefers-reduced-motion: reduce) {
         .board.shake, .num.correct, .stat .v.low { animation: none; }
       }
@@ -377,6 +408,7 @@
           <label class="chip set-chip"><input type="checkbox" id="setMotion" checked /> Motion</label>
           <label class="chip set-chip"><input type="checkbox" id="setSound" checked /> Sound</label>
           <label class="chip set-chip"><input type="checkbox" id="setVoice" /> Voice</label>
+          <button class="hint-btn rewards-door" id="rewardsBtn" type="button">🏆 Rewards</button>
         </div>
         <p class="howto" id="howtoText"><b>How to play:</b> work out the question in the middle, then tap the right answer on the ring. Wrong taps cost <b>3 seconds</b>.</p>
         <p class="free-line">Free. Always free. Best times live on this device only.</p>
@@ -404,6 +436,29 @@
         <button class="btn primary" id="explainerClose" type="button">Back to the game</button>
       </div>
     </div>
+
+    <!-- Rewards: names, conditions, progress only. Earned by playing. -->
+    <div class="explainer" id="rewardsWin" hidden role="dialog" aria-modal="true" aria-labelledby="rewardsTitle">
+      <div class="explainer-card rewards-card">
+        <div class="rw-head">
+          <h2 id="rewardsTitle">Rewards</h2>
+          <button class="icon-btn rw-close" id="rewardsClose" type="button" aria-label="Close rewards">✕</button>
+        </div>
+        <div class="rw-pct" id="rwPct">0 of 13 — 0%</div>
+        <div class="rw-bar" aria-hidden="true"><div id="rwBarFill"></div></div>
+        <div class="rw-line" id="rwToday">Today: 0 of 3 · This week: 0 of 2</div>
+        <div class="rw-line" id="rwBank">Banked hints: 0</div>
+        <div class="rw-tabs" role="group" aria-label="Rewards sections">
+          <button type="button" data-tab="standing" aria-pressed="true">Standing</button>
+          <button type="button" data-tab="daily" aria-pressed="false">Daily</button>
+          <button type="button" data-tab="weekly" aria-pressed="false">Weekly</button>
+        </div>
+        <div class="rw-panel" id="rwPanelStanding"></div>
+        <div class="rw-panel" id="rwPanelDaily" hidden></div>
+        <div class="rw-panel" id="rwPanelWeekly" hidden></div>
+      </div>
+    </div>
+    <div class="reward-toast" id="rewardToast" hidden></div>
 
     <script>
       (function () {
@@ -738,6 +793,263 @@
           el.textContent = BEAT_NAMES[beatFocus] + " best: " + (b == null ? "\u2014" : fmtUp(b));
         }
 
+        /* ---------- Rewards — earned by playing only, saved under "nrs-rewards" ----------
+           Headline % = STANDING items only: 10 standing goals + 3 unlocks = 13.
+           Daily/Weekly never count toward the %. Stats count from the first
+           load of this build, except finishes provable from stored beat-mode
+           bests ("nrs-best-*"), which seed mode/kind finishes honestly:
+           a stored best means that beat run was finished at least once.
+           Correct-answer totals are NOT seeded — they were never recorded. */
+        var RW_DAILY_SETS = [
+          [ { t: "runs", n: 2 }, { t: "correct", n: 25 }, { t: "kind", kind: "times", n: 1 } ],
+          [ { t: "runs", n: 1 }, { t: "correct", n: 20 }, { t: "kind", kind: "pattern", n: 1 } ],
+          [ { t: "runs", n: 2 }, { t: "correct", n: 30 }, { t: "kind", kind: "add", n: 1 } ],
+          [ { t: "runs", n: 2 }, { t: "correct", n: 35 }, { t: "kind", kind: "times", n: 1 } ]
+        ];
+        var RW_WEEKLY_SETS = [
+          [ { t: "correct", n: 150 }, { t: "runs", n: 8 } ],
+          [ { t: "correct", n: 120 }, { t: "runs", n: 6 } ],
+          [ { t: "correct", n: 180 }, { t: "runs", n: 10 } ]
+        ];
+        var RW_KIND_NAMES = { add: "sums", times: "products", pattern: "patterns" };
+        var RW_PALETTES = [
+          { id: "classic", name: "Classic ring" },
+          { id: "sunset", name: "Sunset ring" },
+          { id: "meadow", name: "Meadow ring" },
+          { id: "gold", name: "Gold ring" }
+        ];
+        function rwPad(n) { return (n < 10 ? "0" : "") + n; }
+        function rwDateKey(d) { return d.getFullYear() + "-" + rwPad(d.getMonth() + 1) + "-" + rwPad(d.getDate()); }
+        function rwMonday(d) {
+          var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+          x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+          return x;
+        }
+        function rwDayOfYear(d) {
+          return Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(d.getFullYear(), 0, 0)) / 86400000);
+        }
+        function rwDailyIdx(d) { return rwDayOfYear(d) % RW_DAILY_SETS.length; }
+        function rwWeeklyIdx(d) { return Math.floor(rwMonday(d).getTime() / 604800000) % RW_WEEKLY_SETS.length; }
+        function rwNewPeriod(key, idx) {
+          return { key: key, idx: idx, runs: 0, correct: 0, kindFinish: { add: 0, times: 0, pattern: 0 }, bonusGiven: false };
+        }
+        function rwDefault() {
+          var now = new Date();
+          return {
+            v: 1, runs: 0, correct: 0, wrong: 0, bestRun: 0, flawless: false, bestBeats: 0,
+            kindFinish: { add: 0, times: 0, pattern: 0 }, modeFinish: {},
+            bank: 0, palette: "classic", doneStanding: {}, seededFinishes: 0,
+            daily: rwNewPeriod(rwDateKey(now), rwDailyIdx(now)),
+            weekly: rwNewPeriod(rwDateKey(rwMonday(now)), rwWeeklyIdx(now))
+          };
+        }
+        var rewards = (function loadRewards() {
+          var raw = null;
+          try { raw = window.localStorage.getItem("nrs-rewards"); } catch (e) {}
+          if (raw) {
+            try {
+              var parsed = JSON.parse(raw);
+              var base = rwDefault();
+              for (var k in base) if (parsed[k] === undefined) parsed[k] = base[k];
+              return parsed;
+            } catch (e) {}
+          }
+          var fresh = rwDefault();
+          ["addbeat", "timesbeat", "patternbeat"].forEach(function (m) {
+            if (loadBest(m) != null) {
+              fresh.runs++; fresh.seededFinishes++;
+              fresh.modeFinish[m] = 1;
+              fresh.kindFinish[MODES[m].kind]++;
+            }
+          });
+          return fresh;
+        })();
+        var rwPendingToasts = [];
+        function saveRewards() {
+          try { window.localStorage.setItem("nrs-rewards", JSON.stringify(rewards)); } catch (e) {}
+        }
+        function rwSyncPeriods() {
+          var now = new Date();
+          var dk = rwDateKey(now);
+          if (!rewards.daily || rewards.daily.key !== dk) rewards.daily = rwNewPeriod(dk, rwDailyIdx(now));
+          var wk = rwDateKey(rwMonday(now));
+          if (!rewards.weekly || rewards.weekly.key !== wk) rewards.weekly = rwNewPeriod(wk, rwWeeklyIdx(now));
+        }
+        function rwStandingGoals() {
+          var r = rewards;
+          return [
+            { id: "first", name: "First run finished", have: Math.min(r.runs, 1), need: 1 },
+            { id: "c50", name: "50 correct answers", have: Math.min(r.correct, 50), need: 50 },
+            { id: "c150", name: "150 correct answers", have: Math.min(r.correct, 150), need: 150 },
+            { id: "c400", name: "400 correct answers", have: Math.min(r.correct, 400), need: 400 },
+            { id: "sharp", name: "10+ correct in one run", have: Math.min(r.bestRun, 10), need: 10 },
+            { id: "flawless", name: "Flawless run — 12 right, no mistakes", have: r.flawless ? 1 : 0, need: 1 },
+            { id: "prod", name: "Finish a products run", have: Math.min(r.kindFinish.times || 0, 1), need: 1 },
+            { id: "pat", name: "Finish a patterns run", have: Math.min(r.kindFinish.pattern || 0, 1), need: 1 },
+            { id: "beats", name: "Beat your best 3 times", have: Math.min(r.bestBeats, 3), need: 3 },
+            { id: "runs10", name: "10 runs finished", have: Math.min(r.runs, 10), need: 10 }
+          ];
+        }
+        function rwUnlocks() {
+          var r = rewards;
+          return [
+            { id: "sunset", name: "Sunset ring", cond: "Finish 5 runs", have: Math.min(r.runs, 5), need: 5 },
+            { id: "meadow", name: "Meadow ring", cond: "150 correct answers", have: Math.min(r.correct, 150), need: 150 },
+            { id: "gold", name: "Gold ring", cond: "Beat your best once", have: Math.min(r.bestBeats, 1), need: 1 }
+          ];
+        }
+        function rwUnlocked(id) {
+          if (id === "classic") return true;
+          var u = rwUnlocks();
+          for (var i = 0; i < u.length; i++) if (u[i].id === id) return u[i].have >= u[i].need;
+          return false;
+        }
+        function rwPeriodHave(period, item) {
+          if (item.t === "runs") return period.runs;
+          if (item.t === "correct") return period.correct;
+          return period.kindFinish[item.kind] || 0;
+        }
+        function rwPeriodDone(period, set) {
+          var done = 0;
+          set.forEach(function (it) { if (rwPeriodHave(period, it) >= it.n) done++; });
+          return done;
+        }
+        function rwItemLabel(item, periodWord) {
+          if (item.t === "runs") return "Finish " + item.n + (item.n === 1 ? " run " : " runs ") + periodWord;
+          if (item.t === "correct") return "Answer " + item.n + " correctly " + periodWord;
+          return "Finish a " + RW_KIND_NAMES[item.kind] + " run " + periodWord;
+        }
+        function rwCheck(announceNew) {
+          rwSyncPeriods();
+          var items = [];
+          rwStandingGoals().forEach(function (g) { items.push({ key: "g:" + g.id, name: g.name, done: g.have >= g.need }); });
+          rwUnlocks().forEach(function (u) { items.push({ key: "u:" + u.id, name: u.name + " unlocked", done: u.have >= u.need }); });
+          items.forEach(function (it) {
+            if (it.done && !rewards.doneStanding[it.key]) {
+              rewards.doneStanding[it.key] = true;
+              if (announceNew) rwPendingToasts.push("🏆 " + it.name + " ✓");
+            }
+          });
+          var dSet = RW_DAILY_SETS[rewards.daily.idx];
+          if (!rewards.daily.bonusGiven && rwPeriodDone(rewards.daily, dSet) >= dSet.length) {
+            rewards.daily.bonusGiven = true;
+            if (rewards.bank < 5) rewards.bank++;
+            if (announceNew) rwPendingToasts.push("Daily — done ✓ · +1 banked hint");
+          }
+          var wSet = RW_WEEKLY_SETS[rewards.weekly.idx];
+          if (!rewards.weekly.bonusGiven && rwPeriodDone(rewards.weekly, wSet) >= wSet.length) {
+            rewards.weekly.bonusGiven = true;
+            if (rewards.bank < 5) rewards.bank++;
+            if (announceNew) rwPendingToasts.push("Weekly — done ✓ · +1 banked hint");
+          }
+          saveRewards();
+        }
+        function rwFlushToasts() {
+          if (!rwPendingToasts.length || running) return;
+          var el = document.getElementById("rewardToast");
+          var msg = rwPendingToasts.join("  ·  ");
+          rwPendingToasts = [];
+          announce("Rewards: " + msg);
+          if (el) {
+            el.textContent = msg;
+            el.hidden = false;
+            setTimeout(function () { el.hidden = true; }, 5000);
+          }
+        }
+        function rwTap(isCorrect) {
+          rwSyncPeriods();
+          if (isCorrect) { rewards.correct++; rewards.daily.correct++; rewards.weekly.correct++; }
+          else { rewards.wrong++; }
+          rwCheck(true);
+        }
+        function rwFinishRun(won) {
+          rwSyncPeriods();
+          rewards.runs++; rewards.daily.runs++; rewards.weekly.runs++;
+          if (correct > rewards.bestRun) rewards.bestRun = correct;
+          var cfg = MODES[mode];
+          if (won) {
+            rewards.kindFinish[cfg.kind] = (rewards.kindFinish[cfg.kind] || 0) + 1;
+            rewards.modeFinish[mode] = (rewards.modeFinish[mode] || 0) + 1;
+            rewards.daily.kindFinish[cfg.kind] = (rewards.daily.kindFinish[cfg.kind] || 0) + 1;
+            rewards.weekly.kindFinish[cfg.kind] = (rewards.weekly.kindFinish[cfg.kind] || 0) + 1;
+            if (mistakes === 0) rewards.flawless = true;
+            if (cfg.timed === false) {
+              var prev = loadBest(mode);
+              if (prev != null && elapsed < prev) rewards.bestBeats++;
+            }
+          }
+          rwCheck(true);
+        }
+        function rwApplyPalette() {
+          if (!rwUnlocked(rewards.palette)) rewards.palette = "classic";
+          document.body.setAttribute("data-palette", rewards.palette);
+        }
+        function rwRow(name, have, need) {
+          var done = have >= need;
+          return '<div class="rw-row' + (done ? " done" : "") + '"><span>' + name + '</span><span class="st">' +
+            (done ? "✓" : have + "/" + need) + "</span></div>";
+        }
+        function rwRender() {
+          rwSyncPeriods();
+          var goals = rwStandingGoals(), unlocks = rwUnlocks();
+          var doneCount = 0, total = goals.length + unlocks.length;
+          goals.forEach(function (g) { if (g.have >= g.need) doneCount++; });
+          unlocks.forEach(function (u) { if (u.have >= u.need) doneCount++; });
+          var pct = Math.round(doneCount / total * 100);
+          document.getElementById("rwPct").textContent = doneCount + " of " + total + " — " + pct + "%";
+          document.getElementById("rwBarFill").style.width = pct + "%";
+          var dSet = RW_DAILY_SETS[rewards.daily.idx], wSet = RW_WEEKLY_SETS[rewards.weekly.idx];
+          var dDone = rwPeriodDone(rewards.daily, dSet), wDone = rwPeriodDone(rewards.weekly, wSet);
+          document.getElementById("rwToday").textContent = "Today: " + dDone + " of " + dSet.length + " · This week: " + wDone + " of " + wSet.length;
+          document.getElementById("rwBank").textContent = "Banked hints: " + rewards.bank + " of 5";
+          var sp = '<div class="rw-h">Goals</div>';
+          goals.forEach(function (g) { sp += rwRow(g.name, g.have, g.need); });
+          sp += '<div class="rw-h">Unlocks</div>';
+          unlocks.forEach(function (u) { sp += rwRow(u.name + " — " + u.cond, u.have, u.need); });
+          sp += '<div class="rw-equips"><span class="rw-h">Ring look</span>';
+          RW_PALETTES.forEach(function (pal) {
+            var un = rwUnlocked(pal.id);
+            sp += '<button type="button" data-palette="' + pal.id + '" aria-pressed="' + (rewards.palette === pal.id ? "true" : "false") + '"' +
+              (un ? "" : " disabled") + ">" + pal.name.replace(" ring", "") + "</button>";
+          });
+          sp += "</div>";
+          document.getElementById("rwPanelStanding").innerHTML = sp;
+          document.querySelectorAll("#rwPanelStanding [data-palette]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              if (!rwUnlocked(b.dataset.palette)) return;
+              rewards.palette = b.dataset.palette;
+              saveRewards(); rwApplyPalette(); rwRender();
+            });
+          });
+          var dp = "";
+          dSet.forEach(function (it) { dp += rwRow(rwItemLabel(it, "today"), Math.min(rwPeriodHave(rewards.daily, it), it.n), it.n); });
+          if (dDone >= dSet.length) dp += '<div class="rw-line">Daily — done ✓</div>';
+          document.getElementById("rwPanelDaily").innerHTML = dp;
+          var wp = "";
+          wSet.forEach(function (it) { wp += rwRow(rwItemLabel(it, "this week"), Math.min(rwPeriodHave(rewards.weekly, it), it.n), it.n); });
+          if (wDone >= wSet.length) wp += '<div class="rw-line">Weekly — done ✓</div>';
+          document.getElementById("rwPanelWeekly").innerHTML = wp;
+        }
+        var rewardsWin = document.getElementById("rewardsWin");
+        document.getElementById("rewardsBtn").addEventListener("click", function () {
+          pauseGame();
+          rwRender();
+          rewardsWin.hidden = false;
+        });
+        document.getElementById("rewardsClose").addEventListener("click", function () { rewardsWin.hidden = true; });
+        rewardsWin.addEventListener("click", function (e) { if (e.target === this) this.hidden = true; });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape") rewardsWin.hidden = true; });
+        document.querySelectorAll(".rw-tabs button").forEach(function (b) {
+          b.addEventListener("click", function () {
+            document.querySelectorAll(".rw-tabs button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+            document.getElementById("rwPanelStanding").hidden = b.dataset.tab !== "standing";
+            document.getElementById("rwPanelDaily").hidden = b.dataset.tab !== "daily";
+            document.getElementById("rwPanelWeekly").hidden = b.dataset.tab !== "weekly";
+          });
+        });
+        rwCheck(false);
+        rwApplyPalette();
+
         /* ---------- HUD / copy ---------- */
         function currentQ() { return questions[qIdx]; }
         function syncTarget() {
@@ -797,8 +1109,8 @@
           progressFill.style.width = (correct / TOTAL_Q * 100) + "%";
           qMeta.textContent = "Question " + Math.min(qIdx + 1, TOTAL_Q) + " of " + TOTAL_Q;
           mistakeMeta.textContent = "Mistakes " + mistakes;
-          hintsLeftEl.textContent = hints;
-          hintBtn.disabled = !running || paused || hints <= 0;
+          hintsLeftEl.textContent = hints + (rewards.bank > 0 ? "+" + rewards.bank : "");
+          hintBtn.disabled = !running || paused || (hints <= 0 && rewards.bank <= 0);
         }
 
         /* ---------- Game flow ---------- */
@@ -851,6 +1163,7 @@
           running = false;
           if (rafId) cancelAnimationFrame(rafId);
           document.body.classList.remove("playing");
+          rwFinishRun(wonGame);
           var cfg = MODES[mode];
           document.getElementById("endEmoji").textContent = wonGame ? "\ud83c\udfc6" : "\u23f0";
           document.getElementById("endTitle").textContent = wonGame ? "Sprint done!" : "Time's up!";
@@ -883,6 +1196,7 @@
           if (wonGame) sndWin(); else sndLose();
           announce(wonGame ? "Sprint done! " + correct + " right, " + mistakes + " mistakes." : "Time's up. " + correct + " of " + TOTAL_Q + " right.");
           speak(wonGame ? "Sprint done!" : "Time's up.");
+          rwFlushToasts();
           fitBoard();
           updateHUD();
         }
@@ -898,6 +1212,7 @@
 
           if (value === q.answer) {
             correct++;
+            rwTap(true);
             el.disabled = true;
             el.classList.add("correct");
             el.setAttribute("aria-label", "Answer " + value + ", correct");
@@ -911,6 +1226,7 @@
             speak(next.speak);
           } else {
             mistakes++;
+            rwTap(false);
             if (cfg.timed !== false) timeLeft = Math.max(0, timeLeft - 3);
             sndWrong();
             board.classList.remove("shake");
@@ -1001,8 +1317,10 @@
         });
 
         hintBtn.addEventListener("click", function () {
-          if (!running || paused || hints <= 0) return;
-          hints--;
+          if (!running || paused) return;
+          if (hints > 0) { hints--; }
+          else if (rewards.bank > 0) { rewards.bank--; saveRewards(); }
+          else { return; }
           for (var i = 0; i < answers.length; i++) {
             if (answers[i].correct) {
               answers[i].el.classList.remove("hinting");
@@ -1046,7 +1364,9 @@
             var q = currentQ();
             return q ? { display: q.display, answer: q.answer, kind: q.kind } : null;
           },
-          answers: function () { return answers.map(function (a) { return a.value; }); }
+          answers: function () { return answers.map(function (a) { return a.value; }); },
+          rewards: function () { return JSON.parse(JSON.stringify(rewards)); },
+          rwRender: function () { rwRender(); }
         };
 
         // First paint: a board behind the start veil
