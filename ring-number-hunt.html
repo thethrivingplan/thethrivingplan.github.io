@@ -262,7 +262,7 @@
          the vertical space that frees up. The howto line steps aside —
          the "How it works" button stays one tap away in the toggles. */
       .mode-bar {
-        display: none;
+        display: flex;
         width: 100%;
         align-items: center;
         justify-content: space-between;
@@ -273,10 +273,10 @@
         padding: 3px 4px 3px 12px;
       }
       .mode-bar-name { font-weight: 900; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .mode-bar-best { font-weight: 800; font-size: 0.8rem; color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
       body.playing { padding-left: 4px; padding-right: 4px; }
       body.playing .wrap { height: calc(100dvh - 70px); justify-content: space-between; }
-      body.playing .mode-bar { display: flex; }
-      body.playing .mode-group, body.playing .howto { display: none; }
+      body.playing .howto { display: none; }
       body.hc .mode-bar { border-color: var(--ink); border-width: 2.5px; }
 
       /* ---------- Explainer (one tap beneath the face) ---------- */
@@ -290,6 +290,37 @@
       .explainer-card ul { margin: 0; padding-left: 20px; }
       .explainer-card li { margin-bottom: 4px; }
       .explainer-card .btn { margin-top: 14px; }
+
+      /* ---------- Options window: every variation in one pop-up ----------
+         The five mode families live here, not on the face. The window must
+         fit whole on one screen with no internal scrolling: tight group
+         spacing, mode buttons kept at a full tap size. */
+      .options { position: fixed; inset: 0; z-index: 70; background: rgba(5, 9, 28, 0.55); display: flex; align-items: center; justify-content: center; padding: 10px; }
+      .options[hidden] { display: none; }
+      .options-card { background: var(--card); color: var(--ink); border-radius: 20px; width: 100%; max-width: 520px; padding: 12px 14px 14px; box-shadow: var(--shadow); }
+      .options-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+      .options-head h2 { font-family: "Bricolage Grotesque", sans-serif; font-size: 1.3rem; font-weight: 800; margin: 0; }
+      .options .mode-group { gap: 3px; margin-bottom: 7px; }
+      .options .mode-group:last-child { margin-bottom: 0; }
+      .options .mode { min-height: 42px; padding: 4px 8px; }
+      @media (max-height: 560px) {
+        .options-card { padding: 8px 12px 10px; }
+        .options .mode-group { margin-bottom: 4px; }
+        .options .mode { min-height: 40px; }
+      }
+
+      /* ---------- End-of-run window: a pop-up over the dimmed face ----------
+         The result panel used to live inside the circular board, where its
+         text and buttons spilled out of the circle over the controls. Now it
+         is a card in a fixed overlay, like a game app's results window. */
+      .endmodal { position: fixed; inset: 0; z-index: 75; background: rgba(5, 9, 28, 0.55); display: flex; align-items: center; justify-content: center; padding: 14px; }
+      .endmodal[hidden] { display: none; }
+      .end-card { background: var(--board); color: #eef2ff; border-radius: 20px; width: 100%; max-width: 440px; padding: 24px 22px 22px; box-shadow: var(--shadow); text-align: center; }
+      .end-card .big-emoji { font-size: 2.4rem; margin-bottom: 6px; }
+      .end-card h2 { font-family: "Bricolage Grotesque", sans-serif; font-size: clamp(1.5rem, 6.4vw, 2.2rem); font-weight: 800; margin: 0 0 6px; line-height: 1.05; }
+      .end-card p { margin: 0 0 14px; font-weight: 700; color: #b9c6f5; font-size: clamp(0.85rem, 3.4vw, 1rem); line-height: 1.45; }
+      .end-card .result-grid { justify-content: center; }
+      body.hc .end-card { box-shadow: 0 0 0 3px var(--accent), var(--shadow); }
 
       /* ---------- Accessibility settings ---------- */
       .settings { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
@@ -366,28 +397,73 @@
           </div>
         </div>
 
-        <!-- End veil -->
-        <div class="veil" id="endVeil" hidden>
-          <div class="big-emoji" id="endEmoji" aria-hidden="true">🏆</div>
-          <h2 id="endTitle">You found them all!</h2>
-          <p id="endLine"></p>
-          <div class="result-grid">
-            <div class="r"><div class="rv" id="endFound">0</div><div class="rk">Found</div></div>
-            <div class="r"><div class="rv" id="endTime">0s</div><div class="rk">Time</div></div>
-            <div class="r"><div class="rv" id="endMiss">0</div><div class="rk">Mistakes</div></div>
-          </div>
-          <div class="btn-row">
-            <button class="btn primary" id="againBtn" type="button">Play again</button>
-            <button class="btn ghost" id="endRestartBtn" type="button">Change level</button>
-          </div>
-        </div>
       </div>
 
       <!-- Controls -->
       <div class="controls">
         <div class="mode-bar" id="modeBar">
           <span class="mode-bar-name" id="modeBarName">Classic — Against the clock</span>
-          <button class="hint-btn" id="modesBtn" type="button">Modes</button>
+          <span class="mode-bar-best" id="modeBarBest"></span>
+          <button class="hint-btn" id="modesBtn" type="button">Options</button>
+        </div>
+        <div class="toggles">
+          <button class="hint-btn" id="hintBtn" type="button" disabled>💡 Hint (<span id="hintsLeft">3</span>)</button>
+          <button class="hint-btn" id="newGameBtn" type="button">↻ New game</button>
+          <button class="hint-btn" id="howBtn" type="button">How it works</button>
+        </div>
+        <div class="settings" role="group" aria-label="Settings">
+          <label class="chip set-chip"><input type="checkbox" id="setContrast" /> Contrast</label>
+          <label class="chip set-chip"><input type="checkbox" id="setMotion" checked /> Motion</label>
+          <label class="chip set-chip"><input type="checkbox" id="setSound" checked /> Sound</label>
+          <label class="chip set-chip"><input type="checkbox" id="setVoice" /> Voice</label>
+        </div>
+        <p class="howto" id="howtoText"><b>How to play:</b> tap the numbers in counting order. The number in the middle is always <b>1</b> — start there. Wrong taps cost <b>3 seconds</b>. Each ring spins its own way, so keep your eyes moving!</p>
+      </div>
+    </div>
+
+    <!-- Explainer: one tap beneath the face. The face stays pure game. -->
+    <div class="explainer" id="explainer" hidden role="dialog" aria-modal="true" aria-labelledby="explainerTitle">
+      <div class="explainer-card">
+        <h2 id="explainerTitle">How it works</h2>
+        <p>Every hunt hides its numbers in rings that slowly turn. You tap the numbers in the order the hunt asks for — the number you need next is always shown at the top.</p>
+        <h3>The hunts</h3>
+        <ul>
+          <li><b>Counting up</b> — 1, 2, 3… starting on the 1 in the middle.</li>
+          <li><b>Back down</b> — start at the top number and count down to 1.</li>
+          <li><b>Skip hunts</b> — only some numbers count: the evens, the odds, or every third. The rest are decoys.</li>
+          <li><b>Against the clock</b> — finish before the time runs out. A wrong tap costs 3 seconds.</li>
+          <li><b>Beat your time</b> — no clock chasing you. The timer counts up, and your best time is kept on this device.</li>
+        </ul>
+        <h3>What it practices</h3>
+        <p>Playing is the practice. The hunts give your eyes and mind a workout in scanning a busy field, counting fluently — forwards, backwards, and in skips — holding a rule in mind while you search, and keeping your attention on the next number. That is what it practices; nothing more is promised.</p>
+        <button class="btn primary" id="explainerClose" type="button">Back to the game</button>
+      </div>
+    </div>
+
+    <!-- End-of-run window: a pop-up over the face, never inside the board -->
+    <div class="endmodal" id="endVeil" hidden role="dialog" aria-modal="true" aria-labelledby="endTitle">
+      <div class="end-card">
+        <div class="big-emoji" id="endEmoji" aria-hidden="true">🏆</div>
+        <h2 id="endTitle">You found them all!</h2>
+        <p id="endLine"></p>
+        <div class="result-grid">
+          <div class="r"><div class="rv" id="endFound">0</div><div class="rk">Found</div></div>
+          <div class="r"><div class="rv" id="endTime">0s</div><div class="rk">Time</div></div>
+          <div class="r"><div class="rv" id="endMiss">0</div><div class="rk">Mistakes</div></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="againBtn" type="button">Play again</button>
+          <button class="btn ghost" id="endRestartBtn" type="button">Options</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Options window: every variation lives here, not on the face -->
+    <div class="options" id="optionsModal" hidden role="dialog" aria-modal="true" aria-labelledby="optionsTitle">
+      <div class="options-card">
+        <div class="options-head">
+          <h2 id="optionsTitle">Options</h2>
+          <button class="icon-btn" id="optionsClose" type="button" aria-label="Close options">✕</button>
         </div>
         <div class="mode-group">
           <div class="mode-group-label"><span>Against the clock</span></div>
@@ -431,37 +507,6 @@
             <button class="mode" type="button" data-mode="skipthird" aria-pressed="false">Every 3rd<small>3, 6, 9… to 39</small></button>
           </div>
         </div>
-        <div class="toggles">
-          <button class="hint-btn" id="hintBtn" type="button" disabled>💡 Hint (<span id="hintsLeft">3</span>)</button>
-          <button class="hint-btn" id="newGameBtn" type="button">↻ New game</button>
-          <button class="hint-btn" id="howBtn" type="button">How it works</button>
-        </div>
-        <div class="settings" role="group" aria-label="Settings">
-          <label class="chip set-chip"><input type="checkbox" id="setContrast" /> Contrast</label>
-          <label class="chip set-chip"><input type="checkbox" id="setMotion" checked /> Motion</label>
-          <label class="chip set-chip"><input type="checkbox" id="setSound" checked /> Sound</label>
-          <label class="chip set-chip"><input type="checkbox" id="setVoice" /> Voice</label>
-        </div>
-        <p class="howto" id="howtoText"><b>How to play:</b> tap the numbers in counting order. The number in the middle is always <b>1</b> — start there. Wrong taps cost <b>3 seconds</b>. Each ring spins its own way, so keep your eyes moving!</p>
-      </div>
-    </div>
-
-    <!-- Explainer: one tap beneath the face. The face stays pure game. -->
-    <div class="explainer" id="explainer" hidden role="dialog" aria-modal="true" aria-labelledby="explainerTitle">
-      <div class="explainer-card">
-        <h2 id="explainerTitle">How it works</h2>
-        <p>Every hunt hides its numbers in rings that slowly turn. You tap the numbers in the order the hunt asks for — the number you need next is always shown at the top.</p>
-        <h3>The hunts</h3>
-        <ul>
-          <li><b>Counting up</b> — 1, 2, 3… starting on the 1 in the middle.</li>
-          <li><b>Back down</b> — start at the top number and count down to 1.</li>
-          <li><b>Skip hunts</b> — only some numbers count: the evens, the odds, or every third. The rest are decoys.</li>
-          <li><b>Against the clock</b> — finish before the time runs out. A wrong tap costs 3 seconds.</li>
-          <li><b>Beat your time</b> — no clock chasing you. The timer counts up, and your best time is kept on this device.</li>
-        </ul>
-        <h3>What it practices</h3>
-        <p>Playing is the practice. The hunts give your eyes and mind a workout in scanning a busy field, counting fluently — forwards, backwards, and in skips — holding a rule in mind while you search, and keeping your attention on the next number. That is what it practices; nothing more is promised.</p>
-        <button class="btn primary" id="explainerClose" type="button">Back to the game</button>
       </div>
     </div>
 
@@ -499,6 +544,15 @@
         function setModeTitle() {
           var el = document.getElementById("modeBarName");
           if (el) el.textContent = MODE_TITLES[mode] || mode;
+          var b = document.getElementById("modeBarBest");
+          if (b) {
+            if (MODES[mode].timed === false) {
+              var v = loadBest(mode);
+              b.textContent = "Best: " + (v == null ? "\u2014" : fmtUp(v));
+            } else {
+              b.textContent = "";
+            }
+          }
         }
         var FOUND_COLORS = ["#ff5a5a", "#39c2ff", "#ffd23f", "#52e07a", "#ff7ad9", "#3fe0c5", "#ffa94d", "#b78bff"];
 
@@ -913,6 +967,7 @@
           document.getElementById("endTime").textContent = cfg.timed === false ? fmtUp(elapsed) : Math.round(elapsed) + "s";
           document.getElementById("endMiss").textContent = mistakes;
           endVeil.hidden = false;
+          setModeTitle();
           if (wonGame) sndWin(); else sndLose();
           speak(wonGame ? "You found them all!" : "Time's up.");
           updateHUD();
@@ -993,6 +1048,10 @@
             running = false;
             if (rafId) cancelAnimationFrame(rafId);
             endVeil.hidden = true; pauseVeil.hidden = true;
+            paused = false;
+            document.getElementById("optionsModal").hidden = true;
+            var pbm = document.getElementById("pauseBtn");
+            pbm.textContent = "\u23F8"; pbm.setAttribute("aria-label", "Pause game");
             startVeil.hidden = false;
             resetSeq();
             if (mode === "chilldownbeat" || mode === "classicdownbeat" || mode === "sprintdownbeat" || mode === "centurydown") downFocus = mode;
@@ -1011,7 +1070,11 @@
         document.getElementById("howBtn").addEventListener("click", function () { document.getElementById("explainer").hidden = false; });
         document.getElementById("explainerClose").addEventListener("click", function () { document.getElementById("explainer").hidden = true; });
         document.getElementById("explainer").addEventListener("click", function (e) { if (e.target === this) this.hidden = true; });
-        document.addEventListener("keydown", function (e) { if (e.key === "Escape") document.getElementById("explainer").hidden = true; });
+        document.addEventListener("keydown", function (e) {
+          if (e.key !== "Escape") return;
+          document.getElementById("explainer").hidden = true;
+          document.getElementById("optionsModal").hidden = true;
+        });
 
         document.getElementById("startBtn").addEventListener("click", startGame);
         document.getElementById("againBtn").addEventListener("click", startGame);
@@ -1038,42 +1101,34 @@
           buildBoard();
           updateHUD();
           syncVeil();
+          document.getElementById("optionsModal").hidden = false;
         });
 
-        document.getElementById("pauseBtn").addEventListener("click", function () {
+        function setPaused(p) {
           if (!running) return;
-          paused = !paused;
+          paused = p;
           pauseVeil.hidden = !paused;
-          this.textContent = paused ? "▶" : "⏸";
-          this.setAttribute("aria-label", paused ? "Resume game" : "Pause game");
+          var pb = document.getElementById("pauseBtn");
+          pb.textContent = paused ? "\u25B6" : "\u23F8";
+          pb.setAttribute("aria-label", paused ? "Resume game" : "Pause game");
           if (paused) { document.body.classList.remove("playing"); }
           else { document.body.classList.add("playing"); setModeTitle(); }
           fitBoard();
           updateHUD();
-        });
-        document.getElementById("resumeBtn").addEventListener("click", function () {
-          paused = false;
-          pauseVeil.hidden = true;
-          var pb = document.getElementById("pauseBtn");
-          pb.textContent = "⏸"; pb.setAttribute("aria-label", "Pause game");
-          document.body.classList.add("playing");
-          setModeTitle();
-          fitBoard();
-          updateHUD();
-        });
+        }
+        document.getElementById("pauseBtn").addEventListener("click", function () { setPaused(!paused); });
+        document.getElementById("resumeBtn").addEventListener("click", function () { setPaused(false); });
         document.getElementById("modesBtn").addEventListener("click", function () {
-          running = false; paused = false;
-          if (rafId) cancelAnimationFrame(rafId);
-          var pb = document.getElementById("pauseBtn");
-          pb.textContent = "⏸"; pb.setAttribute("aria-label", "Pause game");
-          document.body.classList.remove("playing");
-          endVeil.hidden = true; pauseVeil.hidden = true;
-          startVeil.hidden = false;
-          resetSeq();
-          fitBoard();
-          buildBoard();
-          updateHUD();
-          syncVeil();
+          // Options never breaks a run: opening it mid-run pauses the game
+          // first. Picking a mode inside is what ends the run.
+          if (running && !paused) setPaused(true);
+          document.getElementById("optionsModal").hidden = false;
+        });
+        document.getElementById("optionsClose").addEventListener("click", function () {
+          document.getElementById("optionsModal").hidden = true;
+        });
+        document.getElementById("optionsModal").addEventListener("click", function (e) {
+          if (e.target === this) this.hidden = true;
         });
 
         hintBtn.addEventListener("click", function () {
