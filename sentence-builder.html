@@ -90,6 +90,29 @@
   .explainer .btn{margin-top:10px;}
   @media (max-height:760px){ .titlebox .v{font-size:1.1rem;} .tile{font-size:1.05rem;min-height:48px;padding:7px 11px;} .sentence-line{font-size:1.08rem;min-height:50px;} .placed-word{font-size:1.05rem;min-height:44px;} }
   @media (prefers-reduced-motion: reduce){ .tile{transition:none;} .tile.wiggle{animation:none;} }
+  /* Rewards */
+  body.theme-notebook{--bg:#f7f3e8;--bg-deep:#e6ddc2;--ink:#1c2733;--ink-soft:#3d4c5e;--panel:#fffefa;--card:#fffefa;--card-line:#8a9ab0;--accent:#2f5d8a;--accent-ink:#ffffff;--tile:#ffffff;--tile-ink:#1f2a3a;--tile-edge:#7a8aa0;--line-bg:#fffefa;--good:#2f5d8a;}
+  body.theme-garden{--bg:#eaf6ec;--bg-deep:#c9e6cd;--ink:#182b18;--ink-soft:#37503a;--panel:#ffffff;--card:#ffffff;--card-line:#7ba874;--accent:#276738;--accent-ink:#ffffff;--tile:#fffbe6;--tile-ink:#20301c;--tile-edge:#5c8a4d;--line-bg:#ffffff;--good:#276738;}
+  body.theme-ocean{--bg:#e6f2f7;--bg-deep:#bcd9e8;--ink:#102a36;--ink-soft:#2f4d5c;--panel:#ffffff;--card:#ffffff;--card-line:#6f9db3;--accent:#175d78;--accent-ink:#ffffff;--tile:#ffffff;--tile-ink:#12303f;--tile-edge:#4d7f96;--line-bg:#ffffff;--good:#175d78;}
+  .peek-row{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;min-height:40px;}
+  .peek-out{font-size:.92rem;font-weight:800;color:var(--ink);letter-spacing:.045em;}
+  .rw-veil{position:fixed;inset:0;z-index:55;background:rgba(10,18,8,.55);display:flex;align-items:center;justify-content:center;padding:10px;}
+  .rw-veil[hidden]{display:none;}
+  .rw{background:var(--panel);color:var(--ink);border:2.5px solid var(--card-line);border-radius:18px;box-shadow:var(--shadow);max-width:520px;width:100%;max-height:96dvh;overflow:hidden;padding:12px 14px;letter-spacing:.03em;font-size:.95rem;line-height:1.3;display:flex;flex-direction:column;gap:7px;}
+  .rw h2{margin:0;font-size:1.25rem;line-height:1.15;}
+  .rw .pct{font-size:1.05rem;font-weight:800;}
+  .rw .bar{height:14px;border:2px solid var(--card-line);border-radius:99px;overflow:hidden;background:var(--card);}
+  .rw .bar i{display:block;height:100%;background:var(--accent);width:0%;}
+  .rw .sub{font-size:.82rem;color:var(--ink-soft);font-weight:700;}
+  .rw-tabs{display:flex;gap:6px;flex-wrap:wrap;}
+  .rw-tab{font:inherit;font-size:.86rem;font-weight:800;border:2px solid var(--card-line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 12px;min-height:40px;cursor:pointer;}
+  .rw-tab[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset;}
+  .rw-list{display:flex;flex-direction:column;gap:4px;}
+  .rw-item{display:flex;justify-content:space-between;gap:10px;font-size:.88rem;padding:4px 8px;border:1.5px solid var(--card-line);border-radius:10px;background:var(--card);}
+  .rw-item .st{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .rw-item.done{border-color:var(--accent);}
+  .rw-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:76px;z-index:70;background:var(--panel);color:var(--ink);border:2.5px solid var(--accent);border-radius:14px;box-shadow:var(--shadow);padding:9px 16px;font-weight:800;font-size:.98rem;letter-spacing:.03em;max-width:92vw;text-align:center;}
+  .rw-toast[hidden]{display:none;}
 </style>
 <!-- ttp-app-kit -->
 <meta name="theme-color" content="#2e7d46">
@@ -119,6 +142,7 @@
   </div>
   <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
   <div class="hint-line" id="hintLine">Tap the words below, in the order they belong.</div>
+  <div class="peek-row"><button class="chip" type="button" id="peekBtn">👁 Peek — first letter (0)</button><span class="peek-out" id="peekOut" aria-live="polite"></span></div>
   <div class="bank" id="bank" role="group" aria-label="Word tiles"></div>
 
   <div class="controls">
@@ -135,6 +159,7 @@
     <label class="chip"><input type="checkbox" id="setVoice" checked> Voice</label>
     <label class="chip"><input type="checkbox" id="setBeat"> ⏱ Beat Your Time</label>
     <button class="chip" type="button" id="howBtn" aria-haspopup="dialog">❓ How it works</button>
+    <button class="chip" type="button" id="rewardsBtn" aria-haspopup="dialog">🏆 Rewards</button>
   </div>
   <div class="free">Free. Always free.</div>
 </div>
@@ -152,6 +177,25 @@
     <button class="btn primary" type="button" id="explainerClose">Back to the game</button>
   </div>
 </div>
+
+<div class="rw-veil" id="rewardsVeil" hidden>
+  <div class="rw" role="dialog" aria-modal="true" aria-labelledby="rewardsTitle">
+    <h2 id="rewardsTitle">🏆 Rewards</h2>
+    <div class="pct" id="rwPct">0 of 13 — 0%</div>
+    <div class="bar" aria-hidden="true"><i id="rwBar"></i></div>
+    <div class="sub" id="rwComp">13 things: 10 goals + 3 unlocks</div>
+    <div class="sub" id="rwToday">Today: 0 of 3 · This week: 0 of 2</div>
+    <div class="rw-tabs" role="group" aria-label="Rewards sections">
+      <button class="rw-tab" type="button" data-rwtab="standing" aria-pressed="true">Standing</button>
+      <button class="rw-tab" type="button" data-rwtab="daily" aria-pressed="false">Daily / Weekly</button>
+      <button class="rw-tab" type="button" data-rwtab="themes" aria-pressed="false">Themes</button>
+    </div>
+    <div class="rw-list" id="rwList"></div>
+    <div class="sub" id="rwPeekLine">Peeks: 0</div>
+    <button class="btn primary" type="button" id="rewardsClose">Back to the game</button>
+  </div>
+</div>
+<div class="rw-toast" id="rwToast" role="status" aria-live="polite" hidden></div>
 
 <script>
 (function(){
@@ -219,6 +263,7 @@ var words=[], tiles=[], placedCount=0, done=false;
 var missingIdx=-1, missingWord="";
 var built=0; try{ built=parseInt(localStorage.getItem("sb-built")||"0",10)||0; }catch(e){}
 var startTs=null, timerId=null, elapsed=0;
+var wrongRound=0;
 
 var lineEl=document.getElementById("sentenceLine");
 var bankEl=document.getElementById("bank");
@@ -238,6 +283,154 @@ function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random
 function fmt(s){ var m=Math.floor(s/60), r=Math.floor(s%60), t=Math.floor((s%1)*10); return m+":"+(r<10?"0":"")+r+"."+t; }
 function loadBest(m){ try{ var v=localStorage.getItem("sb-best-"+m); return v==null?null:parseFloat(v);}catch(e){return null;} }
 function saveBest(m,s){ try{localStorage.setItem("sb-best-"+m,String(s));}catch(e){} }
+
+/* ---------- Rewards (earned only, this game only) ---------- */
+function rwDayKey(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function rwMonday(d){ var x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); var dow=(x.getDay()+6)%7; x.setDate(x.getDate()-dow); return x; }
+function rwBlank(){ return {built:0,medLong:0,med:0,long:0,clean:0,missing:0,order:0,modes:{}}; }
+var RW={peeks:0,theme:"default",clean:0,longBuilds:0,totalModes:{build:0,missing:0,order:0},awardedStanding:{},awardedDaily:{},awardedWeekly:{},dayKey:"",day:rwBlank(),weekKey:"",week:rwBlank()};
+try{ var rws=JSON.parse(localStorage.getItem("sb-rewards")||"null"); if(rws&&typeof rws==="object"){ for(var rk in RW){ if(rws[rk]!==undefined) RW[rk]=rws[rk]; } } }catch(e){}
+if(!RW.day||typeof RW.day!=="object") RW.day=rwBlank();
+if(!RW.week||typeof RW.week!=="object") RW.week=rwBlank();
+if(!RW.totalModes) RW.totalModes={build:0,missing:0,order:0};
+/* Honest seed on first rewards save: per-mode counts start now, except a saved
+   Beat-Your-Time best proves at least one past completion in that mode. */
+if(!localStorage.getItem("sb-rewards")){ ["build","missing","order"].forEach(function(m){ if(loadBest(m)!=null && !RW.totalModes[m]) RW.totalModes[m]=1; }); }
+function rwRollover(){
+  var now=new Date(), dk=rwDayKey(now), wk=rwDayKey(rwMonday(now));
+  if(RW.dayKey!==dk){ RW.dayKey=dk; RW.day=rwBlank(); }
+  if(RW.weekKey!==wk){ RW.weekKey=wk; RW.week=rwBlank(); }
+}
+rwRollover();
+function rwSave(){ rwRollover(); try{localStorage.setItem("sb-rewards",JSON.stringify(RW));}catch(e){} }
+var GOALS=[
+ {id:"first",name:"First sentence built",need:1,have:function(){return built;}},
+ {id:"b10",name:"Build 10 sentences",need:10,have:function(){return built;}},
+ {id:"b25",name:"Build 25 sentences",need:25,have:function(){return built;}},
+ {id:"b36",name:"Build all 36 sentences",need:36,have:function(){return built;}},
+ {id:"long1",name:"Build a long sentence",need:1,have:function(){return RW.longBuilds;}},
+ {id:"missing1",name:"Missing Word — finish a sentence",need:1,have:function(){return RW.totalModes.missing||0;}},
+ {id:"order1",name:"Word Order — finish a sentence",need:1,have:function(){return RW.totalModes.order||0;}},
+ {id:"allmodes",name:"Build in all three ways",need:3,have:function(){return ["build","missing","order"].filter(function(m){return (RW.totalModes[m]||0)>0;}).length;}},
+ {id:"clean1",name:"Build with no wrong taps",need:1,have:function(){return RW.clean;}},
+ {id:"clean5",name:"5 builds with no wrong taps",need:5,have:function(){return RW.clean;}}
+];
+var THEMES=[
+ {id:"notebook",name:"Notebook theme",cond:"Build 10 sentences",unlocked:function(){return built>=10;}},
+ {id:"garden",name:"Garden theme",cond:"Build a long sentence",unlocked:function(){return RW.longBuilds>=1;}},
+ {id:"ocean",name:"Ocean theme",cond:"5 builds with no wrong taps",unlocked:function(){return RW.clean>=5;}}
+];
+var DPOOL=[
+ {id:"d_build3",name:"Build 3 sentences today",need:3,have:function(s){return s.built;}},
+ {id:"d_medlong",name:"Build a medium or long sentence today",need:1,have:function(s){return s.medLong;}},
+ {id:"d_missing",name:"Play Missing Word today",need:1,have:function(s){return s.modes.missing||0;}},
+ {id:"d_long",name:"Build a long sentence today",need:1,have:function(s){return s.long;}},
+ {id:"d_clean",name:"Build with no wrong taps today",need:1,have:function(s){return s.clean;}},
+ {id:"d_build1",name:"Build 1 sentence today",need:1,have:function(s){return s.built;}},
+ {id:"d_order",name:"Play Word Order today",need:1,have:function(s){return s.modes.order||0;}},
+ {id:"d_medium",name:"Build a medium sentence today",need:1,have:function(s){return s.med||0;}}
+];
+var WPOOL=[
+ {id:"w_build12",name:"Build 12 sentences this week",need:12,have:function(s){return s.built;}},
+ {id:"w_long3",name:"Build 3 long sentences this week",need:3,have:function(s){return s.long;}},
+ {id:"w_build6",name:"Build 6 sentences this week",need:6,have:function(s){return s.built;}},
+ {id:"w_clean3",name:"3 builds with no wrong taps this week",need:3,have:function(s){return s.clean;}},
+ {id:"w_modes",name:"Play all three ways this week",need:3,have:function(s){return Object.keys(s.modes).filter(function(m){return s.modes[m]>0;}).length;}},
+ {id:"w_missing3",name:"Finish 3 Missing Word sentences this week",need:3,have:function(s){return s.modes.missing||0;}}
+];
+function rwDailySet(){
+  var now=new Date(); var start=new Date(now.getFullYear(),0,0); var doy=Math.floor((now-start)/86400000);
+  var s=doy%DPOOL.length; return [DPOOL[s],DPOOL[(s+3)%DPOOL.length],DPOOL[(s+6)%DPOOL.length]];
+}
+function rwWeeklySet(){
+  var mon=rwMonday(new Date()); var wi=Math.floor(mon.getTime()/86400000/7);
+  var s=((wi%WPOOL.length)+WPOOL.length)%WPOOL.length; return [WPOOL[s],WPOOL[(s+3)%WPOOL.length]];
+}
+function rwDoneCount(list,stats){ return list.filter(function(g){return g.have(stats)>=g.need;}).length; }
+function rwStandingDone(){ return GOALS.filter(function(g){return g.have()>=g.need;}).length; }
+function rwUnlockedCount(){ return THEMES.filter(function(t){return t.unlocked();}).length; }
+var rwToastTimer=null;
+function rwToast(msg){
+  var el=document.getElementById("rwToast"); if(!el) return;
+  el.textContent=msg; el.hidden=false;
+  if(rwToastTimer) clearTimeout(rwToastTimer);
+  rwToastTimer=setTimeout(function(){ el.hidden=true; },3600);
+  speak(msg);
+}
+function rwGrant(key,store,announce,label){
+  if(store[key]) return;
+  store[key]=true;
+  if(RW.peeks<5) RW.peeks++;
+  if(announce) rwToast(label+" ✓ — peek +1");
+}
+function rwCheck(announce){
+  rwRollover();
+  GOALS.forEach(function(g){ if(g.have()>=g.need) rwGrant(g.id,RW.awardedStanding,announce,"Goal: "+g.name); });
+  rwDailySet().forEach(function(g){ if(g.have(RW.day)>=g.need) rwGrant(RW.dayKey+":"+g.id,RW.awardedDaily,announce,"Daily: "+g.name); });
+  rwWeeklySet().forEach(function(g){ if(g.have(RW.week)>=g.need) rwGrant(RW.weekKey+":"+g.id,RW.awardedWeekly,announce,"Weekly: "+g.name); });
+  rwSave(); rwRender();
+}
+function rwApplyTheme(){
+  document.body.classList.remove("theme-notebook","theme-garden","theme-ocean");
+  if(RW.theme&&RW.theme!=="default") document.body.classList.add("theme-"+RW.theme);
+}
+function rwUpdatePeek(){
+  var b=document.getElementById("peekBtn"); if(b) b.textContent="👁 Peek — first letter ("+RW.peeks+")";
+  var l=document.getElementById("rwPeekLine"); if(l) l.textContent="Peeks: "+RW.peeks+" of 5";
+}
+var rwTab="standing";
+function rwRender(){
+  rwRollover();
+  var M=GOALS.length+THEMES.length, N=rwStandingDone()+rwUnlockedCount();
+  var pct=M?Math.round(100*N/M):0;
+  var p=document.getElementById("rwPct"); if(p) p.textContent=N+" of "+M+" — "+pct+"%";
+  var bar=document.getElementById("rwBar"); if(bar) bar.style.width=pct+"%";
+  var td=document.getElementById("rwToday"); var da=rwDoneCount(rwDailySet(),RW.day), wa=rwDoneCount(rwWeeklySet(),RW.week);
+  if(td) td.textContent="Today: "+da+" of 3 · This week: "+wa+" of 2";
+  var list=document.getElementById("rwList"); if(!list) return;
+  list.innerHTML="";
+  function row(name,have,need,done){
+    var d=document.createElement("div"); d.className="rw-item"+(done?" done":"");
+    var a=document.createElement("span"); a.textContent=name;
+    var b=document.createElement("span"); b.className="st"; b.textContent=done?"✓":Math.min(have,need)+" / "+need;
+    d.appendChild(a); d.appendChild(b); list.appendChild(d);
+  }
+  if(rwTab==="standing"){ GOALS.forEach(function(g){ row(g.name,g.have(),g.need,g.have()>=g.need); }); }
+  else if(rwTab==="daily"){
+    var dh=document.createElement("div"); dh.className="sub"; dh.textContent=da>=3?"Daily — done ✓":"Daily"; list.appendChild(dh);
+    rwDailySet().forEach(function(g){ row(g.name,g.have(RW.day),g.need,g.have(RW.day)>=g.need); });
+    var wh=document.createElement("div"); wh.className="sub"; wh.textContent=wa>=2?"Weekly — done ✓":"Weekly"; list.appendChild(wh);
+    rwWeeklySet().forEach(function(g){ row(g.name,g.have(RW.week),g.need,g.have(RW.week)>=g.need); });
+  } else {
+    THEMES.forEach(function(t){
+      var un=t.unlocked(); var d=document.createElement("div"); d.className="rw-item"+(un?" done":"");
+      var a=document.createElement("span"); a.textContent=t.name+" — "+t.cond;
+      var b=document.createElement("button"); b.type="button"; b.className="rw-tab"; b.style.minHeight="36px";
+      b.textContent=!un?"Locked":(RW.theme===t.id?"On ✓":"Use");
+      b.disabled=!un||RW.theme===t.id;
+      b.addEventListener("click",function(){ RW.theme=t.id; rwApplyTheme(); rwSave(); rwRender(); });
+      d.appendChild(a); d.appendChild(b); list.appendChild(d);
+    });
+    var dd=document.createElement("div"); dd.className="rw-item"+(RW.theme==="default"?" done":"");
+    var da2=document.createElement("span"); da2.textContent="First theme — the one you started with";
+    var db=document.createElement("button"); db.type="button"; db.className="rw-tab"; db.style.minHeight="36px"; db.textContent=RW.theme==="default"?"On ✓":"Use"; db.disabled=RW.theme==="default";
+    db.addEventListener("click",function(){ RW.theme="default"; rwApplyTheme(); rwSave(); rwRender(); });
+    dd.appendChild(da2); dd.appendChild(db); list.appendChild(dd);
+  }
+  rwUpdatePeek();
+}
+function rwOnComplete(sentence){
+  rwRollover();
+  var isLong=LONG.indexOf(sentence)>=0, isMed=MEDIUM.indexOf(sentence)>=0;
+  RW.totalModes[mode]=(RW.totalModes[mode]||0)+1;
+  if(isLong) RW.longBuilds++;
+  var clean=wrongRound===0; if(clean) RW.clean++;
+  [RW.day,RW.week].forEach(function(s){
+    s.built++; if(isLong||isMed) s.medLong++; if(isMed) s.med=(s.med||0)+1; if(isLong) s.long++; if(clean) s.clean++;
+    s.modes[mode]=(s.modes[mode]||0)+1;
+  });
+  rwCheck(true);
+}
 
 /* ---------- Voice & sound ---------- */
 function speak(text){
@@ -281,7 +474,8 @@ function refreshBestLine(){
 
 /* ---------- Round setup ---------- */
 function newRound(){
-  done=false; placedCount=0; feedbackEl.textContent=""; nextBtn.hidden=true;
+  done=false; placedCount=0; wrongRound=0; feedbackEl.textContent=""; nextBtn.hidden=true;
+  var po=document.getElementById("peekOut"); if(po) po.textContent="";
   var pool=poolFor(mode);
   var sentence=pool[bankIdx[mode]%pool.length];
   words=sentence.replace(/[.!?]$/,"").split(" ");
@@ -325,6 +519,7 @@ function tapTile(t){
     if(placedCount>=words.length) complete();
   } else {
     /* gentle: it just doesn't stick */
+    wrongRound++;
     t.el.classList.remove("wiggle"); void t.el.offsetWidth; t.el.classList.add("wiggle");
     setTimeout(function(){ t.el.classList.remove("wiggle"); },380);
   }
@@ -371,6 +566,7 @@ function tapMissing(btn,w){
     pop(false); speak(w.replace(/[.!?]$/,""));
     complete();
   } else {
+    wrongRound++;
     btn.classList.remove("wiggle"); void btn.offsetWidth; btn.classList.add("wiggle");
     setTimeout(function(){ btn.classList.remove("wiggle"); },380);
   }
@@ -389,6 +585,7 @@ function complete(){
     timeVal.textContent=fmt(elapsed);
   }
   nextBtn.hidden=false;
+  rwOnComplete(window.__sb.current);
 }
 
 /* ---------- Controls ---------- */
@@ -415,16 +612,44 @@ bindSetting("setSound","sound",null);
 bindSetting("setVoice","voice",function(){ if(!settings.voice){ try{window.speechSynthesis&&window.speechSynthesis.cancel();}catch(e){} } });
 bindSetting("setBeat","beat",function(){ if(done){refreshBestLine();} else { startTimer(); refreshBestLine(); } if(!settings.beat){ timeVal.textContent="–"; bestLine.textContent=""; } });
 
+/* ---------- Peek usable + Rewards window ---------- */
+document.getElementById("peekBtn").addEventListener("click",function(){
+  if(done||RW.peeks<=0) return;
+  var target = mode==="missing" ? missingWord : words[placedCount];
+  if(!target) return;
+  RW.peeks--; rwSave();
+  var letter=target.replace(/[^A-Za-z]/g,"").charAt(0).toUpperCase();
+  var out=document.getElementById("peekOut");
+  out.textContent="First letter: "+letter;
+  speak("First letter "+letter);
+  rwUpdatePeek();
+});
+var rwVeil=document.getElementById("rewardsVeil");
+document.getElementById("rewardsBtn").addEventListener("click",function(){ rwCheck(false); rwVeil.hidden=false; document.getElementById("rewardsClose").focus(); });
+function closeRewards(){ rwVeil.hidden=true; document.getElementById("rewardsBtn").focus(); }
+document.getElementById("rewardsClose").addEventListener("click",closeRewards);
+rwVeil.addEventListener("click",function(e){ if(e.target===rwVeil) closeRewards(); });
+document.querySelectorAll(".rw-tab[data-rwtab]").forEach(function(b){
+  b.addEventListener("click",function(){
+    if(!b.dataset.rwtab||b.closest(".rw-item")) return;
+    rwTab=b.dataset.rwtab;
+    document.querySelectorAll(".rw-tab[data-rwtab]").forEach(function(x){ if(!x.closest(".rw-item")) x.setAttribute("aria-pressed", x===b?"true":"false"); });
+    rwRender();
+  });
+});
+rwApplyTheme();
+
 /* ---------- Explainer — one tap beneath the face ---------- */
 var veil=document.getElementById("explainerVeil");
 document.getElementById("howBtn").addEventListener("click",function(){ veil.hidden=false; document.getElementById("explainerClose").focus(); });
 function closeExplainer(){ veil.hidden=true; document.getElementById("howBtn").focus(); }
 document.getElementById("explainerClose").addEventListener("click",closeExplainer);
 veil.addEventListener("click",function(e){ if(e.target===veil) closeExplainer(); });
-document.addEventListener("keydown",function(e){ if(e.key==="Escape" && !veil.hidden) closeExplainer(); });
+document.addEventListener("keydown",function(e){ if(e.key==="Escape" && !veil.hidden) closeExplainer(); if(e.key==="Escape" && !rwVeil.hidden) closeRewards(); });
 
 builtVal.textContent=built;
-window.__sb={ current:"", getMode:function(){return mode;}, isDone:function(){return done;} };
+window.__sb={ current:"", getMode:function(){return mode;}, isDone:function(){return done;}, rewards:function(){return RW;} };
+rwCheck(false);
 newRound();
 })();
 </script>
