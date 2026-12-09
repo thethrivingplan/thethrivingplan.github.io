@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Sentence Builder</title>
+<style>
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2rem;}
+  :root{
+    --bg:#eef3e6; --bg-deep:#dce8cf; --ink:#1d2a1a; --ink-soft:#4c5c48;
+    --panel:#ffffff; --card:#ffffff; --card-line:#b9c9a8;
+    --accent:#2e7d46; --accent-ink:#ffffff; --tile:#fff8dc; --tile-ink:#26301f; --tile-edge:#c9b96a;
+    --line-bg:#ffffff; --good:#2e7d46;
+    --shadow:0 10px 28px rgba(30,50,25,.20);
+    color-scheme:light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0f1a10; --bg-deep:#0a120a; --ink:#eef5e6; --ink-soft:#a9bfa0;
+      --panel:#162416; --card:#162416; --card-line:#3a5238;
+      --accent:#7fd08f; --accent-ink:#0d1f0d; --tile:#2a2f1a; --tile-ink:#f5efcf; --tile-edge:#8a7f45;
+      --line-bg:#162416; --good:#7fd08f;
+      --shadow:0 10px 28px rgba(0,0,0,.5);
+      color-scheme:dark;
+    }
+  }
+  body.hc{ --ink:#000000; --ink-soft:#1a1a1a; --card-line:#3d5233; --tile-edge:#6b5d14; }
+  @media (prefers-color-scheme: dark){ body.hc{ --ink:#ffffff; --ink-soft:#e8f2e0; --card-line:#9dc48d; --tile-edge:#e6d67a; } }
+  body.hc .tile, body.hc .placed-word{ border-width:3px; font-weight:800; }
+  body.hc .sentence-line{ border-width:3px; }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Comic Sans MS","Chalkboard SE","Segoe UI Rounded",Verdana,system-ui,sans-serif;
+    background:radial-gradient(120% 90% at 50% 0%, var(--bg) 0%, var(--bg-deep) 100%);
+    color:var(--ink);
+    height:100dvh; overflow:hidden;
+    display:flex; flex-direction:column; align-items:center;
+    padding:8px 12px 64px;
+    -webkit-tap-highlight-color:transparent;
+    letter-spacing:.03em;
+  }
+  .wrap{width:100%;max-width:560px;display:flex;flex-direction:column;gap:7px;flex:1;min-height:0;}
+  .hud{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;width:100%;}
+  .stat{line-height:1.05;}
+  .stat .k{font-size:.66rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);}
+  .stat .v{font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums;}
+  .titlebox{text-align:center;background:var(--accent);color:var(--accent-ink);border-radius:16px;padding:5px 16px 7px;box-shadow:var(--shadow);}
+  .titlebox .v{font-size:1.3rem;font-weight:800;line-height:1.1;}
+  .titlebox .k{font-size:.62rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;opacity:.85;}
+  .hud .right{text-align:right;}
+  .modes{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;}
+  .mode{border:2px solid var(--card-line);background:var(--card);color:var(--ink);border-radius:14px;padding:5px 10px;font:inherit;font-size:.92rem;font-weight:700;cursor:pointer;min-height:44px;line-height:1.15;}
+  .mode small{display:block;font-weight:600;color:var(--ink-soft);font-size:.66rem;}
+  .mode[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset;background:color-mix(in srgb, var(--accent) 14%, var(--card));}
+  .sentence-zone{background:var(--line-bg);border:2px solid var(--card-line);border-radius:18px;padding:10px 12px;box-shadow:var(--shadow);}
+  .zone-label{font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:5px;}
+  .sentence-line{display:flex;flex-wrap:wrap;gap:7px;align-items:center;min-height:58px;border:2px dashed var(--card-line);border-radius:12px;padding:8px;background:color-mix(in srgb, var(--accent) 6%, var(--line-bg));font-size:1.22rem;line-height:1.5;letter-spacing:.045em;}
+  .placed-word{font:inherit;font-size:1.18rem;font-weight:700;letter-spacing:.045em;background:var(--tile);color:var(--tile-ink);border:2.5px solid var(--accent);border-bottom-width:5px;border-radius:12px;padding:6px 11px;min-height:48px;cursor:pointer;}
+  .blank-slot{display:inline-flex;align-items:center;justify-content:center;min-width:74px;min-height:48px;border:3px dashed var(--accent);border-radius:12px;padding:6px 11px;font-weight:800;color:var(--ink-soft);background:color-mix(in srgb, var(--accent) 10%, var(--line-bg));}
+  .fixed-word{font-weight:700;padding:6px 2px;}
+  .hint-line{min-height:1.35em;font-size:.92rem;color:var(--ink-soft);text-align:center;line-height:1.35;}
+  .feedback{min-height:1.5em;text-align:center;font-size:1.08rem;font-weight:800;color:var(--good);line-height:1.3;}
+  .bank{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;align-content:flex-start;padding:4px 2px;flex:1;min-height:0;overflow:hidden;}
+  .tile{font:inherit;font-size:1.18rem;font-weight:700;letter-spacing:.045em;line-height:1.3;background:var(--tile);color:var(--tile-ink);border:2.5px solid var(--tile-edge);border-bottom-width:5px;border-radius:14px;padding:9px 14px;min-height:52px;min-width:52px;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.12);transition:transform .18s ease, opacity .18s ease;}
+  .tile:active{transform:scale(.96);}
+  .tile.wiggle{animation:wiggle .32s ease;}
+  @keyframes wiggle{0%,100%{transform:translateX(0);}25%{transform:translateX(-5px);}75%{transform:translateX(5px);}}
+  .tile.used{opacity:0;pointer-events:none;position:absolute;visibility:hidden;}
+  body.no-motion .tile, body.no-motion .placed-word{transition:none;}
+  body.no-motion .tile.wiggle{animation:none;outline:3px solid var(--accent);outline-offset:2px;}
+  .controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+  .btn{font:inherit;font-weight:800;border:none;cursor:pointer;border-radius:99px;padding:10px 20px;font-size:1rem;min-height:48px;}
+  .btn.primary{background:var(--accent);color:var(--accent-ink);box-shadow:var(--shadow);}
+  .btn.ghost{background:var(--card);color:var(--ink);border:2px solid var(--card-line);}
+  .btn[hidden]{display:none;}
+  .settings{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;}
+  .chip{display:inline-flex;align-items:center;gap:7px;border:2px solid var(--card-line);background:var(--card);border-radius:99px;padding:4px 11px;font-weight:700;font-size:.86rem;cursor:pointer;min-height:40px;}
+  .chip input{width:20px;height:20px;accent-color:var(--accent);margin:0;}
+  .bestline{text-align:center;font-size:.84rem;color:var(--ink-soft);min-height:1.1em;font-variant-numeric:tabular-nums;}
+  .free{text-align:center;font-size:.78rem;color:var(--ink-soft);font-weight:700;}
+  .explainer-veil{position:fixed;inset:0;z-index:50;background:rgba(10,18,8,.55);display:flex;align-items:center;justify-content:center;padding:16px;}
+  .explainer-veil[hidden]{display:none;}
+  .explainer{background:var(--panel);color:var(--ink);border:2.5px solid var(--card-line);border-radius:20px;box-shadow:var(--shadow);max-width:520px;width:100%;max-height:88dvh;overflow:auto;padding:20px 22px;line-height:1.55;letter-spacing:.03em;font-size:1.02rem;}
+  .explainer h2{margin:0 0 8px;font-size:1.35rem;line-height:1.2;}
+  .explainer h3{margin:14px 0 4px;font-size:1.05rem;}
+  .explainer p{margin:0 0 8px;}
+  .explainer .btn{margin-top:10px;}
+  @media (max-height:760px){ .titlebox .v{font-size:1.1rem;} .tile{font-size:1.05rem;min-height:48px;padding:7px 11px;} .sentence-line{font-size:1.08rem;min-height:50px;} .placed-word{font-size:1.05rem;min-height:44px;} }
+  @media (prefers-reduced-motion: reduce){ .tile{transition:none;} .tile.wiggle{animation:none;} }
+</style>
+<!-- ttp-app-kit -->
+<meta name="theme-color" content="#2e7d46">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sentence Builder">
+<!-- /ttp-app-kit -->
+</head>
+<body>
+<div class="wrap">
+  <div class="hud">
+    <div class="stat"><div class="k">Built</div><div class="v" id="builtVal">0</div></div>
+    <div class="titlebox"><div class="k">Word Game</div><div class="v">Sentence Builder</div></div>
+    <div class="stat right"><div class="k">Time</div><div class="v" id="timeVal">–</div></div>
+  </div>
+
+  <div class="modes" role="group" aria-label="Ways to play">
+    <button class="mode" type="button" data-mode="build" aria-pressed="true">Build<small>tap the words in order</small></button>
+    <button class="mode" type="button" data-mode="missing" aria-pressed="false">Missing Word<small>one word is hiding</small></button>
+    <button class="mode" type="button" data-mode="order" aria-pressed="false">Word Order<small>longer sentences</small></button>
+  </div>
+
+  <div class="sentence-zone">
+    <div class="zone-label" id="lineLabel">Your sentence</div>
+    <div class="sentence-line" id="sentenceLine" aria-live="polite" aria-label="Sentence you are building"></div>
+  </div>
+  <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+  <div class="hint-line" id="hintLine">Tap the words below, in the order they belong.</div>
+  <div class="bank" id="bank" role="group" aria-label="Word tiles"></div>
+
+  <div class="controls">
+    <button class="btn primary" id="nextBtn" type="button" hidden>Next sentence →</button>
+    <button class="btn ghost" id="againBtn" type="button">↻ Start this one over</button>
+    <button class="btn ghost" id="skipBtn" type="button">Skip →</button>
+  </div>
+  <div class="bestline" id="bestLine"></div>
+
+  <div class="settings" role="group" aria-label="Settings">
+    <label class="chip"><input type="checkbox" id="setContrast"> Contrast</label>
+    <label class="chip"><input type="checkbox" id="setMotion" checked> Motion</label>
+    <label class="chip"><input type="checkbox" id="setSound" checked> Sound</label>
+    <label class="chip"><input type="checkbox" id="setVoice" checked> Voice</label>
+    <label class="chip"><input type="checkbox" id="setBeat"> ⏱ Beat Your Time</label>
+    <button class="chip" type="button" id="howBtn" aria-haspopup="dialog">❓ How it works</button>
+  </div>
+  <div class="free">Free. Always free.</div>
+</div>
+
+<div class="explainer-veil" id="explainerVeil" hidden>
+  <div class="explainer" role="dialog" aria-modal="true" aria-labelledby="explainerTitle">
+    <h2 id="explainerTitle">How it works</h2>
+    <p>A sentence is taken apart into word tiles. Tap the tiles in the order they belong, and the sentence builds itself at the top of the screen.</p>
+    <p>As each word lands, the game says it out loud — and when the sentence is whole, it reads the whole thing. (The Voice setting turns the talking off. Everything the voice says is also right there on the screen to read.)</p>
+    <p>A word that doesn't belong just doesn't stick. No buzz, no points lost, no running out of time. Tap a word you've already placed to send it back and try again.</p>
+    <h3>What it practices</h3>
+    <p>Reading and building everyday sentences, one word at a time — noticing the order words go in, and hearing how a sentence sounds when it comes together.</p>
+    <h3>Made to be easy on the reader</h3>
+    <p>Big, well-spaced type. Large tiles. No timer, unless you turn on Beat Your Time yourself. The other ways to play — Missing Word and Word Order — work the same gentle way, with one word hiding, or with longer sentences.</p>
+    <button class="btn primary" type="button" id="explainerClose">Back to the game</button>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- Sentence bank — our own everyday sentences, short to long ---------- */
+var SHORT=[
+ "Birds sing in the morning.",
+ "The cat sleeps all day.",
+ "We eat soup for lunch.",
+ "The sun warms the garden.",
+ "Mom reads a story tonight.",
+ "The baby laughs out loud.",
+ "Dad makes tea for us.",
+ "The dog waits by the door.",
+ "Rain falls on the roof.",
+ "We bake bread on Sundays.",
+ "The bus stops right here.",
+ "Sam waves at his friend."
+];
+var MEDIUM=[
+ "The children play outside after lunch today.",
+ "My sister rides her bike to school.",
+ "The old dog sleeps beside the warm fire.",
+ "We plant tomatoes in the spring garden.",
+ "The teacher reads a book to the class.",
+ "Birds build a nest in the tall tree.",
+ "He carries the heavy bag up the stairs.",
+ "The baker sells fresh bread every morning.",
+ "Our friends come over for dinner on Friday.",
+ "The river runs slow and deep in summer.",
+ "She writes a letter to her grandmother.",
+ "The moon rises over the quiet hills tonight."
+];
+var LONG=[
+ "After the rain stops, we walk to the park together.",
+ "The little bird sings a sweet song while the sun comes up.",
+ "When dinner is ready, everyone sits down at the big table.",
+ "My grandfather tells a funny story and we all laugh together.",
+ "Before the sun goes down, the fishermen bring their boats home.",
+ "The children build a tall tower and cheer when it stands.",
+ "On Saturday morning, we ride our bikes down to the lake.",
+ "The kind nurse helps the old man walk across the room.",
+ "While the cake bakes, we set the table and make tea.",
+ "At the end of the day, the dog curls up and sleeps.",
+ "Because the wind is strong, the kites dance high in the sky.",
+ "The train rolls through the green fields toward the next town."
+];
+var ALL=SHORT.concat(MEDIUM).concat(LONG);
+var ACKS=["Lovely — that\u2019s a whole sentence!","You built it! Well done.","That reads just right. Nice work!","Beautiful. Every word in its place.","You did it — sentence complete!"];
+var HINTS={build:"Tap the words below, in the order they belong.",missing:"Which word belongs in the empty space?",order:"A longer one — tap the words in the order they belong."};
+
+/* ---------- Settings (this device only) ---------- */
+var settings={contrast:false,motion:true,sound:true,voice:true,beat:false};
+try{
+  var saved=JSON.parse(localStorage.getItem("sb-settings")||"null");
+  if(saved){ for(var k in settings) if(typeof saved[k]==="boolean") settings[k]=saved[k]; }
+}catch(e){}
+if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches && !saved){ settings.motion=false; }
+function saveSettings(){ try{localStorage.setItem("sb-settings",JSON.stringify(settings));}catch(e){} }
+
+/* ---------- State ---------- */
+var mode="build";
+var bankIdx={build:0,missing:0,order:0};
+var words=[], tiles=[], placedCount=0, done=false;
+var missingIdx=-1, missingWord="";
+var built=0; try{ built=parseInt(localStorage.getItem("sb-built")||"0",10)||0; }catch(e){}
+var startTs=null, timerId=null, elapsed=0;
+
+var lineEl=document.getElementById("sentenceLine");
+var bankEl=document.getElementById("bank");
+var feedbackEl=document.getElementById("feedback");
+var hintEl=document.getElementById("hintLine");
+var builtVal=document.getElementById("builtVal");
+var timeVal=document.getElementById("timeVal");
+var bestLine=document.getElementById("bestLine");
+var nextBtn=document.getElementById("nextBtn");
+
+function poolFor(m){
+  if(m==="order") return LONG;
+  if(m==="missing") return ALL;
+  return ALL; /* build runs short -> long in bank order */
+}
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+function fmt(s){ var m=Math.floor(s/60), r=Math.floor(s%60), t=Math.floor((s%1)*10); return m+":"+(r<10?"0":"")+r+"."+t; }
+function loadBest(m){ try{ var v=localStorage.getItem("sb-best-"+m); return v==null?null:parseFloat(v);}catch(e){return null;} }
+function saveBest(m,s){ try{localStorage.setItem("sb-best-"+m,String(s));}catch(e){} }
+
+/* ---------- Voice & sound ---------- */
+function speak(text){
+  if(!settings.voice) return;
+  try{
+    if(!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(text);
+    u.rate=0.95;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+var audioCtx=null;
+function pop(final){
+  if(!settings.sound) return;
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    var t=audioCtx.currentTime, o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type="sine"; o.frequency.setValueAtTime(final?660:520,t);
+    if(final) o.frequency.setValueAtTime(880,t+0.09);
+    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.12,t+0.015); g.gain.exponentialRampToValueAtTime(0.0001,t+(final?0.28:0.12));
+    o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+0.32);
+  }catch(e){}
+}
+
+/* ---------- Timer (Beat Your Time — opt-in only) ---------- */
+function startTimer(){
+  stopTimer(); elapsed=0;
+  if(!settings.beat){ timeVal.textContent="–"; return; }
+  startTs=Date.now();
+  timeVal.textContent="0:00";
+  timerId=setInterval(function(){ elapsed=(Date.now()-startTs)/1000; timeVal.textContent=fmt(elapsed); },250);
+}
+function stopTimer(){ if(timerId){clearInterval(timerId); timerId=null;} if(startTs){ elapsed=(Date.now()-startTs)/1000; } }
+function refreshBestLine(){
+  if(!settings.beat){ bestLine.textContent=""; return; }
+  var b=loadBest(mode);
+  bestLine.textContent="Beat Your Time — best for this way of playing: "+(b==null?"not set yet":fmt(b));
+}
+
+/* ---------- Round setup ---------- */
+function newRound(){
+  done=false; placedCount=0; feedbackEl.textContent=""; nextBtn.hidden=true;
+  var pool=poolFor(mode);
+  var sentence=pool[bankIdx[mode]%pool.length];
+  words=sentence.replace(/[.!?]$/,"").split(" ");
+  /* keep the closing punctuation on the last word for display */
+  var punct=sentence.match(/[.!?]$/) ? sentence.slice(-1) : ".";
+  words[words.length-1]=words[words.length-1]+punct;
+  hintEl.textContent=HINTS[mode];
+  document.getElementById("lineLabel").textContent = mode==="missing" ? "Finish this sentence" : "Your sentence";
+  if(mode==="missing"){ setupMissing(); } else { setupBuild(); }
+  startTimer(); refreshBestLine();
+  window.__sb.current=sentence;
+}
+function makeTile(word, onTap){
+  var b=document.createElement("button");
+  b.type="button"; b.className="tile"; b.textContent=word;
+  b.setAttribute("aria-label", word.replace(/[.!?]$/,""));
+  b.addEventListener("click",function(){ onTap(b,word); });
+  return b;
+}
+function setupBuild(){
+  lineEl.innerHTML=""; bankEl.innerHTML="";
+  var ph=document.createElement("span"); ph.id="linePlaceholder"; ph.textContent="…"; ph.style.color="var(--ink-soft)"; lineEl.appendChild(ph);
+  tiles=shuffle(words.map(function(w,i){return {word:w, orig:i, used:false};}));
+  tiles.forEach(function(t){
+    t.el=makeTile(t.word,function(){ tapTile(t); });
+    bankEl.appendChild(t.el);
+  });
+}
+function tapTile(t){
+  if(done||t.used) return;
+  if(t.word===words[placedCount]){
+    t.used=true; t.el.classList.add("used");
+    var ph=document.getElementById("linePlaceholder"); if(ph) ph.remove();
+    var pw=document.createElement("button");
+    pw.type="button"; pw.className="placed-word"; pw.textContent=t.word;
+    pw.setAttribute("aria-label", t.word.replace(/[.!?]$/,"")+" — tap to send back");
+    pw.dataset.placedIndex=placedCount;
+    pw.addEventListener("click",function(){ sendBack(parseInt(pw.dataset.placedIndex,10)); });
+    lineEl.appendChild(pw);
+    placedCount++; pop(false); speak(t.word.replace(/[.!?]$/,""));
+    if(placedCount>=words.length) complete();
+  } else {
+    /* gentle: it just doesn't stick */
+    t.el.classList.remove("wiggle"); void t.el.offsetWidth; t.el.classList.add("wiggle");
+    setTimeout(function(){ t.el.classList.remove("wiggle"); },380);
+  }
+}
+function sendBack(fromIdx){
+  if(done) return;
+  /* send that word and everything after it back to the bank */
+  var placed=lineEl.querySelectorAll(".placed-word");
+  for(var i=placed.length-1;i>=fromIdx;i--){
+    var w=placed[i].textContent;
+    for(var j=0;j<tiles.length;j++){ if(tiles[j].used && tiles[j].word===w){ tiles[j].used=false; tiles[j].el.classList.remove("used"); break; } }
+    placed[i].remove();
+  }
+  placedCount=fromIdx;
+  if(placedCount===0 && !document.getElementById("linePlaceholder")){
+    var ph=document.createElement("span"); ph.id="linePlaceholder"; ph.textContent="…"; ph.style.color="var(--ink-soft)"; lineEl.appendChild(ph);
+  }
+}
+function setupMissing(){
+  lineEl.innerHTML=""; bankEl.innerHTML="";
+  missingIdx=1+Math.floor(Math.random()*(words.length-2>1?words.length-2:1));
+  if(words.length<3) missingIdx=1;
+  missingWord=words[missingIdx];
+  words.forEach(function(w,i){
+    if(i===missingIdx){
+      var s=document.createElement("span"); s.className="blank-slot"; s.id="blankSlot"; s.textContent=" ? "; s.setAttribute("aria-label","missing word"); lineEl.appendChild(s);
+    } else {
+      var f=document.createElement("span"); f.className="fixed-word"; f.textContent=w; lineEl.appendChild(f);
+    }
+  });
+  var others=shuffle(ALL.join(" ").replace(/[.!?]/g,"").split(" ").filter(function(w){return w.toLowerCase()!==missingWord.replace(/[.!?]$/,"").toLowerCase();}));
+  var opts=shuffle([missingWord, others[0], others[1]]);
+  opts.forEach(function(w){
+    var el=makeTile(w,function(btn){ tapMissing(btn,w); });
+    bankEl.appendChild(el);
+  });
+}
+function tapMissing(btn,w){
+  if(done) return;
+  if(w===missingWord){
+    var slot=document.getElementById("blankSlot");
+    if(slot){ slot.textContent=w; slot.className="placed-word"; slot.style.cursor="default"; }
+    btn.classList.add("used");
+    pop(false); speak(w.replace(/[.!?]$/,""));
+    complete();
+  } else {
+    btn.classList.remove("wiggle"); void btn.offsetWidth; btn.classList.add("wiggle");
+    setTimeout(function(){ btn.classList.remove("wiggle"); },380);
+  }
+}
+function complete(){
+  done=true; stopTimer();
+  built++; builtVal.textContent=built;
+  try{ localStorage.setItem("sb-built",String(built)); }catch(e){}
+  var full=words.join(" ");
+  feedbackEl.textContent=ACKS[Math.floor(Math.random()*ACKS.length)];
+  pop(true); speak(full);
+  if(settings.beat){
+    var prev=loadBest(mode);
+    if(prev==null||elapsed<prev){ saveBest(mode,elapsed); bestLine.textContent="New best time: "+fmt(elapsed)+"!"; }
+    else bestLine.textContent="Your time: "+fmt(elapsed)+" — best is still "+fmt(prev)+".";
+    timeVal.textContent=fmt(elapsed);
+  }
+  nextBtn.hidden=false;
+}
+
+/* ---------- Controls ---------- */
+document.querySelectorAll(".mode").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    mode=btn.dataset.mode;
+    document.querySelectorAll(".mode").forEach(function(b){ b.setAttribute("aria-pressed", b===btn?"true":"false"); });
+    newRound();
+  });
+});
+nextBtn.addEventListener("click",function(){ bankIdx[mode]++; newRound(); });
+document.getElementById("skipBtn").addEventListener("click",function(){ bankIdx[mode]++; newRound(); });
+document.getElementById("againBtn").addEventListener("click",function(){ newRound(); });
+
+function bindSetting(id,key,apply){
+  var el=document.getElementById(id);
+  el.checked=settings[key];
+  el.addEventListener("change",function(){ settings[key]=el.checked; saveSettings(); if(apply) apply(); });
+  if(apply) apply();
+}
+bindSetting("setContrast","contrast",function(){ document.body.classList.toggle("hc",settings.contrast); });
+bindSetting("setMotion","motion",function(){ document.body.classList.toggle("no-motion",!settings.motion); });
+bindSetting("setSound","sound",null);
+bindSetting("setVoice","voice",function(){ if(!settings.voice){ try{window.speechSynthesis&&window.speechSynthesis.cancel();}catch(e){} } });
+bindSetting("setBeat","beat",function(){ if(done){refreshBestLine();} else { startTimer(); refreshBestLine(); } if(!settings.beat){ timeVal.textContent="–"; bestLine.textContent=""; } });
+
+/* ---------- Explainer — one tap beneath the face ---------- */
+var veil=document.getElementById("explainerVeil");
+document.getElementById("howBtn").addEventListener("click",function(){ veil.hidden=false; document.getElementById("explainerClose").focus(); });
+function closeExplainer(){ veil.hidden=true; document.getElementById("howBtn").focus(); }
+document.getElementById("explainerClose").addEventListener("click",closeExplainer);
+veil.addEventListener("click",function(e){ if(e.target===veil) closeExplainer(); });
+document.addEventListener("keydown",function(e){ if(e.key==="Escape" && !veil.hidden) closeExplainer(); });
+
+builtVal.textContent=built;
+window.__sb={ current:"", getMode:function(){return mode;}, isDone:function(){return done;} };
+newRound();
+})();
+</script>
+<script id="ttp-app-sw">if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+<!-- ============================================================================
+  TTP SHARE DOOR — estate-wide reusable snippet (fragment, NOT a standalone page)
+  Source of truth: the start-page template (start-page/index.html) carries the
+  same Share control inline in its Everything-app details section; this file is
+  the parameterized form for every OTHER page.
+
+  THE PAIR OF DOORS (Tristan's rule, Dec 3, 2026: no standalone piece ever
+  strands its holder — even a single downloaded game app carries the road home):
+    1. SHARE — shares THIS page: its own canonical URL on
+       thethrivingplan.github.io (derived from the page's location) and its
+       own document title. navigator.share first; clipboard fallback with a
+       "Link copied ✓" flash on the button; final fallback shows the URL as
+       selectable text in the toast.
+    2. START — 🏠 Start, home to https://thethrivingplan.github.io/ , in the
+       exact form of the estate cornerdock — supplied ONLY when the page has
+       no cornerdock of its own.
+
+  INSERTION CONTRACT (for the bulk rollout pass):
+    * Inject this whole block VERBATIM, exactly once per page, immediately
+      BEFORE the closing </body> tag. Anchor to search for: "</body>".
+      No other anchor is needed; the snippet is position:fixed and brings its
+      own styles and script. Do not edit ids/classes — the script finds the
+      page's existing dock by the class ".cornerdock".
+    * Page HAS a cornerdock (<div class="cornerdock"> with 🏠 Start /
+      📚 My Library): the script removes its own Start door and folds the
+      Share button INTO the existing dock (appended after My Library, class
+      switched to the page's own .dockbtn styling). Net change on such pages:
+      one 📤 Share button in the dock.
+    * Page has NO cornerdock (standalone games/apps especially): the snippet
+      renders the pair itself — a fixed bottom-right pill row in the exact
+      cornerdock position/family: [🏠 Start] [📤 Share].
+    * The Start page itself is exempt from the Start half (it IS Start); it
+      carries the Share control inline in its app details section instead.
+    * Idempotence: the script sets window.__ttpShareDoorWired and no-ops if
+      run twice; the rollout should still inject only once per page (marker:
+      the comment "TTP SHARE DOOR" / id "ttp-share-door").
+============================================================================= -->
+<style id="ttp-share-door-css">
+  .ttp-sharedoor{position:fixed;z-index:60;display:flex;gap:.45rem;align-items:center;right:calc(.65rem + env(safe-area-inset-right));bottom:calc(.65rem + env(safe-area-inset-bottom));}
+  .ttp-sd-btn{font-family:inherit;font-size:.92rem;cursor:pointer;text-decoration:none;padding:.55rem .85rem;border-radius:999px;border:2px solid var(--accent,#2f5fb3);background:var(--panel,#ffffff);color:var(--ink,#0a1120);box-shadow:0 6px 14px -4px rgba(2,4,16,.55);line-height:1.2;}
+  .ttp-sd-btn:active{background:var(--panel-act,#e3e6ff);}
+  .ttp-sd-toast{position:fixed;z-index:61;right:calc(.65rem + env(safe-area-inset-right));bottom:calc(3.6rem + env(safe-area-inset-bottom));max-width:86vw;display:none;padding:.6rem .85rem;border-radius:12px;border:2px solid var(--accent,#2f5fb3);background:var(--panel,#ffffff);color:var(--ink,#0a1120);box-shadow:0 6px 14px -4px rgba(2,4,16,.55);font-size:.92rem;line-height:1.35;word-break:break-all;}
+  .ttp-sd-toast.ttp-sd-show{display:block;}
+</style>
+<div class="ttp-sharedoor" id="ttp-share-door">
+  <a class="ttp-sd-btn" id="ttp-sd-start" href="https://thethrivingplan.github.io/">🏠 Start</a>
+  <button type="button" class="ttp-sd-btn" id="ttp-sd-share">📤 Share</button>
+</div>
+<div class="ttp-sd-toast" id="ttp-sd-toast" role="status" aria-live="polite"></div>
+<script id="ttp-share-door-js">
+(function(){
+  if(window.__ttpShareDoorWired) return;
+  window.__ttpShareDoorWired=true;
+  var shareBtn=document.getElementById('ttp-sd-share');
+  if(!shareBtn) return;
+  var wrap=document.getElementById('ttp-share-door');
+  var startDoor=document.getElementById('ttp-sd-start');
+  var toast=document.getElementById('ttp-sd-toast');
+  var dock=document.querySelector('.cornerdock');
+  if(dock){
+    /* The page already carries the road home — fold Share in beside it and
+       drop this snippet's own Start door. */
+    if(startDoor&&startDoor.parentNode){ startDoor.parentNode.removeChild(startDoor); }
+    shareBtn.className='dockbtn';
+    dock.appendChild(shareBtn);
+    if(wrap&&wrap.parentNode){ wrap.parentNode.removeChild(wrap); }
+  }
+  function pageUrl(){
+    var c=document.querySelector('link[rel="canonical"]');
+    if(c&&c.href){ return c.href; }
+    var path=window.location.pathname||'/';
+    path=path.replace(/index\.html$/,'').replace(/start-page\.html$/,'');
+    if(path===''){ path='/'; }
+    return 'https://thethrivingplan.github.io'+path;
+  }
+  var SHARE_URL=pageUrl();
+  var SHARE_TITLE=document.title||'The Thriving Plan';
+  var SHARE_TEXT=SHARE_TITLE+' — The Thriving Plan. Free. Always free.';
+  if(SHARE_URL==='https://thethrivingplan.github.io/'){
+    SHARE_TITLE='The Thriving Plan — Everything';
+    SHARE_TEXT='Everything, the whole thing in one app. Free. Always free.';
+  }
+  var shareLabel=shareBtn.textContent;
+  var revertTimer=null, toastTimer=null;
+  function flashButton(t){
+    shareBtn.textContent=t;
+    if(revertTimer){ clearTimeout(revertTimer); }
+    revertTimer=setTimeout(function(){ shareBtn.textContent=shareLabel; },3000);
+  }
+  function showToast(t,ms){
+    if(!toast) return;
+    toast.textContent=t;
+    toast.classList.add('ttp-sd-show');
+    if(toastTimer){ clearTimeout(toastTimer); }
+    toastTimer=setTimeout(function(){ toast.classList.remove('ttp-sd-show'); },ms||3500);
+  }
+  shareBtn.addEventListener('click',function(){
+    if(navigator.share){
+      navigator.share({title:SHARE_TITLE,text:SHARE_TEXT,url:SHARE_URL}).then(function(){
+        showToast('Shared — thank you for passing it on.');
+      }).catch(function(){});
+      return;
+    }
+    function copied(){
+      flashButton('Link copied ✓');
+      showToast('The link is copied — paste it anywhere to pass it on.');
+    }
+    function showUrl(){
+      flashButton('Copy this link:');
+      if(toast){
+        toast.textContent=SHARE_URL;
+        toast.style.userSelect='all';
+        toast.style.webkitUserSelect='all';
+        toast.classList.add('ttp-sd-show');
+        if(toastTimer){ clearTimeout(toastTimer); }
+        toastTimer=setTimeout(function(){ toast.classList.remove('ttp-sd-show'); },10000);
+      }
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(SHARE_URL).then(copied,showUrl);
+    } else {
+      try{
+        var ta=document.createElement('textarea');
+        ta.value=SHARE_URL;
+        ta.style.position='fixed';
+        ta.style.opacity='0';
+        document.body.appendChild(ta);
+        ta.select();
+        var okCopy=document.execCommand('copy');
+        document.body.removeChild(ta);
+        if(okCopy){ copied(); } else { showUrl(); }
+      }catch(e){ showUrl(); }
+    }
+  });
+})();
+</script>
+<!-- ===== /TTP SHARE DOOR ===== -->
+</body>
+</html>
