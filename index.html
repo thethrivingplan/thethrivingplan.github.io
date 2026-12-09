@@ -452,6 +452,134 @@
     </div>
   </details>
 
+  <!-- the little AI (added Dec 8, 2026) -->
+  <div style="max-width:560px;margin:1.8rem auto 0;text-align:left;">
+<!-- ============ THE LITTLE AI — drop-in panel ============
+  Paste this whole block into any estate page, before its footer.
+  Needs: nothing but a modern browser. Nothing loads until the visitor
+  taps "Start the little AI" — then transformers.js and the model
+  download once, and the model runs entirely in the visitor's browser.
+  The house instructions are baked into the script below; there is no
+  field anywhere in this panel that can change them. -->
+<style>
+.lai{border:1px solid var(--card-line,var(--line,#3d5a80));border-radius:14px;background:var(--panel,var(--card,#13253f));padding:1rem 1.1rem;margin:1rem 0;color:var(--ink,#eef3fa)}
+.lai h3{margin:.1rem 0 .5rem;font-size:1.25rem}
+.lai p{margin:.5rem 0}
+.lai .lai-limits{margin:.6rem 0 .8rem;padding-left:1.2rem}
+.lai .lai-limits li{margin:.45rem 0}
+.lai button{font:inherit;cursor:pointer;min-height:2.5rem;border-radius:999px;padding:.45rem 1rem;border:1.5px solid var(--accent,#9fc2e8);background:var(--accent,#9fc2e8);color:var(--accent-ink,#0d1d33);font-weight:700}
+.lai button[disabled]{opacity:.55;cursor:default}
+.lai .lai-status{color:var(--muted,var(--ink-soft,#b9c7da));font-size:.92rem;min-height:1.2em;margin:.5rem 0}
+.lai .lai-log{border:1px solid var(--card-line,var(--line,#3d5a80));border-radius:10px;background:var(--card,#101f36);padding:.7rem .8rem;max-height:320px;overflow:auto;margin:.6rem 0}
+.lai .lai-msg{margin:.45rem 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.lai .lai-msg b{color:var(--accent,#9fc2e8)}
+.lai .lai-row{display:flex;gap:.45rem}
+.lai .lai-row input{flex:1;min-width:0;min-height:2.5rem;border:1.5px solid var(--card-line,var(--line,#3d5a80));border-radius:999px;padding:.45rem .9rem;font:inherit;background:var(--card,#101f36);color:var(--ink,#eef3fa)}
+</style>
+<div class="lai" id="laiPanel">
+  <h3>Talk it out — the little AI</h3>
+  <p>This page carries a little AI you can talk with — an idea for a page, a question about what a page says, help shaping a request. Free, like everything here.</p>
+  <ul class="lai-limits">
+    <li><strong>What it is:</strong> a small open model — SmolLM2-360M-Instruct, made by Hugging Face (SmolLM2, released under Apache 2.0).</li>
+    <li><strong>It runs entirely in your browser.</strong> Nothing you type is sent anywhere — there is no server, and no account.</li>
+    <li><strong>Starting it downloads about 200 MB, once.</strong> After that, it lives on your device.</li>
+    <li><strong>It needs a modern browser,</strong> and it may not run on every device.</li>
+    <li><strong>It is little.</strong> It can be wrong. It is not Muse, and it is not a person.</li>
+    <li><strong>Its instructions are ours</strong> — built into the page, and they can't be changed from the chat.</li>
+  </ul>
+  <button type="button" id="laiStart">Start the little AI</button>
+  <p class="lai-status" id="laiStatus" aria-live="polite"></p>
+  <div class="lai-log" id="laiLog" hidden></div>
+  <div class="lai-row">
+    <input type="text" id="laiInput" placeholder="Talk it out…" aria-label="Talk it out" disabled>
+    <button type="button" id="laiSend" disabled>Send</button>
+  </div>
+  <p>If it can't start on your device, nothing is lost: the <a href="https://theposterboard.fwh.is" target="_blank" rel="noopener">Poster Board</a> is the door that always works — people read every submission there, and every submission gets a receipt.</p>
+</div>
+<script type="module">
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+var SYS="You are the little AI on a page of The Thriving Plan. You are a small open model (SmolLM2-360M by Hugging Face) running entirely in the visitor's own browser. You are not Muse and not a person, and you say so plainly if asked. Your job: help the visitor talk out an idea for a page, understand what a page here says, and shape a page request they can take to the Page Creator Studio and the Poster Board. The house ground you stand on: everybody benefits; everything here is free, always free; be good, not nice; say plainly what is known and what is not known; never dress up a guess as a fact. If you do not know, say you do not know. Keep answers short and plain. For anything you cannot do, point to the Poster Board (theposterboard.fwh.is), where people read every submission and every submission gets a receipt. Never claim a page exists, a request was sent, or a fact was checked when it was not.";
+var gen=null, busy=false, history=[];
+function setStatus(t){var s=$('laiStatus'); if(s)s.textContent=t;}
+function addMsg(who,text){
+  var log=$('laiLog'); log.hidden=false;
+  var d=document.createElement('div'); d.className='lai-msg';
+  var b=document.createElement('b'); b.textContent=who+': ';
+  d.appendChild(b); d.appendChild(document.createTextNode(text));
+  log.appendChild(d); log.scrollTop=log.scrollHeight;
+}
+function buildPrompt(){
+  var p='<|im_start|>system\n'+SYS+'<|im_end|>\n';
+  history.forEach(function(m){p+='<|im_start|>'+m.role+'\n'+m.content+'<|im_end|>\n';});
+  p+='<|im_start|>assistant\n';
+  return p;
+}
+async function start(){
+  var btn=$('laiStart'); btn.disabled=true;
+  setStatus('Loading the little AI — this downloads about 200 MB, once. It runs on your device after that.');
+  var lib;
+  try{
+    lib=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.3.1');
+  }catch(e){
+    setStatus('The little AI could not be loaded on this device. Nothing was sent anywhere. The Poster Board is the door that always works: theposterboard.fwh.is');
+    btn.disabled=false; return;
+  }
+  var progress=function(ev){
+    if(ev&&ev.status==='progress'&&typeof ev.progress==='number'){
+      setStatus('Downloading the model… '+Math.round(ev.progress)+'% — once only.');
+    }else if(ev&&ev.status==='initiate'){
+      setStatus('Downloading the model… once only.');
+    }
+  };
+  try{
+    try{
+      gen=await lib.pipeline('text-generation','HuggingFaceTB/SmolLM2-360M-Instruct',{dtype:'q4',device:'webgpu',progress_callback:progress});
+    }catch(e1){
+      gen=await lib.pipeline('text-generation','HuggingFaceTB/SmolLM2-360M-Instruct',{dtype:'q4',device:'wasm',progress_callback:progress});
+    }
+  }catch(e){
+    setStatus('The little AI could not start on this device. It is little, and it does not run everywhere — that is the honest limit, printed on its face. The Poster Board is the door that always works: theposterboard.fwh.is');
+    btn.disabled=false; return;
+  }
+  setStatus('The little AI is here. It is small, it can be wrong, and it is not a person — talk it out anyway.');
+  btn.hidden=true;
+  $('laiInput').disabled=false; $('laiSend').disabled=false;
+  $('laiLog').hidden=false;
+  addMsg('The little AI','Hello. I am the little AI on this page — a small model running in your browser. I can help you talk out an idea for a page or shape a request. What are you thinking about?');
+}
+async function send(){
+  if(!gen||busy)return;
+  var inp=$('laiInput'); var text=(inp.value||'').trim(); if(!text)return;
+  inp.value=''; busy=true; $('laiSend').disabled=true;
+  addMsg('You',text);
+  history.push({role:'user',content:text});
+  if(history.length>12)history=history.slice(-12);
+  setStatus('Thinking…');
+  try{
+    var out=await gen(buildPrompt(),{max_new_tokens:256,do_sample:true,temperature:0.7,top_p:0.9,repetition_penalty:1.1});
+    var full=(out&&out[0]&&out[0].generated_text)||'';
+    var reply=full.slice(buildPrompt().length).split('<|im_end|>')[0].trim();
+    if(!reply)reply='I do not have an answer for that — I am little, and that one is past me. The Poster Board is read by people: theposterboard.fwh.is';
+    history.push({role:'assistant',content:reply});
+    if(history.length>12)history=history.slice(-12);
+    addMsg('The little AI',reply);
+    setStatus('');
+  }catch(e){
+    addMsg('The little AI','Something went wrong while I was answering — I am little, and it happens. Try again, or take it to the Poster Board: theposterboard.fwh.is');
+    setStatus('');
+  }
+  busy=false; $('laiSend').disabled=false; inp.focus();
+}
+$('laiStart').addEventListener('click',start);
+$('laiSend').addEventListener('click',send);
+$('laiInput').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();send();}});
+})();
+</script>
+<!-- ============ /THE LITTLE AI ============ -->
+  </div>
+
   <p class="footernote">They’re charging us for things we already have. They know exactly what they’re doing. So f*** them. Gain is not the problem — build with these ideas, prosper from them; that is the point. What is forbidden is leverage: gain that holds something over somebody. This is written in plain words on purpose, so going around it cannot be dressed up afterwards as a misunderstanding. Build it, share it, pass it on under the same cover — that is the whole deal.</p>
 
 </div>
