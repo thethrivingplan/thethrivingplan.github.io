@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Odd One Out</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+
+      :root {
+        --bg: #e9eefb;
+        --bg-deep: #d7e0f7;
+        --ink: #101c3d;
+        --ink-soft: #44538a;
+        --board: #1b2450;
+        --board-2: #232d63;
+        --accent: #ffb020;
+        --accent-ink: #241a00;
+        --good: #2fce6e;
+        --bad: #ff5252;
+        --card: #ffffff;
+        --card-line: #c3cfef;
+        --tile: #2a3772;
+        --tile-2: #333f7d;
+        --shadow: 0 18px 44px rgba(23, 35, 92, 0.28);
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #060d24;
+          --bg-deep: #04081a;
+          --ink: #eef2ff;
+          --ink-soft: #9aa9dd;
+          --board: #131b42;
+          --board-2: #1a2456;
+          --accent: #ffb020;
+          --accent-ink: #241a00;
+          --card: #101a3e;
+          --card-line: #2b3a75;
+          --tile: #232f66;
+          --tile-2: #2b387a;
+          --shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+          color-scheme: dark;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Nunito", system-ui, sans-serif;
+        background: radial-gradient(120% 90% at 50% 0%, var(--bg) 0%, var(--bg-deep) 100%);
+        color: var(--ink);
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 8px 12px 12px;
+        -webkit-tap-highlight-color: transparent;
+        overflow: hidden;
+      }
+
+      .wrap { width: 100%; max-width: 560px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+
+      /* ---------- HUD ---------- */
+      .hud {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 8px;
+      }
+      .hud .side { display: flex; align-items: center; gap: 8px; }
+      .hud .side.right { justify-content: flex-end; }
+      .stat { line-height: 1.05; }
+      .stat .k { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
+      .stat .v { font-family: "Bricolage Grotesque", "Nunito", sans-serif; font-size: 1.45rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+      .pips { display: flex; gap: 6px; align-items: center; justify-content: center; padding-top: 4px; }
+      .pip {
+        width: 16px; height: 16px; border-radius: 50%;
+        border: 2.5px solid var(--ink-soft);
+        background: transparent;
+      }
+      .pip.filled { background: var(--bad); border-color: var(--bad); }
+
+      .icon-btn {
+        width: 44px; height: 44px; min-height: 44px;
+        border-radius: 50%;
+        border: 2px solid var(--card-line);
+        background: var(--card);
+        color: var(--ink);
+        font-size: 1.15rem;
+        display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer;
+      }
+      .icon-btn:active { transform: scale(0.93); }
+
+      /* ---------- Board ---------- */
+      .board-zone { position: relative; width: min(94vw, 430px); }
+      .board {
+        border-radius: 26px;
+        background: radial-gradient(circle at 50% 38%, var(--board-2) 0%, var(--board) 68%, color-mix(in srgb, var(--board) 78%, #000) 100%);
+        box-shadow: var(--shadow), inset 0 0 60px rgba(0,0,0,0.3);
+        padding: 14px;
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .board.shake { animation: shake 0.32s ease; }
+      @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        20% { transform: translateX(-7px); }
+        45% { transform: translateX(6px); }
+        70% { transform: translateX(-4px); }
+        90% { transform: translateX(3px); }
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 9px;
+      }
+      .tile {
+        aspect-ratio: 1 / 1;
+        border: none;
+        border-radius: 16px;
+        background: linear-gradient(145deg, var(--tile-2), var(--tile));
+        box-shadow: inset 0 0 0 1.5px rgba(190, 205, 255, 0.22), 0 3px 8px rgba(0,0,0,0.25);
+        cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        padding: 0;
+        min-height: 0;
+        position: relative;
+        font-family: "Bricolage Grotesque", "Nunito", sans-serif;
+        color: #f2f5ff;
+      }
+      .tile:active { filter: brightness(1.25); }
+      .tile .glyph { font-weight: 800; line-height: 1; pointer-events: none; }
+      .tile .shape { pointer-events: none; flex: none; }
+      .tile.hit { box-shadow: 0 0 0 4px var(--good), 0 0 22px rgba(47, 206, 110, 0.85); filter: brightness(1.35); }
+      .tile.miss { cursor: default; filter: brightness(0.72); box-shadow: inset 0 0 0 2.5px var(--bad); }
+      .tile.miss::after {
+        content: "✕";
+        position: absolute; inset: 0;
+        display: flex; align-items: center; justify-content: center;
+        color: var(--bad);
+        font-size: 1.5rem; font-weight: 900;
+        text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+      }
+
+      /* ---------- Overlay panels ---------- */
+      .veil {
+        position: absolute; inset: 0; z-index: 10;
+        border-radius: 26px;
+        background: color-mix(in srgb, var(--board) 86%, transparent);
+        backdrop-filter: blur(3px);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; padding: 8%;
+        color: #eef2ff;
+      }
+      .veil[hidden] { display: none; }
+      .veil h2 { font-family: "Bricolage Grotesque", sans-serif; font-size: clamp(1.5rem, 6.4vw, 2.2rem); font-weight: 800; margin: 0 0 6px; line-height: 1.05; }
+      .veil p { margin: 0 0 14px; font-weight: 700; color: #b9c6f5; font-size: clamp(0.9rem, 3.6vw, 1.02rem); line-height: 1.45; }
+      .veil .big-emoji { font-size: 2.4rem; margin-bottom: 6px; }
+      .result-grid { display: flex; gap: 18px; margin: 2px 0 8px; }
+      .result-grid .r { line-height: 1.1; }
+      .result-grid .r .rv { font-family: "Bricolage Grotesque", sans-serif; font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .result-grid .r .rk { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #9fb0ea; }
+      .best-line { margin: 0 0 14px; font-weight: 800; color: #ffd97a; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+
+      .btn {
+        font-family: "Nunito", sans-serif;
+        font-weight: 900;
+        border: none; cursor: pointer;
+        border-radius: 99px;
+        padding: 12px 26px;
+        font-size: 1.05rem;
+        min-height: 48px;
+      }
+      .btn.primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 8px 22px rgba(255, 176, 32, 0.4); }
+      .btn.primary:active { transform: scale(0.96); }
+      .btn.ghost { background: transparent; color: #cdd8ff; border: 2px solid rgba(190, 205, 255, 0.45); }
+      .btn-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+      /* ---------- "How it works" door + explainer (one tap beneath the face) ---------- */
+      .how-btn {
+        border: 2px solid var(--card-line); background: var(--card); color: var(--ink);
+        border-radius: 99px; padding: 6px 15px; font-family: "Nunito", sans-serif;
+        font-weight: 900; font-size: 0.95rem; cursor: pointer; min-height: 40px;
+      }
+      .how-veil {
+        position: fixed; inset: 0; z-index: 40;
+        background: color-mix(in srgb, var(--board) 88%, transparent);
+        backdrop-filter: blur(3px);
+        display: flex; align-items: center; justify-content: center;
+        padding: 18px;
+      }
+      .how-veil[hidden] { display: none; }
+      .how-panel {
+        width: 100%; max-width: 480px; max-height: 100%;
+        overflow-y: auto;
+        text-align: center; color: #eef2ff;
+      }
+      .how-panel h2 { font-family: "Bricolage Grotesque", sans-serif; font-size: clamp(1.4rem, 6vw, 2rem); font-weight: 800; margin: 0 0 10px; line-height: 1.05; }
+      .how-panel p { margin: 0 0 10px; font-weight: 700; color: #b9c6f5; font-size: clamp(0.88rem, 3.5vw, 1rem); line-height: 1.5; }
+      .how-panel p b { color: #eef2ff; }
+      .how-panel .btn { margin-top: 4px; }
+
+      /* ---------- Below-board controls ---------- */
+      .controls { width: 100%; display: flex; flex-direction: column; gap: 7px; align-items: center; }
+      .mode-group { width: 100%; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+      .mode-group-label { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 0 2px; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); }
+      .mode-group-label .group-best { letter-spacing: 0.03em; text-transform: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .modes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+      .mode {
+        border: 2px solid var(--card-line);
+        background: var(--card);
+        color: var(--ink);
+        border-radius: 16px;
+        padding: 6px 12px;
+        font-size: 0.95rem;
+        font-family: "Nunito", sans-serif;
+        font-weight: 900;
+        cursor: pointer;
+        min-height: 48px;
+        line-height: 1.15;
+        text-align: left;
+      }
+      .mode small { display: block; font-weight: 800; color: var(--ink-soft); font-size: 0.72rem; }
+      .mode[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--card)); box-shadow: 0 0 0 2px var(--accent) inset; }
+      .free-line { color: var(--ink-soft); font-weight: 800; font-size: 0.82rem; margin: 2px 0 0; }
+
+      /* ---------- Settings & accessibility ---------- */
+      .eyes-line { max-width: 480px; text-align: center; color: var(--ink-soft); font-weight: 700; font-size: 0.85rem; line-height: 1.4; margin: 0; }
+      body.hc { --tile: #0c1338; --tile-2: #2b3a96; --card-line: #5a6cae; }
+      body.hc .tile { box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.9), 0 3px 8px rgba(0, 0, 0, 0.45); }
+      body.hc .tile .glyph { font-weight: 900; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6); }
+      body.hc .pip { border-color: var(--ink); }
+      body.hc .board { box-shadow: var(--shadow), inset 0 0 0 3px rgba(255, 255, 255, 0.55), inset 0 0 60px rgba(0, 0, 0, 0.3); }
+      body.still .board.shake { animation: none; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .board.shake { animation: none; }
+      }
+    </style>
+  <!-- ttp-app-kit -->
+<meta name="theme-color" content="#101d33">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Odd One Out">
+<!-- /ttp-app-kit -->
+</head>
+  <body>
+    <div class="wrap">
+      <!-- HUD -->
+      <div class="hud">
+        <div class="side">
+          <div class="stat">
+            <div class="k">Round</div>
+            <div class="v" id="roundVal">–</div>
+          </div>
+        </div>
+        <div class="stat" style="text-align:center">
+          <div class="k">Time</div>
+          <div class="v" id="timeVal">0:00.0</div>
+          <div class="pips" id="pips" aria-label="Mistakes">
+            <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+          </div>
+        </div>
+        <div class="side right">
+          <div class="stat" style="text-align:right">
+            <div class="k">Cleared</div>
+            <div class="v" id="clearedVal">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Board -->
+      <div class="board-zone">
+        <div class="board" id="board">
+          <div class="grid" id="grid" role="group" aria-label="Tile field"></div>
+        </div>
+
+        <!-- Start veil -->
+        <div class="veil" id="startVeil">
+          <div class="big-emoji" aria-hidden="true">🔍</div>
+          <h2>Odd One Out</h2>
+          <p>One tile is different. Tap it.<br />Three misses ends the run.</p>
+          <button class="btn primary" id="startBtn" type="button">▶&nbsp; Start</button>
+        </div>
+
+        <!-- End veil -->
+        <div class="veil" id="endVeil" hidden>
+          <div class="big-emoji" aria-hidden="true">🏁</div>
+          <h2>Run over</h2>
+          <div class="result-grid">
+            <div class="r"><div class="rv" id="endRounds">0</div><div class="rk">Rounds</div></div>
+            <div class="r"><div class="rv" id="endTime">0:00.0</div><div class="rk">Time</div></div>
+            <div class="r"><div class="rv" id="endMiss">0</div><div class="rk">Misses</div></div>
+          </div>
+          <p class="best-line" id="endBest"></p>
+          <div class="btn-row">
+            <button class="btn primary" id="againBtn" type="button">Play again</button>
+            <button class="btn ghost" id="changeBtn" type="button">Change game</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <div class="mode-group">
+          <div class="mode-group-label"><span>Game</span><span class="group-best" id="bestReadout"></span></div>
+          <div class="modes" role="group" aria-label="Game variation">
+            <button class="mode" type="button" data-mode="shapes" aria-pressed="true">Shapes<small>one is bigger… or smaller</small></button>
+            <button class="mode" type="button" data-mode="colors" aria-pressed="false">Colors<small>one shade is off</small></button>
+            <button class="mode" type="button" data-mode="letters" aria-pressed="false">Letters<small>one glyph is wrong</small></button>
+          </div>
+        </div>
+        <div class="mode-group">
+          <div class="mode-group-label"><span>Settings</span></div>
+          <div class="modes" role="group" aria-label="Settings">
+            <button class="mode set-chip" type="button" data-set="contrast" aria-pressed="false">Contrast<small>Off</small></button>
+            <button class="mode set-chip" type="button" data-set="motion" aria-pressed="true">Motion<small>On</small></button>
+            <button class="mode set-chip" type="button" data-set="sound" aria-pressed="true">Sound<small>On</small></button>
+            <button class="mode set-chip" type="button" data-set="voice" aria-pressed="false">Voice<small>Off</small></button>
+          </div>
+        </div>
+        <div>
+          <button class="how-btn" id="howBtn" type="button">How it works</button>
+        </div>
+        <p class="eyes-line">This one is an eyes-only game — the difference is something you see.</p>
+        <p class="free-line">Free. Always free.</p>
+      </div>
+    </div>
+
+    <!-- "How it works" explainer — one tap beneath the face; the game underneath is untouched while it's open. -->
+    <div class="how-veil" id="howVeil" hidden>
+      <div class="how-panel" role="dialog" aria-modal="true" aria-labelledby="howTitle">
+        <h2 id="howTitle">How it works</h2>
+        <p>Every field of tiles has <b>one tile that's different</b> from all the rest. Tap it to clear the round and move on. Tap a wrong tile and that's a miss — <b>three misses ends the run</b>.</p>
+        <p>Each round, <b>the difference gets a little smaller</b>, so it takes a slower, closer look. Play it as <b>Shapes</b> (one is bigger or smaller), <b>Colors</b> (one shade is off), or <b>Letters</b> (one letter is wrong). Your best run for each game stays on this device — nowhere else.</p>
+        <p><b>What it practices:</b> scanning a whole field, spotting small differences, and keeping your eyes patient instead of rushing. It's practice, plain and simple.</p>
+        <p>This one is an <b>eyes-only</b> game — the difference is something you see. The <b>Settings</b> row can raise the contrast, turn the shake motion or the sound off, or have round results spoken out loud.</p>
+        <button class="btn primary" id="howCloseBtn" type="button">Back to the game</button>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var COLS = 5, ROWS = 4, COUNT = COLS * ROWS;
+        var MAX_MISS = 3;
+
+        /* Difficulty ramps — each parameter tightens every round and
+           stops at a floor, so the game stays hard but never invisible. */
+        function shapeDelta(round) {  // fractional size difference of the odd shape
+          return Math.max(0.04, 0.45 * Math.pow(0.84, round - 1));
+        }
+        function colorDist(round) {   // HSL lightness points the odd tile is off by
+          return Math.max(3.5, 26 * Math.pow(0.86, round - 1));
+        }
+        /* Letter pairs, easiest first — deeper rounds draw from deeper
+           in the list, ending at the true confusables. pairRank is the
+           index used, so confusability measurably rises with the round. */
+        var LETTER_PAIRS = [
+          ["O", "Q"], ["8", "9"], ["C", "G"], ["S", "5"], ["Z", "2"],
+          ["A", "R"], ["M", "N"], ["B", "8"], ["E", "F"], ["6", "9"],
+          ["P", "R"], ["D", "O"], ["U", "V"], ["3", "8"], ["I", "J"],
+          ["G", "Q"], ["O", "0"], ["I", "1"], ["l", "1"], ["E", "F"],
+          ["rn", "m"], ["O", "0"], ["5", "S"], ["1", "l"]
+        ];
+        function letterPair(round) {
+          var idx = Math.min(LETTER_PAIRS.length - 1, (round - 1) + Math.floor(Math.random() * 2));
+          return { pair: LETTER_PAIRS[idx], rank: idx };
+        }
+
+        var SHAPES = ["circle", "square", "diamond", "hex"];
+        var SHAPE_COLORS = ["#ffd23f", "#39c2ff", "#ff7ad9", "#52e07a", "#ffa94d", "#b78bff", "#3fe0c5"];
+
+        var grid = document.getElementById("grid");
+        var board = document.getElementById("board");
+        var roundVal = document.getElementById("roundVal");
+        var clearedVal = document.getElementById("clearedVal");
+        var timeVal = document.getElementById("timeVal");
+        var pipEls = document.querySelectorAll("#pips .pip");
+        var startVeil = document.getElementById("startVeil");
+        var endVeil = document.getElementById("endVeil");
+
+        var mode = "shapes";
+
+        /* ---------- Settings — saved on this device only, like the bests ---------- */
+        var settings = { contrast: false, motion: true, sound: true, voice: false };
+        try {
+          var savedSettings = window.localStorage.getItem("ooo-settings");
+          if (savedSettings) {
+            var parsedSettings = JSON.parse(savedSettings);
+            for (var sk in settings) if (typeof parsedSettings[sk] === "boolean") settings[sk] = parsedSettings[sk];
+          } else if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            settings.motion = false;
+          }
+        } catch (e) {}
+        var soundOn = settings.sound;
+        function saveSettings() {
+          try { window.localStorage.setItem("ooo-settings", JSON.stringify(settings)); } catch (e) {}
+        }
+        function applySettings() {
+          document.body.classList.toggle("hc", settings.contrast);
+          document.body.classList.toggle("still", !settings.motion);
+          soundOn = settings.sound;
+          document.querySelectorAll(".set-chip").forEach(function (chip) {
+            var on = settings[chip.dataset.set];
+            chip.setAttribute("aria-pressed", on ? "true" : "false");
+            var sm = chip.querySelector("small");
+            if (sm) sm.textContent = on ? "On" : "Off";
+          });
+        }
+        var running = false;
+        var round = 0;        // current round number (1-based while playing)
+        var cleared = 0;      // rounds cleared this run
+        var mistakes = 0;
+        var elapsed = 0;
+        var lastTs = null;
+        var rafId = null;
+        var lock = false;     // brief lock during the correct-tap flash
+
+        /* Live round state — also handy for testing/debugging. */
+        var state = { oddIndex: -1, delta: 0, dist: 0, pair: null, pairRank: -1, pattern: false };
+        window.__ooo = state;
+
+        /* ---------- Sound (WebAudio, created on first tap) ---------- */
+        var audioCtx = null;
+        function ac() {
+          if (!audioCtx) {
+            try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+          }
+          if (audioCtx && audioCtx.state === "suspended") { audioCtx.resume(); }
+          return audioCtx;
+        }
+        function blip(freq, dur, type, vol, when) {
+          if (!soundOn) return;
+          var ctx = ac(); if (!ctx) return;
+          var t = ctx.currentTime + (when || 0);
+          var o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(vol || 0.16, t + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(t); o.stop(t + dur + 0.05);
+        }
+        function sndCorrect() { blip(660, 0.13, "sine", 0.17); blip(990, 0.1, "triangle", 0.09, 0.03); }
+        function sndWrong() { blip(150, 0.18, "sawtooth", 0.07); blip(110, 0.2, "square", 0.05, 0.02); }
+        function sndEnd() { [392, 330, 262].forEach(function (f, i) { blip(f, 0.24, "triangle", 0.13, i * 0.13); }); }
+
+        /* Voice is garnish only — it speaks round results; it does not
+           make this eyes-only game playable without sight. */
+        function speak(text) {
+          if (!settings.voice) return;
+          try {
+            var u = new SpeechSynthesisUtterance(text);
+            u.rate = 1.05;
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(u);
+          } catch (e) {}
+        }
+
+        /* ---------- Bests — saved on this device only, never sent anywhere ---------- */
+        function loadBest(m) {
+          try {
+            var v = window.localStorage.getItem("ooo-best-" + m);
+            return v == null ? null : JSON.parse(v);
+          } catch (e) { return null; }
+        }
+        function saveBest(m, b) {
+          try { window.localStorage.setItem("ooo-best-" + m, JSON.stringify(b)); } catch (e) {}
+        }
+        function isBetter(a, b) {  // a beats b: more rounds, then less time
+          if (!b) return true;
+          if (a.rounds !== b.rounds) return a.rounds > b.rounds;
+          return a.time < b.time;
+        }
+        function fmtUp(s) {
+          s = Math.max(0, s);
+          var m = Math.floor(s / 60);
+          var rem = s - m * 60;
+          var sec = Math.floor(rem);
+          var tenth = Math.floor((rem - sec) * 10 + 1e-6);
+          return m + ":" + (sec < 10 ? "0" : "") + sec + "." + tenth;
+        }
+        function refreshBestReadout() {
+          var el = document.getElementById("bestReadout");
+          var b = loadBest(mode);
+          var name = mode.charAt(0).toUpperCase() + mode.slice(1);
+          el.textContent = name + " best: " + (b ? b.rounds + " rounds · " + fmtUp(b.time) : "—");
+        }
+
+        /* ---------- Field building ---------- */
+        function shapeEl(kind, px, color) {
+          var d = document.createElement("div");
+          d.className = "shape";
+          d.style.width = px + "px";
+          d.style.height = px + "px";
+          d.style.background = color;
+          if (kind === "circle") d.style.borderRadius = "50%";
+          else if (kind === "square") d.style.borderRadius = "22%";
+          else if (kind === "diamond") { d.style.transform = "rotate(45deg)"; d.style.borderRadius = "18%"; }
+          else if (kind === "hex") d.style.clipPath = "polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%)";
+          return d;
+        }
+
+        function buildField() {
+          grid.innerHTML = "";
+          state.oddIndex = Math.floor(Math.random() * COUNT);
+          var basePx = 30;
+          var i, tile, inner;
+
+          if (mode === "shapes") {
+            var kind = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+            var color = SHAPE_COLORS[Math.floor(Math.random() * SHAPE_COLORS.length)];
+            var delta = shapeDelta(round);
+            state.delta = delta; state.dist = 0; state.pair = null; state.pairRank = -1; state.pattern = false;
+            var oddPx = Math.max(8, Math.round(basePx * (Math.random() < 0.5 ? 1 + delta : 1 - delta)));
+            for (i = 0; i < COUNT; i++) {
+              tile = makeTile(i);
+              tile.appendChild(shapeEl(kind, i === state.oddIndex ? oddPx : basePx, color));
+              grid.appendChild(tile);
+            }
+          } else if (mode === "colors") {
+            var hue = Math.floor(Math.random() * 360);
+            var dist = colorDist(round);
+            state.dist = dist; state.delta = 0; state.pair = null; state.pairRank = -1;
+            /* Redundant coding: the odd tile is never color-alone — it also
+               carries a striped pattern the rest of the field does not. The
+               stripes fade as the shade gap shrinks, but never vanish. */
+            state.pattern = true;
+            var baseL = 52;
+            var oddL = baseL + (Math.random() < 0.5 ? dist : -dist);
+            var baseCol = "hsl(" + hue + ", 72%, " + baseL + "%)";
+            var oddCol = "hsl(" + hue + ", 72%, " + oddL + "%)";
+            for (i = 0; i < COUNT; i++) {
+              tile = makeTile(i);
+              inner = shapeEl("circle", basePx, i === state.oddIndex ? oddCol : baseCol);
+              if (i === state.oddIndex) {
+                var stripeAlpha = Math.max(0.10, dist / 90);
+                inner.style.backgroundImage = "repeating-linear-gradient(45deg, rgba(255,255,255," + stripeAlpha.toFixed(3) + ") 0 3px, transparent 3px 7px)";
+                inner.classList.add("pat");
+              }
+              tile.appendChild(inner);
+              grid.appendChild(tile);
+            }
+          } else {  // letters
+            var picked = letterPair(round);
+            state.pair = picked.pair; state.pairRank = picked.rank; state.delta = 0; state.dist = 0; state.pattern = false;
+            var glyphPx = Math.round(grid.clientWidth / COLS * 0.52) || 34;
+            for (i = 0; i < COUNT; i++) {
+              tile = makeTile(i);
+              var g = document.createElement("span");
+              g.className = "glyph";
+              g.style.fontSize = glyphPx + "px";
+              g.textContent = i === state.oddIndex ? picked.pair[1] : picked.pair[0];
+              tile.appendChild(g);
+              grid.appendChild(tile);
+            }
+          }
+        }
+
+        function makeTile(i) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "tile" + (i === state.oddIndex ? " odd" : "");
+          b.dataset.index = i;
+          b.setAttribute("aria-label", "Tile row " + (Math.floor(i / COLS) + 1) + ", column " + (i % COLS + 1));
+          b.addEventListener("click", function () { onTap(i, b); });
+          return b;
+        }
+
+        /* ---------- Game flow ---------- */
+        function updateHUD() {
+          roundVal.textContent = running || cleared > 0 ? String(Math.max(1, round)) : "–";
+          clearedVal.textContent = cleared;
+          timeVal.textContent = fmtUp(elapsed);
+          pipEls.forEach(function (p, i) { p.classList.toggle("filled", i < mistakes); });
+        }
+
+        function startGame() {
+          round = 1; cleared = 0; mistakes = 0; elapsed = 0;
+          running = true; lock = false;
+          startVeil.hidden = true;
+          endVeil.hidden = true;
+          buildField();
+          updateHUD();
+          ac();
+          lastTs = null;
+          if (rafId) cancelAnimationFrame(rafId);
+          rafId = requestAnimationFrame(loop);
+        }
+
+        function endGame() {
+          running = false;
+          if (rafId) cancelAnimationFrame(rafId);
+          var mine = { rounds: cleared, time: Math.round(elapsed * 10) / 10 };
+          var prev = loadBest(mode);
+          var newBest = isBetter(mine, prev);
+          if (newBest) saveBest(mode, mine);
+          var best = newBest ? mine : prev;
+          document.getElementById("endRounds").textContent = cleared;
+          document.getElementById("endTime").textContent = fmtUp(elapsed);
+          document.getElementById("endMiss").textContent = mistakes;
+          document.getElementById("endBest").textContent =
+            (newBest && prev ? "New best! " : "Best: ") + best.rounds + " rounds · " + fmtUp(best.time);
+          endVeil.hidden = false;
+          sndEnd();
+          speak("Run over. " + cleared + " rounds, " + Math.max(1, Math.round(elapsed)) + " seconds.");
+          refreshBestReadout();
+          updateHUD();
+        }
+
+        function onTap(i, el) {
+          if (!running || lock) return;
+          if (el.classList.contains("miss")) return;
+          if (i === state.oddIndex) {
+            cleared++;
+            lock = true;
+            if (settings.motion) el.classList.add("hit");
+            sndCorrect();
+            speak("Round " + cleared + " — " + Math.max(1, Math.round(elapsed)) + " seconds");
+            setTimeout(function () {
+              lock = false;
+              if (!running) return;
+              round++;
+              buildField();
+              updateHUD();
+            }, settings.motion ? 250 : 30);
+          } else {
+            mistakes++;
+            el.classList.add("miss");
+            el.disabled = true;
+            sndWrong();
+            board.classList.remove("shake");
+            void board.offsetWidth;
+            if (settings.motion) board.classList.add("shake");
+            updateHUD();
+            if (mistakes >= MAX_MISS) {
+              setTimeout(endGame, 300);
+            }
+          }
+        }
+
+        function loop(ts) {
+          if (!running) return;
+          if (lastTs == null) lastTs = ts;
+          var dt = Math.min(0.05, (ts - lastTs) / 1000);
+          lastTs = ts;
+          elapsed += dt;
+          timeVal.textContent = fmtUp(elapsed);
+          rafId = requestAnimationFrame(loop);
+        }
+
+        /* ---------- Controls ---------- */
+        document.querySelectorAll(".mode[data-mode]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            mode = btn.dataset.mode;
+            document.querySelectorAll(".mode[data-mode]").forEach(function (b) {
+              b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+            });
+            running = false;
+            if (rafId) cancelAnimationFrame(rafId);
+            round = 1; cleared = 0; mistakes = 0; elapsed = 0;
+            endVeil.hidden = true;
+            startVeil.hidden = false;
+            buildField();
+            updateHUD();
+            refreshBestReadout();
+          });
+        });
+
+        document.getElementById("startBtn").addEventListener("click", startGame);
+        document.getElementById("againBtn").addEventListener("click", startGame);
+
+        /* "How it works" door — the panel only sits over the game;
+           it never touches game state, so closing returns to the exact game. */
+        var howVeil = document.getElementById("howVeil");
+        document.getElementById("howBtn").addEventListener("click", function () { howVeil.hidden = false; });
+        document.getElementById("howCloseBtn").addEventListener("click", function () { howVeil.hidden = true; });
+        howVeil.addEventListener("click", function (e) { if (e.target === howVeil) howVeil.hidden = true; });
+        document.getElementById("changeBtn").addEventListener("click", function () {
+          endVeil.hidden = true;
+          startVeil.hidden = false;
+          round = 1; cleared = 0; mistakes = 0; elapsed = 0;
+          buildField();
+          updateHUD();
+        });
+
+        document.querySelectorAll(".set-chip").forEach(function (chip) {
+          chip.addEventListener("click", function () {
+            var key = chip.dataset.set;
+            settings[key] = !settings[key];
+            saveSettings();
+            applySettings();
+            if (key === "sound" && settings.sound) blip(660, 0.08, "sine", 0.12);
+            if (key === "voice" && settings.voice) speak("Voice on");
+          });
+        });
+        applySettings();
+
+        // First paint: a field behind the start veil
+        round = 1;
+        buildField();
+        updateHUD();
+        refreshBestReadout();
+      })();
+    </script>
+  <script id="ttp-app-sw">if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+<!-- ============================================================================
+  TTP SHARE DOOR — estate-wide reusable snippet (fragment, NOT a standalone page)
+  Source of truth: the start-page template (start-page/index.html) carries the
+  same Share control inline in its Everything-app details section; this file is
+  the parameterized form for every OTHER page.
+
+  THE PAIR OF DOORS (Tristan's rule, Dec 3, 2026: no standalone piece ever
+  strands its holder — even a single downloaded game app carries the road home):
+    1. SHARE — shares THIS page: its own canonical URL on
+       thethrivingplan.github.io (derived from the page's location) and its
+       own document title. navigator.share first; clipboard fallback with a
+       "Link copied ✓" flash on the button; final fallback shows the URL as
+       selectable text in the toast.
+    2. START — 🏠 Start, home to https://thethrivingplan.github.io/ , in the
+       exact form of the estate cornerdock — supplied ONLY when the page has
+       no cornerdock of its own.
+
+  INSERTION CONTRACT (for the bulk rollout pass):
+    * Inject this whole block VERBATIM, exactly once per page, immediately
+      BEFORE the closing </body> tag. Anchor to search for: "</body>".
+      No other anchor is needed; the snippet is position:fixed and brings its
+      own styles and script. Do not edit ids/classes — the script finds the
+      page's existing dock by the class ".cornerdock".
+    * Page HAS a cornerdock (<div class="cornerdock"> with 🏠 Start /
+      📚 My Library): the script removes its own Start door and folds the
+      Share button INTO the existing dock (appended after My Library, class
+      switched to the page's own .dockbtn styling). Net change on such pages:
+      one 📤 Share button in the dock.
+    * Page has NO cornerdock (standalone games/apps especially): the snippet
+      renders the pair itself — a fixed bottom-right pill row in the exact
+      cornerdock position/family: [🏠 Start] [📤 Share].
+    * The Start page itself is exempt from the Start half (it IS Start); it
+      carries the Share control inline in its app details section instead.
+    * Idempotence: the script sets window.__ttpShareDoorWired and no-ops if
+      run twice; the rollout should still inject only once per page (marker:
+      the comment "TTP SHARE DOOR" / id "ttp-share-door").
+============================================================================= -->
+<style id="ttp-share-door-css">
+  .ttp-sharedoor{position:fixed;z-index:60;display:flex;gap:.45rem;align-items:center;right:calc(.65rem + env(safe-area-inset-right));bottom:calc(.65rem + env(safe-area-inset-bottom));}
+  .ttp-sd-btn{font-family:inherit;font-size:.92rem;cursor:pointer;text-decoration:none;padding:.55rem .85rem;border-radius:999px;border:2px solid var(--accent,#2f5fb3);background:var(--panel,#ffffff);color:var(--ink,#0a1120);box-shadow:0 6px 14px -4px rgba(2,4,16,.55);line-height:1.2;}
+  .ttp-sd-btn:active{background:var(--panel-act,#e3e6ff);}
+  .ttp-sd-toast{position:fixed;z-index:61;right:calc(.65rem + env(safe-area-inset-right));bottom:calc(3.6rem + env(safe-area-inset-bottom));max-width:86vw;display:none;padding:.6rem .85rem;border-radius:12px;border:2px solid var(--accent,#2f5fb3);background:var(--panel,#ffffff);color:var(--ink,#0a1120);box-shadow:0 6px 14px -4px rgba(2,4,16,.55);font-size:.92rem;line-height:1.35;word-break:break-all;}
+  .ttp-sd-toast.ttp-sd-show{display:block;}
+</style>
+<div class="ttp-sharedoor" id="ttp-share-door">
+  <a class="ttp-sd-btn" id="ttp-sd-start" href="https://thethrivingplan.github.io/">🏠 Start</a>
+  <button type="button" class="ttp-sd-btn" id="ttp-sd-share">📤 Share</button>
+</div>
+<div class="ttp-sd-toast" id="ttp-sd-toast" role="status" aria-live="polite"></div>
+<script id="ttp-share-door-js">
+(function(){
+  if(window.__ttpShareDoorWired) return;
+  window.__ttpShareDoorWired=true;
+  var shareBtn=document.getElementById('ttp-sd-share');
+  if(!shareBtn) return;
+  var wrap=document.getElementById('ttp-share-door');
+  var startDoor=document.getElementById('ttp-sd-start');
+  var toast=document.getElementById('ttp-sd-toast');
+  var dock=document.querySelector('.cornerdock');
+  if(dock){
+    /* The page already carries the road home — fold Share in beside it and
+       drop this snippet's own Start door. */
+    if(startDoor&&startDoor.parentNode){ startDoor.parentNode.removeChild(startDoor); }
+    shareBtn.className='dockbtn';
+    dock.appendChild(shareBtn);
+    if(wrap&&wrap.parentNode){ wrap.parentNode.removeChild(wrap); }
+  }
+  function pageUrl(){
+    var c=document.querySelector('link[rel="canonical"]');
+    if(c&&c.href){ return c.href; }
+    var path=window.location.pathname||'/';
+    path=path.replace(/index\.html$/,'').replace(/start-page\.html$/,'');
+    if(path===''){ path='/'; }
+    return 'https://thethrivingplan.github.io'+path;
+  }
+  var SHARE_URL=pageUrl();
+  var SHARE_TITLE=document.title||'The Thriving Plan';
+  var SHARE_TEXT=SHARE_TITLE+' — The Thriving Plan. Free. Always free.';
+  if(SHARE_URL==='https://thethrivingplan.github.io/'){
+    SHARE_TITLE='The Thriving Plan — Everything';
+    SHARE_TEXT='Everything, the whole thing in one app. Free. Always free.';
+  }
+  var shareLabel=shareBtn.textContent;
+  var revertTimer=null, toastTimer=null;
+  function flashButton(t){
+    shareBtn.textContent=t;
+    if(revertTimer){ clearTimeout(revertTimer); }
+    revertTimer=setTimeout(function(){ shareBtn.textContent=shareLabel; },3000);
+  }
+  function showToast(t,ms){
+    if(!toast) return;
+    toast.textContent=t;
+    toast.classList.add('ttp-sd-show');
+    if(toastTimer){ clearTimeout(toastTimer); }
+    toastTimer=setTimeout(function(){ toast.classList.remove('ttp-sd-show'); },ms||3500);
+  }
+  shareBtn.addEventListener('click',function(){
+    if(navigator.share){
+      navigator.share({title:SHARE_TITLE,text:SHARE_TEXT,url:SHARE_URL}).then(function(){
+        showToast('Shared — thank you for passing it on.');
+      }).catch(function(){});
+      return;
+    }
+    function copied(){
+      flashButton('Link copied ✓');
+      showToast('The link is copied — paste it anywhere to pass it on.');
+    }
+    function showUrl(){
+      flashButton('Copy this link:');
+      if(toast){
+        toast.textContent=SHARE_URL;
+        toast.style.userSelect='all';
+        toast.style.webkitUserSelect='all';
+        toast.classList.add('ttp-sd-show');
+        if(toastTimer){ clearTimeout(toastTimer); }
+        toastTimer=setTimeout(function(){ toast.classList.remove('ttp-sd-show'); },10000);
+      }
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(SHARE_URL).then(copied,showUrl);
+    } else {
+      try{
+        var ta=document.createElement('textarea');
+        ta.value=SHARE_URL;
+        ta.style.position='fixed';
+        ta.style.opacity='0';
+        document.body.appendChild(ta);
+        ta.select();
+        var okCopy=document.execCommand('copy');
+        document.body.removeChild(ta);
+        if(okCopy){ copied(); } else { showUrl(); }
+      }catch(e){ showUrl(); }
+    }
+  });
+})();
+</script>
+<!-- ===== /TTP SHARE DOOR ===== -->
+</body>
+</html>
