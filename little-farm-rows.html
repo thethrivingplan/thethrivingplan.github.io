@@ -1,0 +1,1250 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Little Farm Rows</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+
+      :root {
+        --bg: #e9eefb;
+        --bg-deep: #d7e0f7;
+        --ink: #101c3d;
+        --ink-soft: #44538a;
+        --board: #1b2450;
+        --board-2: #232d63;
+        --accent: #ffb020;
+        --accent-ink: #241a00;
+        --good: #2fce6e;
+        --bad: #ff5252;
+        --card: #ffffff;
+        --card-line: #c3cfef;
+        --soil: #6b4a2f;
+        --soil-2: #7d5a3a;
+        --soil-line: #a97c50;
+        --leaf: #2fce6e;
+        --wilt: #b07a3f;
+        --shadow: 0 18px 44px rgba(23, 35, 92, 0.28);
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #060d24;
+          --bg-deep: #04081a;
+          --ink: #eef2ff;
+          --ink-soft: #9aa9dd;
+          --board: #131b42;
+          --board-2: #1a2456;
+          --accent: #ffb020;
+          --accent-ink: #241a00;
+          --card: #101a3e;
+          --card-line: #2b3a75;
+          --soil: #5d3f27;
+          --soil-2: #6e4c30;
+          --soil-line: #8f6a42;
+          --shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+          color-scheme: dark;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Nunito", system-ui, sans-serif;
+        background: radial-gradient(120% 90% at 50% 0%, var(--bg) 0%, var(--bg-deep) 100%);
+        color: var(--ink);
+        height: 100dvh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 8px 12px 64px;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .wrap { width: 100%; max-width: 560px; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+
+      /* ---------- Title row ---------- */
+      .title-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .title-row h1 { font-family: "Bricolage Grotesque", "Nunito", sans-serif; font-size: 1.35rem; font-weight: 800; margin: 0; line-height: 1.1; }
+      .icon-btn {
+        width: 44px; height: 44px; min-height: 44px; flex: none;
+        border-radius: 50%;
+        border: 2px solid var(--card-line);
+        background: var(--card);
+        color: var(--ink);
+        font-size: 1.15rem;
+        display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer;
+      }
+      .icon-btn:active { transform: scale(0.93); }
+
+      /* ---------- HUD ---------- */
+      .hud {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 8px;
+      }
+      .hud .side { display: flex; align-items: center; gap: 8px; }
+      .hud .side.right { justify-content: flex-end; }
+      .stat { line-height: 1.05; }
+      .stat .k { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
+      .stat .v { font-family: "Bricolage Grotesque", "Nunito", sans-serif; font-size: 1.45rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .stat .v.low { color: var(--bad); animation: pulse 0.6s ease-in-out infinite alternate; }
+      @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.1); } }
+      .harvest-box {
+        text-align: center;
+        background: var(--board);
+        color: #fff;
+        border-radius: 18px;
+        padding: 4px 20px 6px;
+        box-shadow: var(--shadow);
+        min-width: 128px;
+      }
+      .harvest-box .k { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: #aebcf5; }
+      .harvest-box .v { font-family: "Bricolage Grotesque", sans-serif; font-size: 2rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+      .harvest-box.done .v { color: var(--good); }
+
+      .progress {
+        width: 100%; height: 10px; border-radius: 99px;
+        background: color-mix(in srgb, var(--ink) 12%, transparent);
+        overflow: hidden;
+      }
+      .progress > div {
+        height: 100%; width: 0%;
+        background: linear-gradient(90deg, #2fce6e, #39c2ff);
+        border-radius: 99px;
+        transition: width 0.25s ease;
+      }
+      .progress-meta { width: 100%; display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 800; color: var(--ink-soft); margin-top: -2px; }
+
+      /* ---------- Farm grid ---------- */
+      .grid-zone { position: relative; width: 100%; flex: 1; min-height: 0; }
+      .grid {
+        position: absolute; inset: 0;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: repeat(4, 1fr);
+        gap: 8px;
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .plot {
+        border: none; background: transparent; padding: 0; margin: 0;
+        cursor: pointer; min-height: 56px;
+        font-family: "Nunito", sans-serif;
+        position: relative;
+        border-radius: 14px;
+        background: linear-gradient(160deg, var(--soil-2), var(--soil));
+        box-shadow: inset 0 0 0 2px var(--soil-line), 0 4px 10px rgba(10, 16, 48, 0.25);
+        color: #fff;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 1px;
+        overflow: hidden;
+        line-height: 1.05;
+      }
+      .plot:active { filter: brightness(1.2); }
+      .plot .glyph { font-size: clamp(1.5rem, 7vw, 2.1rem); line-height: 1; }
+      .plot .crop-name { font-size: clamp(0.66rem, 2.6vw, 0.78rem); font-weight: 900; letter-spacing: 0.02em; }
+      .plot .stage { font-size: clamp(0.6rem, 2.4vw, 0.72rem); font-weight: 800; color: #ffe9b8; display: flex; align-items: center; gap: 3px; }
+      .plot .stage .stage-icon { font-size: 0.85em; }
+      .plot .bar {
+        position: absolute; left: 6px; right: 6px; bottom: 5px;
+        height: 5px; border-radius: 99px;
+        background: rgba(0, 0, 0, 0.35);
+        overflow: hidden;
+      }
+      .plot .bar > i { display: block; height: 100%; width: 0%; background: var(--leaf); border-radius: 99px; }
+      .plot .bar.wilt > i { background: var(--accent); }
+      .plot .water-badge {
+        position: absolute; top: 4px; right: 4px;
+        font-size: 0.95rem; line-height: 1;
+        display: none;
+      }
+      .plot.watered .water-badge { display: block; }
+      .plot .ripe-tag {
+        position: absolute; top: 4px; left: 4px;
+        background: var(--accent); color: var(--accent-ink);
+        font-size: clamp(0.58rem, 2.2vw, 0.68rem); font-weight: 900;
+        letter-spacing: 0.06em;
+        padding: 2px 6px; border-radius: 99px;
+        display: none;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      }
+      .plot.ripe { box-shadow: inset 0 0 0 3px var(--accent), 0 4px 10px rgba(10, 16, 48, 0.25); }
+      .plot.ripe .ripe-tag { display: block; animation: ripepulse 0.7s ease-in-out infinite alternate; }
+      @keyframes ripepulse { from { transform: scale(1); } to { transform: scale(1.1); } }
+      .plot.wilted { background: linear-gradient(160deg, #4a3826, #3d2d1e); }
+      .plot.wilted .glyph { opacity: 0.85; }
+      .plot.wilted .stage { color: #d8b48a; }
+      .plot.empty .glyph { color: rgba(255, 255, 255, 0.55); }
+      .plot.empty .stage { color: rgba(255, 255, 255, 0.75); }
+      .plot.pop { animation: pop 0.3s ease; }
+      @keyframes pop { 0% { scale: 1; } 45% { scale: 1.12; } 100% { scale: 1; } }
+      .plot.watered-pop { animation: pop 0.3s ease; }
+
+      /* ---------- Veils over the field ---------- */
+      .veil {
+        position: absolute; inset: 0; z-index: 10;
+        border-radius: 22px;
+        background: color-mix(in srgb, var(--board) 88%, transparent);
+        backdrop-filter: blur(3px);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; padding: 8%;
+        color: #eef2ff;
+      }
+      .veil[hidden] { display: none; }
+      .veil h2 { font-family: "Bricolage Grotesque", sans-serif; font-size: clamp(1.5rem, 6.4vw, 2.2rem); font-weight: 800; margin: 0 0 6px; line-height: 1.05; }
+      .veil p { margin: 0 0 14px; font-weight: 700; color: #b9c6f5; font-size: clamp(0.85rem, 3.4vw, 1rem); line-height: 1.45; }
+      .veil .big-emoji { font-size: 2.4rem; margin-bottom: 6px; }
+      .result-grid { display: flex; gap: 22px; margin: 2px 0 16px; flex-wrap: wrap; justify-content: center; }
+      .result-grid .r { line-height: 1.1; }
+      .result-grid .r .rv { font-family: "Bricolage Grotesque", sans-serif; font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .result-grid .r .rk { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #9fb0ea; }
+
+      .btn {
+        font-family: "Nunito", sans-serif;
+        font-weight: 900;
+        border: none; cursor: pointer;
+        border-radius: 99px;
+        padding: 12px 26px;
+        font-size: 1.05rem;
+        min-height: 48px;
+      }
+      .btn.primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 8px 22px rgba(255, 176, 32, 0.4); }
+      .btn.primary:active { transform: scale(0.96); }
+      .btn.ghost { background: transparent; color: #cdd8ff; border: 2px solid rgba(190, 205, 255, 0.45); }
+      .btn-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+      /* ---------- Below-grid controls ---------- */
+      .controls { width: 100%; display: flex; flex-direction: column; gap: 5px; align-items: center; }
+      .mode-group { width: 100%; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+      .mode-group-label { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 0 2px; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); }
+      .mode-group-label .group-best { letter-spacing: 0.03em; text-transform: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .modes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+      .mode {
+        border: 2px solid var(--card-line);
+        background: var(--card);
+        color: var(--ink);
+        border-radius: 16px;
+        padding: 6px 12px;
+        font-size: 0.95rem;
+        font-family: "Nunito", sans-serif;
+        font-weight: 900;
+        cursor: pointer;
+        min-height: 42px;
+        line-height: 1.15;
+        text-align: left;
+      }
+      .mode small { display: block; font-weight: 800; color: var(--ink-soft); font-size: 0.72rem; }
+      .mode[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--card)); box-shadow: 0 0 0 2px var(--accent) inset; }
+      .toggles { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+      .chip {
+        border: 2px solid var(--card-line); background: var(--card); color: var(--ink);
+        border-radius: 99px; padding: 6px 12px; font-family: "Nunito", sans-serif;
+        font-weight: 800; font-size: 0.85rem; cursor: pointer; min-height: 36px;
+      }
+      .chip[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--card)); box-shadow: 0 0 0 2px var(--accent) inset; }
+      .hint-btn {
+        border: 2px solid var(--card-line); background: var(--card); color: var(--ink);
+        border-radius: 99px; padding: 6px 15px; font-family: "Nunito", sans-serif;
+        font-weight: 900; font-size: 0.95rem; cursor: pointer; min-height: 40px;
+      }
+      .howto { max-width: 480px; text-align: center; color: var(--ink-soft); font-weight: 700; font-size: 0.85rem; line-height: 1.4; margin: 0; }
+      .howto b { color: var(--ink); }
+      .free-line { text-align: center; color: var(--ink-soft); font-weight: 800; font-size: 0.78rem; margin: 0; }
+
+      /* ---------- Slim bar while a round is running: the mode rows fold away
+         and the field takes the freed space. ---------- */
+      .playing-bar {
+        width: 100%; display: none;
+        align-items: center; justify-content: space-between; gap: 10px;
+        border: 2px solid var(--card-line); background: var(--card);
+        border-radius: 99px; padding: 4px 6px 4px 14px;
+        font-weight: 900; font-size: 0.88rem; min-height: 40px;
+      }
+      .playing-bar .pb-mode { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      .playing-bar button {
+        flex: none; border: 2px solid var(--card-line); background: var(--bg);
+        color: var(--ink); border-radius: 99px; padding: 5px 12px;
+        font-family: "Nunito", sans-serif; font-weight: 900; font-size: 0.85rem;
+        cursor: pointer; min-height: 32px;
+      }
+      body.playing .mode-group,
+      body.playing .toggles,
+      body.playing .settings-row,
+      body.playing .howto,
+      body.playing .free-line { display: none; }
+      body.playing .playing-bar { display: flex; }
+
+      /* ---------- "How it works" explainer (one tap beneath the face) ---------- */
+      .how-veil {
+        position: fixed; inset: 0; z-index: 40;
+        background: color-mix(in srgb, var(--board) 88%, transparent);
+        backdrop-filter: blur(3px);
+        display: flex; align-items: center; justify-content: center;
+        padding: 18px;
+      }
+      .how-veil[hidden] { display: none; }
+      .how-panel {
+        width: 100%; max-width: 480px; max-height: 100%;
+        overflow-y: auto;
+        text-align: center; color: #eef2ff;
+      }
+      .how-panel h2 { font-family: "Bricolage Grotesque", sans-serif; font-size: clamp(1.4rem, 6vw, 2rem); font-weight: 800; margin: 0 0 10px; line-height: 1.05; }
+      .how-panel p { margin: 0 0 10px; font-weight: 700; color: #b9c6f5; font-size: clamp(0.88rem, 3.5vw, 1rem); line-height: 1.5; }
+      .how-panel p b { color: #eef2ff; }
+      .how-panel .btn { margin-top: 4px; }
+
+      .sr-only {
+        position: absolute; width: 1px; height: 1px;
+        padding: 0; margin: -1px; overflow: hidden;
+        clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+      }
+
+      /* ---------- Accessibility settings ---------- */
+      .hc { --ink-soft: #26336b; --card-line: #5a6cae; --soil-line: #e8c795; }
+      @media (prefers-color-scheme: dark) {
+        .hc { --ink-soft: #c3cdf5; --card-line: #7284c4; }
+      }
+      .hc .plot { box-shadow: inset 0 0 0 3px var(--soil-line), 0 4px 10px rgba(10, 16, 48, 0.35); }
+      .hc .plot .stage { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+      .hc .plot .crop-name { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+      .hc .mode, .hc .hint-btn, .hc .chip, .hc .icon-btn { border-color: var(--ink); }
+      .hc .harvest-box { box-shadow: 0 0 0 3px var(--accent), var(--shadow); }
+      .hc .veil { background: rgba(5, 9, 28, 0.95); }
+      .hc .howto, .hc .mode-group-label, .hc .stat .k, .hc .progress-meta, .hc .free-line { color: var(--ink); }
+      .hc .progress { background: color-mix(in srgb, var(--ink) 35%, transparent); }
+      body.calm .plot.ripe .ripe-tag, body.calm .stat .v.low, body.calm .plot.pop { animation: none; }
+      body.calm .progress > div { transition: none; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .plot.ripe .ripe-tag, .stat .v.low, .plot.pop { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <!-- Title -->
+      <div class="title-row">
+        <h1>🌱 Little Farm Rows</h1>
+      </div>
+      <div class="sr-only" id="srStatus" aria-live="polite"></div>
+
+      <!-- HUD -->
+      <div class="hud">
+        <div class="side">
+          <div class="stat">
+            <div class="k">Time</div>
+            <div class="v" id="timeVal">–</div>
+          </div>
+        </div>
+        <div class="harvest-box" id="harvestBox" aria-live="polite">
+          <div class="k">Harvested</div>
+          <div class="v" id="harvestVal">0</div>
+        </div>
+        <div class="side right">
+          <div class="stat" style="text-align:right">
+            <div class="k">Wilted</div>
+            <div class="v" id="wiltVal">0</div>
+          </div>
+          <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pause game">⏸</button>
+        </div>
+      </div>
+
+      <div class="progress" aria-hidden="true"><div id="progressFill"></div></div>
+      <div class="progress-meta">
+        <span id="harvestMeta">Harvested 0 of 12</span>
+        <span id="bestMeta">Best —</span>
+      </div>
+
+      <!-- Farm grid -->
+      <div class="grid-zone">
+        <div class="grid" id="grid" role="group" aria-label="Farm plots, four by four"></div>
+
+        <!-- Start veil -->
+        <div class="veil" id="startVeil">
+          <div class="big-emoji" aria-hidden="true">🌻</div>
+          <h2>Keep the farm fed</h2>
+          <p id="veilText">Tap an empty plot to plant. Tap a growing crop to water it — it grows twice as fast. Tap a <b style="color:#fff">RIPE!</b> crop to harvest it before it wilts.</p>
+          <button class="btn primary" id="startBtn" type="button">▶&nbsp; Start planting</button>
+        </div>
+
+        <!-- Pause veil -->
+        <div class="veil" id="pauseVeil" hidden>
+          <h2>Paused</h2>
+          <p>The crops are holding still. Catch your breath.</p>
+          <div class="btn-row">
+            <button class="btn primary" id="resumeBtn" type="button">Resume</button>
+            <button class="btn ghost" id="restartBtn" type="button">Restart</button>
+          </div>
+        </div>
+
+        <!-- End veil -->
+        <div class="veil" id="endVeil" hidden>
+          <div class="big-emoji" id="endEmoji" aria-hidden="true">🧺</div>
+          <h2 id="endTitle">Harvest in!</h2>
+          <p id="endLine"></p>
+          <div class="result-grid">
+            <div class="r"><div class="rv" id="endHarvest">0</div><div class="rk">Harvested</div></div>
+            <div class="r"><div class="rv" id="endWilt">0</div><div class="rk">Wilted</div></div>
+            <div class="r"><div class="rv" id="endTime">0:00.0</div><div class="rk">Time</div></div>
+            <div class="r"><div class="rv" id="endBest">—</div><div class="rk">Best</div></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" id="againBtn" type="button">Play again</button>
+            <button class="btn ghost" id="endModesBtn" type="button">Change round</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <div class="playing-bar" id="playingBar">
+          <span class="pb-mode" id="playingModeLabel">🌱 Market Day</span>
+          <button type="button" id="changeModeBtn">Change round</button>
+        </div>
+        <div class="mode-group">
+          <div class="mode-group-label"><span>Against the clock</span><span class="group-best" id="clockBestReadout"></span></div>
+          <div class="modes" role="group" aria-label="Against the clock">
+            <button class="mode" type="button" data-mode="market" aria-pressed="true">Market Day<small>90 seconds · quick wilt</small></button>
+            <button class="mode" type="button" data-mode="morning" aria-pressed="false">Morning Round<small>60 seconds · gentle</small></button>
+          </div>
+        </div>
+        <div class="mode-group">
+          <div class="mode-group-label"><span>Beat your time</span><span class="group-best" id="beatBestReadout"></span></div>
+          <div class="modes" role="group" aria-label="Beat your time">
+            <button class="mode" type="button" data-mode="beat" aria-pressed="false">Harvest 12<small>as fast as you can</small></button>
+            <button class="mode" type="button" data-mode="calm" aria-pressed="false">Calm<small>harvest 12 · no wilting</small></button>
+          </div>
+        </div>
+        <div class="toggles">
+          <button class="hint-btn" id="newGameBtn" type="button">↻ New round</button>
+          <button class="hint-btn" id="howBtn" type="button">How it works</button>
+        </div>
+        <div class="settings-row">
+          <div class="toggles" role="group" aria-label="Settings">
+            <button class="chip" type="button" id="setContrast" aria-pressed="false">Contrast: Off</button>
+            <button class="chip" type="button" id="setMotion" aria-pressed="true">Motion: On</button>
+            <button class="chip" type="button" id="setSound" aria-pressed="true">Sound: On</button>
+            <button class="chip" type="button" id="setVoice" aria-pressed="false">Voice: Off</button>
+          </div>
+        </div>
+        <p class="howto"><b>How to play:</b> one tap does the right thing — plant an empty plot, water a growing crop, harvest a ripe one, clear a wilted one. Watch the <b>RIPE!</b> tags and don't let anything sit too long.</p>
+        <p class="free-line">Free. Always free. Best times live on this device only.</p>
+      </div>
+    </div>
+
+    <!-- "How it works" explainer — one tap beneath the face; the game underneath is untouched while it's open. -->
+    <div class="how-veil" id="howVeil" hidden>
+      <div class="how-panel" role="dialog" aria-modal="true" aria-labelledby="howTitle">
+        <h2 id="howTitle">How it works</h2>
+        <p>Sixteen plots of soil. <b>Tap an empty plot to plant</b> a crop — Carrot, Tomato, Corn, Pumpkin, Lettuce, or Wheat. Every crop grows through <b>seed, sprout, growing, then ripe</b>, and the thin bar under each plot shows how far along it is.</p>
+        <p><b>Tap a growing crop to water it</b> — a water-drop badge appears and the time left to grow is cut in half. <b>Tap a ripe crop to harvest it</b> — it shows a bold <b>RIPE!</b> tag and a countdown bar. Leave it too long and it wilts: tap a wilted plot to clear it and plant again.</p>
+        <p>The rounds: <b>Market Day</b> — 90 seconds, fast ripening, crops wilt after about 6 seconds; harvest as many as you can. <b>Morning Round</b> — 60 seconds, gentler pace, about 10 seconds before wilting. <b>Harvest 12</b> — how fast can you pick a dozen? <b>Calm</b> — harvest 12 with no wilting at all, at your own pace.</p>
+        <p><b>What it practices:</b> juggling — keeping an eye on sixteen things at once, deciding which row needs you next, and planning a little ahead instead of just reacting. It's practice, plain and simple — play it your way.</p>
+        <p>The <b>Settings</b> row can raise the contrast, turn the motion or the sound off, or have each ripe crop's name spoken out loud. Nothing here rests on color alone: every crop has its own shape and printed name, and every stage is an icon <i>and</i> a word.</p>
+        <button class="btn primary" id="howCloseBtn" type="button">Back to the game</button>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var CROPS = [
+          { name: "Carrot",  glyph: "🥕" },
+          { name: "Tomato",  glyph: "🍅" },
+          { name: "Corn",    glyph: "🌽" },
+          { name: "Pumpkin", glyph: "🎃" },
+          { name: "Lettuce", glyph: "🥬" },
+          { name: "Wheat",   glyph: "🌾" }
+        ];
+        var STAGES = [
+          { key: "seed",    icon: "•",  word: "seed" },
+          { key: "sprout",  icon: "🌱", word: "sprout" },
+          { key: "growing", icon: "🌿", word: "growing" },
+          { key: "ripe",    icon: "✦",  word: "RIPE!" },
+          { key: "wilted",  icon: "🥀", word: "wilted" }
+        ];
+        var MODES = {
+          market:  { label: "Market Day",    timed: true,  seconds: 90, growMin: 6,  growMax: 10, wilt: 6,  target: null },
+          morning: { label: "Morning Round", timed: true,  seconds: 60, growMin: 8,  growMax: 14, wilt: 10, target: null },
+          beat:    { label: "Harvest 12",    timed: false, seconds: 0,  growMin: 8,  growMax: 14, wilt: 10, target: 12 },
+          calm:    { label: "Calm",          timed: false, seconds: 0,  growMin: 8,  growMax: 14, wilt: 0,  target: 12 }
+        };
+        var MODE_NAMES = { market: "Market Day", morning: "Morning Round", beat: "Harvest 12", calm: "Calm" };
+
+        var grid = document.getElementById("grid");
+        var timeVal = document.getElementById("timeVal");
+        var harvestVal = document.getElementById("harvestVal");
+        var harvestBox = document.getElementById("harvestBox");
+        var wiltVal = document.getElementById("wiltVal");
+        var progressFill = document.getElementById("progressFill");
+        var harvestMeta = document.getElementById("harvestMeta");
+        var bestMeta = document.getElementById("bestMeta");
+        var startVeil = document.getElementById("startVeil");
+        var pauseVeil = document.getElementById("pauseVeil");
+        var endVeil = document.getElementById("endVeil");
+        var srStatus = document.getElementById("srStatus");
+
+        var mode = "market";
+        var plots = [];         // {state, crop, growTotal, growElapsed, watered, ripeElapsed, el, ...}
+        var harvested = 0;
+        var wilted = 0;
+        var timeLeft = 0;
+        var elapsed = 0;
+        var running = false;
+        var paused = false;
+        var lastTs = null;
+        var rafId = null;
+
+        /* ---------- Settings — on this device only, like the bests ---------- */
+        function loadSetting(key, fallback) {
+          try {
+            var v = window.localStorage.getItem("lfr-set-" + key);
+            return v == null ? fallback : v === "1";
+          } catch (e) { return fallback; }
+        }
+        function saveSetting(key, on) {
+          try { window.localStorage.setItem("lfr-set-" + key, on ? "1" : "0"); } catch (e) {}
+        }
+        var prefersStill = false;
+        try { prefersStill = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+        var contrastOn = loadSetting("contrast", false);
+        var motionOn = loadSetting("motion", !prefersStill);
+        var soundOn = loadSetting("sound", true);
+        var voiceOn = loadSetting("voice", false);
+
+        function applySettings() {
+          document.body.classList.toggle("hc", contrastOn);
+          document.body.classList.toggle("calm", !motionOn);
+          var map = [
+            ["setContrast", contrastOn, "Contrast"],
+            ["setMotion", motionOn, "Motion"],
+            ["setSound", soundOn, "Sound"],
+            ["setVoice", voiceOn, "Voice"]
+          ];
+          map.forEach(function (row) {
+            var el = document.getElementById(row[0]);
+            if (!el) return;
+            el.setAttribute("aria-pressed", row[1] ? "true" : "false");
+            el.textContent = row[2] + ": " + (row[1] ? "On" : "Off");
+          });
+        }
+
+        /* ---------- Spoken cues (Voice setting) + screen-reader announcements ---------- */
+        function announce(text) { if (srStatus) srStatus.textContent = text; }
+        function speak(text) {
+          if (!voiceOn) return;
+          try {
+            if (!("speechSynthesis" in window)) return;
+            window.speechSynthesis.cancel();
+            var u = new SpeechSynthesisUtterance(text);
+            u.rate = 1.1;
+            window.speechSynthesis.speak(u);
+          } catch (e) {}
+        }
+
+        /* ---------- Sound (WebAudio, created on first tap) ---------- */
+        var audioCtx = null;
+        function ac() {
+          if (!audioCtx) {
+            try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+          }
+          if (audioCtx && audioCtx.state === "suspended") { audioCtx.resume(); }
+          return audioCtx;
+        }
+        function blip(freq, dur, type, vol, when) {
+          if (!soundOn) return;
+          var ctx = ac(); if (!ctx) return;
+          var t = ctx.currentTime + (when || 0);
+          var o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(vol || 0.16, t + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(t); o.stop(t + dur + 0.05);
+        }
+        function sndPlant() { blip(420, 0.09, "triangle", 0.12); }
+        function sndWater() { blip(700, 0.08, "sine", 0.12); blip(940, 0.1, "sine", 0.1, 0.07); }
+        function sndHarvest() { blip(660, 0.1, "sine", 0.16); blip(880, 0.12, "triangle", 0.12, 0.06); }
+        function sndWilt() { blip(220, 0.18, "sine", 0.07); blip(165, 0.2, "sine", 0.06, 0.05); }
+        function sndRipe() { blip(990, 0.07, "sine", 0.07); }
+        function sndWin() { [523, 659, 784, 1047].forEach(function (f, i) { blip(f, 0.22, "triangle", 0.16, i * 0.11); }); }
+        function sndLose() { [392, 330, 262].forEach(function (f, i) { blip(f, 0.24, "triangle", 0.13, i * 0.13); }); }
+        function sndTick() { blip(980, 0.05, "sine", 0.06); }
+
+        /* ---------- Time formats ---------- */
+        function fmtDown(s) {
+          s = Math.max(0, Math.ceil(s));
+          var m = Math.floor(s / 60), r = s % 60;
+          return m + ":" + (r < 10 ? "0" : "") + r;
+        }
+        function fmtUp(s) {
+          s = Math.max(0, s);
+          var m = Math.floor(s / 60);
+          var rem = s - m * 60;
+          var sec = Math.floor(rem);
+          var tenth = Math.floor((rem - sec) * 10 + 1e-6);
+          return m + ":" + (sec < 10 ? "0" : "") + sec + "." + tenth;
+        }
+
+        /* ---------- Bests — on this device only, never sent anywhere ---------- */
+        function loadBest(m) {
+          try {
+            var v = window.localStorage.getItem("lfr-best-" + m);
+            return v == null ? null : parseFloat(v);
+          } catch (e) { return null; }
+        }
+        function saveBest(m, v) {
+          try { window.localStorage.setItem("lfr-best-" + m, String(v)); } catch (e) {}
+        }
+        function bestLabel(m) {
+          var b = loadBest(m);
+          if (b == null) return "—";
+          return MODES[m].timed ? String(Math.round(b)) : fmtUp(b);
+        }
+        function refreshBestReadouts() {
+          var clockBest = null;
+          [loadBest("market"), loadBest("morning")].forEach(function (b) {
+            if (b != null && (clockBest == null || b > clockBest)) clockBest = b;
+          });
+          document.getElementById("clockBestReadout").textContent =
+            clockBest == null ? "Best harvest: —" : "Best harvest: " + clockBest;
+          var beatBest = null;
+          [loadBest("beat"), loadBest("calm")].forEach(function (b) {
+            if (b != null && (beatBest == null || b < beatBest)) beatBest = b;
+          });
+          document.getElementById("beatBestReadout").textContent =
+            beatBest == null ? "Best time: —" : "Best time: " + fmtUp(beatBest);
+          bestMeta.textContent = MODES[mode].timed
+            ? "Best harvest: " + bestLabel(mode)
+            : "Best time: " + bestLabel(mode);
+        }
+
+        /* ---------- Field ---------- */
+        function shuffle(a) {
+          for (var i = a.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var t = a[i]; a[i] = a[j]; a[j] = t;
+          }
+          return a;
+        }
+        function randCrop() { return CROPS[Math.floor(Math.random() * CROPS.length)]; }
+        function randGrow() {
+          var cfg = MODES[mode];
+          return cfg.growMin + Math.random() * (cfg.growMax - cfg.growMin);
+        }
+
+        function buildGrid(playable) {
+          grid.innerHTML = "";
+          plots = [];
+          for (var i = 0; i < 16; i++) {
+            var btn = document.createElement(playable ? "button" : "span");
+            if (playable) {
+              btn.type = "button";
+              btn.setAttribute("aria-label", "Plot " + (i + 1) + ", empty. Tap to plant.");
+            } else {
+              // Menu / end state: the field is a picture behind a veil, not
+              // tappable — like the ring game's non-playable board.
+              btn.setAttribute("aria-hidden", "true");
+            }
+            btn.className = "plot empty";
+            var glyph = document.createElement("span");
+            glyph.className = "glyph";
+            glyph.setAttribute("aria-hidden", "true");
+            glyph.textContent = "＋";
+            var name = document.createElement("span");
+            name.className = "crop-name";
+            name.textContent = "Empty";
+            var stage = document.createElement("span");
+            stage.className = "stage";
+            var stageIcon = document.createElement("span");
+            stageIcon.className = "stage-icon";
+            stageIcon.setAttribute("aria-hidden", "true");
+            stageIcon.textContent = "＋";
+            var stageWord = document.createElement("span");
+            stageWord.className = "stage-word";
+            stageWord.textContent = "tap to plant";
+            stage.appendChild(stageIcon);
+            stage.appendChild(stageWord);
+            var bar = document.createElement("span");
+            bar.className = "bar";
+            bar.setAttribute("aria-hidden", "true");
+            var barFill = document.createElement("i");
+            bar.appendChild(barFill);
+            var badge = document.createElement("span");
+            badge.className = "water-badge";
+            badge.setAttribute("aria-hidden", "true");
+            badge.textContent = "💧";
+            var ripeTag = document.createElement("span");
+            ripeTag.className = "ripe-tag";
+            ripeTag.setAttribute("aria-hidden", "true");
+            ripeTag.textContent = "RIPE!";
+            btn.appendChild(ripeTag);
+            btn.appendChild(badge);
+            btn.appendChild(glyph);
+            btn.appendChild(name);
+            btn.appendChild(stage);
+            btn.appendChild(bar);
+            var rec = {
+              idx: i, state: "empty", crop: null, growTotal: 0, growElapsed: 0,
+              watered: false, ripeElapsed: 0, stageKey: "empty",
+              el: btn, glyphEl: glyph, nameEl: name, stageIconEl: stageIcon,
+              stageWordEl: stageWord, barEl: bar, barFillEl: barFill
+            };
+            btn.addEventListener("click", function (r) { return function () { onPlotTap(r); }; }(rec));
+            if (!playable) btn.style.pointerEvents = "none";
+            grid.appendChild(btn);
+            plots.push(rec);
+          }
+        }
+
+        function stageFor(p) {
+          if (p.state === "empty") return "empty";
+          if (p.state === "ripe") return "ripe";
+          if (p.state === "wilted") return "wilted";
+          var frac = p.growElapsed / p.growTotal;
+          if (frac < 0.3) return "seed";
+          if (frac < 0.65) return "sprout";
+          return "growing";
+        }
+
+        function paintPlot(p, force) {
+          var key = p.state === "empty" ? "empty" : stageFor(p);
+          var cfg = MODES[mode];
+          if (!force && key === p.stageKey && p.state !== "ripe") {
+            // Bar only changes; text is already right.
+          } else {
+            p.stageKey = key;
+            p.el.classList.toggle("empty", p.state === "empty");
+            p.el.classList.toggle("ripe", p.state === "ripe");
+            p.el.classList.toggle("wilted", p.state === "wilted");
+            p.el.classList.toggle("watered", p.watered && (p.state === "seed" || p.state === "sprout" || p.state === "growing"));
+            if (p.state === "empty") {
+              p.glyphEl.textContent = "＋";
+              p.nameEl.textContent = "Empty";
+              p.stageIconEl.textContent = "＋";
+              p.stageWordEl.textContent = "tap to plant";
+              p.el.setAttribute("aria-label", "Plot " + (p.idx + 1) + ", empty. Tap to plant.");
+            } else if (p.state === "wilted") {
+              p.glyphEl.textContent = "🥀";
+              p.nameEl.textContent = p.crop.name;
+              p.stageIconEl.textContent = "🥀";
+              p.stageWordEl.textContent = "wilted";
+              p.el.setAttribute("aria-label", "Plot " + (p.idx + 1) + ": " + p.crop.name + ", wilted. Tap to clear.");
+            } else if (p.state === "ripe") {
+              p.glyphEl.textContent = p.crop.glyph;
+              p.nameEl.textContent = p.crop.name;
+              p.stageIconEl.textContent = "✦";
+              p.stageWordEl.textContent = "RIPE!";
+              p.el.setAttribute("aria-label", "Plot " + (p.idx + 1) + ": " + p.crop.name + ", ripe. Tap to harvest.");
+            } else {
+              var st = STAGES[key === "seed" ? 0 : key === "sprout" ? 1 : 2];
+              p.glyphEl.textContent = p.crop.glyph;
+              p.nameEl.textContent = p.crop.name;
+              p.stageIconEl.textContent = st.icon;
+              p.stageWordEl.textContent = st.word + (p.watered ? " · watered" : "");
+              p.el.setAttribute("aria-label", "Plot " + (p.idx + 1) + ": " + p.crop.name + ", " + st.word + (p.watered ? ", already watered" : ", tap to water") + ".");
+            }
+          }
+          // Progress / wilt bar
+          if (p.state === "empty") {
+            p.barFillEl.style.width = "0%";
+            p.barEl.classList.remove("wilt");
+          } else if (p.state === "ripe") {
+            p.barEl.classList.add("wilt");
+            if (cfg.wilt > 0) p.barFillEl.style.width = Math.max(0, (1 - p.ripeElapsed / cfg.wilt) * 100) + "%";
+            else p.barFillEl.style.width = "100%";
+          } else if (p.state === "wilted") {
+            p.barFillEl.style.width = "0%";
+            p.barEl.classList.remove("wilt");
+          } else {
+            p.barEl.classList.remove("wilt");
+            p.barFillEl.style.width = Math.min(100, (p.growElapsed / p.growTotal) * 100) + "%";
+          }
+        }
+
+        function plant(p, headStart) {
+          p.crop = randCrop();
+          p.growTotal = randGrow();
+          p.growElapsed = headStart ? p.growTotal * (0.15 + Math.random() * 0.45) : 0;
+          p.watered = false;
+          p.ripeElapsed = 0;
+          p.state = "growing";
+          paintPlot(p, true);
+        }
+
+        function clearPlot(p) {
+          p.state = "empty";
+          p.crop = null;
+          p.growTotal = 0;
+          p.growElapsed = 0;
+          p.watered = false;
+          p.ripeElapsed = 0;
+          paintPlot(p, true);
+        }
+
+        function popPlot(p) {
+          p.el.classList.remove("pop");
+          void p.el.offsetWidth;
+          p.el.classList.add("pop");
+        }
+
+        /* ---------- Game flow ---------- */
+        function targetFor() {
+          var cfg = MODES[mode];
+          if (cfg.target) return cfg.target;
+          var b = loadBest(mode);
+          return b == null ? 15 : Math.max(1, Math.round(b));
+        }
+
+        function updateHUD() {
+          var cfg = MODES[mode];
+          if (cfg.timed) {
+            timeVal.textContent = running || harvested > 0 || wilted > 0 ? fmtDown(timeLeft) : fmtDown(cfg.seconds);
+            timeVal.classList.toggle("low", running && timeLeft <= 10.5);
+          } else {
+            timeVal.textContent = fmtUp(elapsed);
+            timeVal.classList.remove("low");
+          }
+          harvestVal.textContent = harvested;
+          wiltVal.textContent = wilted;
+          harvestBox.classList.toggle("done", cfg.target != null && harvested >= cfg.target);
+          var t = targetFor();
+          progressFill.style.width = Math.min(100, (harvested / t) * 100) + "%";
+          harvestMeta.textContent = cfg.target != null
+            ? "Harvested " + harvested + " of " + cfg.target
+            : "Harvested " + harvested + " · best " + bestLabel(mode);
+        }
+
+        function syncVeil() {
+          var p = document.getElementById("veilText");
+          if (!p) return;
+          var cfg = MODES[mode];
+          var base = "Tap an empty plot to plant. Tap a growing crop to water it — it grows twice as fast. Tap a <b style=\"color:#fff\">RIPE!</b> crop to harvest it before it wilts.";
+          if (cfg.timed) {
+            var b = loadBest(mode);
+            p.innerHTML = base + " <b style=\"color:#fff\">" + cfg.label + ":</b> " + cfg.seconds + " seconds on the clock, crops wilt after about " + cfg.wilt + " seconds ripe." +
+              (b == null ? " Harvest as many as you can." : " Your best harvest: <b style=\"color:#fff\">" + Math.round(b) + "</b> — beat it.");
+          } else {
+            var bt = loadBest(mode);
+            p.innerHTML = base + " <b style=\"color:#fff\">" + cfg.label + ":</b> harvest " + cfg.target + " crops as fast as you can" +
+              (cfg.wilt === 0 ? " — nothing wilts here, take your time." : ", crops wilt after about " + cfg.wilt + " seconds ripe.") +
+              (bt == null ? " Set your best time." : " Your best: <b style=\"color:#fff\">" + fmtUp(bt) + "</b> — beat it.");
+          }
+          document.getElementById("playingModeLabel").textContent = "🌱 " + cfg.label;
+        }
+
+        function showMenu() {
+          running = false;
+          paused = false;
+          if (rafId) cancelAnimationFrame(rafId);
+          document.body.classList.remove("playing");
+          endVeil.hidden = true;
+          pauseVeil.hidden = true;
+          startVeil.hidden = false;
+          harvested = 0; wilted = 0; elapsed = 0;
+          timeLeft = MODES[mode].seconds || 0;
+          buildGrid(false);
+          updateHUD();
+          syncVeil();
+          refreshBestReadouts();
+          var pb = document.getElementById("pauseBtn");
+          pb.textContent = "⏸";
+          pb.setAttribute("aria-label", "Pause game");
+        }
+
+        function startGame() {
+          var cfg = MODES[mode];
+          harvested = 0; wilted = 0; elapsed = 0;
+          timeLeft = cfg.seconds || 0;
+          running = true; paused = false;
+          startVeil.hidden = true;
+          endVeil.hidden = true;
+          pauseVeil.hidden = true;
+          document.body.classList.add("playing");
+          buildGrid(true);
+          // A few crops are already growing so the first seconds have work to do.
+          var order = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+          for (var i = 0; i < 4; i++) plant(plots[order[i]], true);
+          updateHUD();
+          syncVeil();
+          refreshBestReadouts();
+          announce(cfg.label + " started. Tap an empty plot to plant.");
+          speak(cfg.label + " started");
+          ac();
+          lastTs = null;
+          if (rafId) cancelAnimationFrame(rafId);
+          rafId = requestAnimationFrame(loop);
+        }
+
+        function endGame(wonGame) {
+          running = false;
+          if (rafId) cancelAnimationFrame(rafId);
+          // Keep body.playing: the mode rows stay folded away so the end
+          // veil has the tall field to sit in instead of spilling over the
+          // mode buttons. "Change round" (veil or slim bar) restores the menu.
+          buildGrid(false); // field becomes a picture behind the end veil
+          var cfg = MODES[mode];
+          var prevBest = loadBest(mode);
+          var bestText = "—";
+          var line;
+          if (cfg.timed) {
+            document.getElementById("endEmoji").textContent = harvested >= (prevBest || 0) && harvested > 0 ? "🧺" : "🌻";
+            document.getElementById("endTitle").textContent = "Time's up — harvest in!";
+            if (prevBest == null || harvested > prevBest) {
+              saveBest(mode, harvested);
+              line = harvested > 0
+                ? "New best harvest! " + harvested + " crops picked — that's the number to beat now."
+                : "Nothing picked this round — the field is still waiting.";
+            } else {
+              line = harvested + " crops picked. Your best harvest is " + Math.round(prevBest) + " — still standing. Run it again?";
+            }
+            bestText = String(Math.round(loadBest(mode)));
+          } else {
+            document.getElementById("endEmoji").textContent = "🧺";
+            document.getElementById("endTitle").textContent = "Twelve in the basket!";
+            if (prevBest == null) {
+              saveBest(mode, elapsed);
+              line = "First finish on this one — " + fmtUp(elapsed) + " is your time to beat.";
+            } else if (elapsed < prevBest) {
+              saveBest(mode, elapsed);
+              line = "New best! You beat " + fmtUp(prevBest) + " — now " + fmtUp(elapsed) + ".";
+            } else {
+              line = "Your best is " + fmtUp(prevBest) + " — still standing. Run it again?";
+            }
+            bestText = fmtUp(loadBest(mode));
+          }
+          document.getElementById("endLine").textContent = line;
+          document.getElementById("endHarvest").textContent = harvested;
+          document.getElementById("endWilt").textContent = wilted;
+          document.getElementById("endTime").textContent = cfg.timed ? fmtDown(cfg.seconds) + " round" : fmtUp(elapsed);
+          document.getElementById("endBest").textContent = bestText;
+          endVeil.hidden = false;
+          if (wonGame || (cfg.timed && harvested > 0)) sndWin(); else sndLose();
+          speak(wonGame ? "Twelve in the basket!" : "Time's up. " + harvested + " crops harvested.");
+          announce("Round over. " + harvested + " harvested, " + wilted + " wilted.");
+          refreshBestReadouts();
+          updateHUD();
+        }
+
+        function onPlotTap(p) {
+          if (!running || paused) return;
+          if (p.state === "empty") {
+            plant(p, false);
+            sndPlant();
+            popPlot(p);
+            announce("Planted " + p.crop.name + " on plot " + (p.idx + 1) + ".");
+          } else if (p.state === "ripe") {
+            harvested++;
+            var name = p.crop.name;
+            clearPlot(p);
+            sndHarvest();
+            popPlot(p);
+            announce("Harvested " + name + ". " + harvested + " picked.");
+            if (MODES[mode].target != null && harvested >= MODES[mode].target) {
+              updateHUD();
+              endGame(true);
+              return;
+            }
+          } else if (p.state === "wilted") {
+            clearPlot(p);
+            sndPlant();
+            popPlot(p);
+            announce("Cleared plot " + (p.idx + 1) + ". Ready to plant again.");
+          } else {
+            // Growing: seed, sprout, or growing — water it once.
+            if (p.watered) {
+              announce(p.crop.name + " is already watered.");
+              return;
+            }
+            var remaining = p.growTotal - p.growElapsed;
+            p.growElapsed += remaining / 2;
+            p.watered = true;
+            sndWater();
+            popPlot(p);
+            paintPlot(p, true);
+            announce("Watered the " + p.crop.name + ". It will grow twice as fast now.");
+          }
+          updateHUD();
+        }
+
+        var lastTickSecond = -1;
+        function loop(ts) {
+          if (!running) return;
+          if (lastTs == null) lastTs = ts;
+          var dt = Math.min(0.05, (ts - lastTs) / 1000);
+          lastTs = ts;
+
+          if (!paused) {
+            var cfg = MODES[mode];
+            elapsed += dt;
+            if (cfg.timed) {
+              timeLeft -= dt;
+              var whole = Math.ceil(timeLeft);
+              if (timeLeft <= 5.5 && whole !== lastTickSecond && timeLeft > 0) { lastTickSecond = whole; sndTick(); }
+            }
+            for (var i = 0; i < plots.length; i++) {
+              var p = plots[i];
+              if (p.state === "growing" || p.state === "seed" || p.state === "sprout") {
+                p.growElapsed += dt;
+                if (p.growElapsed >= p.growTotal) {
+                  p.state = "ripe";
+                  p.ripeElapsed = 0;
+                  paintPlot(p, true);
+                  popPlot(p);
+                  sndRipe();
+                  announce(p.crop.name + " is ripe on plot " + (p.idx + 1) + ".");
+                  speak(p.crop.name + " ripe");
+                } else {
+                  paintPlot(p, false);
+                }
+              } else if (p.state === "ripe") {
+                if (cfg.wilt > 0) {
+                  p.ripeElapsed += dt;
+                  if (p.ripeElapsed >= cfg.wilt) {
+                    p.state = "wilted";
+                    wilted++;
+                    paintPlot(p, true);
+                    sndWilt();
+                    announce(p.crop.name + " wilted on plot " + (p.idx + 1) + ".");
+                    updateHUD();
+                  } else {
+                    paintPlot(p, false);
+                  }
+                }
+              }
+            }
+            if (cfg.timed) {
+              if (timeLeft <= 0) { timeLeft = 0; updateHUD(); endGame(false); return; }
+              timeVal.textContent = fmtDown(timeLeft);
+              timeVal.classList.toggle("low", timeLeft <= 10.5);
+            } else {
+              timeVal.textContent = fmtUp(elapsed);
+            }
+          }
+          rafId = requestAnimationFrame(loop);
+        }
+
+        /* ---------- Controls ---------- */
+        document.querySelectorAll(".mode").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            mode = btn.dataset.mode;
+            document.querySelectorAll(".mode").forEach(function (b) {
+              b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+            });
+            showMenu();
+          });
+        });
+
+        document.getElementById("howBtn").addEventListener("click", function () { document.getElementById("howVeil").hidden = false; });
+        document.getElementById("howCloseBtn").addEventListener("click", function () { document.getElementById("howVeil").hidden = true; });
+        document.getElementById("howVeil").addEventListener("click", function (e) { if (e.target === this) this.hidden = true; });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape") document.getElementById("howVeil").hidden = true; });
+
+        document.getElementById("startBtn").addEventListener("click", startGame);
+        document.getElementById("againBtn").addEventListener("click", startGame);
+        document.getElementById("restartBtn").addEventListener("click", startGame);
+        document.getElementById("newGameBtn").addEventListener("click", showMenu);
+        document.getElementById("endModesBtn").addEventListener("click", showMenu);
+        document.getElementById("changeModeBtn").addEventListener("click", showMenu);
+
+        document.getElementById("pauseBtn").addEventListener("click", function () {
+          if (!running) return;
+          paused = !paused;
+          pauseVeil.hidden = !paused;
+          this.textContent = paused ? "▶" : "⏸";
+          this.setAttribute("aria-label", paused ? "Resume game" : "Pause game");
+          updateHUD();
+        });
+        document.getElementById("resumeBtn").addEventListener("click", function () {
+          paused = false;
+          pauseVeil.hidden = true;
+          var pb = document.getElementById("pauseBtn");
+          pb.textContent = "⏸"; pb.setAttribute("aria-label", "Pause game");
+          updateHUD();
+        });
+
+        document.getElementById("setContrast").addEventListener("click", function () {
+          contrastOn = !contrastOn; saveSetting("contrast", contrastOn); applySettings();
+        });
+        document.getElementById("setMotion").addEventListener("click", function () {
+          motionOn = !motionOn; saveSetting("motion", motionOn); applySettings();
+        });
+        document.getElementById("setSound").addEventListener("click", function () {
+          soundOn = !soundOn; saveSetting("sound", soundOn); applySettings();
+          if (soundOn) blip(660, 0.08, "sine", 0.12);
+        });
+        document.getElementById("setVoice").addEventListener("click", function () {
+          voiceOn = !voiceOn; saveSetting("voice", voiceOn); applySettings();
+          if (voiceOn) speak("Voice on");
+        });
+
+        // Test/automation hook: lets a checker read the field state.
+        window.__lfr = {
+          plots: function () {
+            return plots.map(function (p) {
+              return { state: p.state, crop: p.crop ? p.crop.name : null, watered: p.watered };
+            });
+          },
+          state: function () {
+            return { mode: mode, harvested: harvested, wilted: wilted, elapsed: elapsed, timeLeft: timeLeft, running: running, paused: paused };
+          }
+        };
+
+        // First paint: an empty field behind the start veil, ready to tap.
+        applySettings();
+        showMenu();
+      })();
+    </script>
+<!-- ============================================================================
+  TTP SHARE DOOR — estate-wide reusable snippet (fragment, NOT a standalone page)
+  Source of truth: the start-page template (start-page/index.html) carries the
+  same Share control inline in its Everything-app details section; this file is
+  the parameterized form for every OTHER page.
+
+  THE PAIR OF DOORS (Tristan's rule, Dec 3, 2026: no standalone piece ever
+  strands its holder — even a single downloaded game app carries the road home):
+    1. SHARE — shares THIS page: its own canonical URL on
+       thethrivingplan.github.io (derived from the page's location) and its
+       own document title. navigator.share first; clipboard fallback with a
+       "Link copied ✓" flash on the button; final fallback shows the URL as
+       selectable text in the toast.
+    2. START — 🏠 Start, home to https://thethrivingplan.github.io/ , in the
+       exact form of the estate cornerdock — supplied ONLY when the page has
+       no cornerdock of its own.
+
+  INSERTION CONTRACT (for the bulk rollout pass):
+    * Inject this whole block VERBATIM, exactly once per page, immediately
+      BEFORE the closing </body> tag. Anchor to search for: "</body>".
+      No other anchor is needed; the snippet is position:fixed and brings its
+      own styles and script. Do not edit ids/classes — the script finds the
+      page's existing dock by the class ".cornerdock".
+    * Page HAS a cornerdock (<div class="cornerdock"> with 🏠 Start /
+      📚 My Library): the script removes its own Start door and folds the
+      Share button INTO the existing dock (appended after My Library, class
+      switched to the page's own .dockbtn styling). Net change on such pages:
+      one 📤 Share button in the dock.
+    * Page has NO cornerdock (standalone games/apps especially): the snippet
+      renders the pair itself — a fixed bottom-right pill row in the exact
+      cornerdock position/family: [🏠 Start] [📤 Share].
+    * The Start page itself is exempt from the Start half (it IS Start); it
+      carries the Share control inline in its app details section instead.
+    * Idempotence: the script sets window.__ttpShareDoorWired and no-ops if
+      run twice; the rollout should still inject only once per page (marker:
+      the comment "TTP SHARE DOOR" / id "ttp-share-door").
+============================================================================= -->
+<style id="ttp-share-door-css">
+  .ttp-sharedoor{position:fixed;z-index:60;display:flex;gap:.45rem;align-items:center;right:calc(.65rem + env(safe-area-inset-right));bottom:calc(.65rem + env(safe-area-inset-bottom));}
+  .ttp-sd-btn{font-family:inherit;font-size:.92rem;cursor:pointer;text-decoration:none;padding:.55rem .85rem;border-radius:999px;border:2px solid var(--accent,#2f5fb3);background:var(--panel,#ffffff);color:var(--ink,#0a1120);box-shadow:0 6px 14px -4px rgba(2,4,16,.55);line-height:1.2;}
+  .ttp-sd-btn:active{background:var(--panel-act,#e3e6ff);}
+  .ttp-sd-toast{position:fixed;z-index:61;right:calc(.65rem + env(safe-area-inset-right));bottom:calc(3.6rem + env(safe-area-inset-bottom));max-width:86vw;display:none;padding:.6rem .85rem;border-radius:12px;border:2px solid var(--accent,#2f5fb3);background:var(--panel,#ffffff);color:var(--ink,#0a1120);box-shadow:0 6px 14px -4px rgba(2,4,16,.55);font-size:.92rem;line-height:1.35;word-break:break-all;}
+  .ttp-sd-toast.ttp-sd-show{display:block;}
+</style>
+<div class="ttp-sharedoor" id="ttp-share-door">
+  <a class="ttp-sd-btn" id="ttp-sd-start" href="https://thethrivingplan.github.io/">🏠 Start</a>
+  <button type="button" class="ttp-sd-btn" id="ttp-sd-share">📤 Share</button>
+</div>
+<div class="ttp-sd-toast" id="ttp-sd-toast" role="status" aria-live="polite"></div>
+<script id="ttp-share-door-js">
+(function(){
+  if(window.__ttpShareDoorWired) return;
+  window.__ttpShareDoorWired=true;
+  var shareBtn=document.getElementById('ttp-sd-share');
+  if(!shareBtn) return;
+  var wrap=document.getElementById('ttp-share-door');
+  var startDoor=document.getElementById('ttp-sd-start');
+  var toast=document.getElementById('ttp-sd-toast');
+  var dock=document.querySelector('.cornerdock');
+  if(dock){
+    /* The page already carries the road home — fold Share in beside it and
+       drop this snippet's own Start door. */
+    if(startDoor&&startDoor.parentNode){ startDoor.parentNode.removeChild(startDoor); }
+    shareBtn.className='dockbtn';
+    dock.appendChild(shareBtn);
+    if(wrap&&wrap.parentNode){ wrap.parentNode.removeChild(wrap); }
+  }
+  function pageUrl(){
+    var c=document.querySelector('link[rel="canonical"]');
+    if(c&&c.href){ return c.href; }
+    var path=window.location.pathname||'/';
+    path=path.replace(/index\.html$/,'').replace(/start-page\.html$/,'');
+    if(path===''){ path='/'; }
+    return 'https://thethrivingplan.github.io'+path;
+  }
+  var SHARE_URL=pageUrl();
+  var SHARE_TITLE=document.title||'The Thriving Plan';
+  var SHARE_TEXT=SHARE_TITLE+' — The Thriving Plan. Free. Always free.';
+  if(SHARE_URL==='https://thethrivingplan.github.io/'){
+    SHARE_TITLE='The Thriving Plan — Everything';
+    SHARE_TEXT='Everything, the whole thing in one app. Free. Always free.';
+  }
+  var shareLabel=shareBtn.textContent;
+  var revertTimer=null, toastTimer=null;
+  function flashButton(t){
+    shareBtn.textContent=t;
+    if(revertTimer){ clearTimeout(revertTimer); }
+    revertTimer=setTimeout(function(){ shareBtn.textContent=shareLabel; },3000);
+  }
+  function showToast(t,ms){
+    if(!toast) return;
+    toast.textContent=t;
+    toast.classList.add('ttp-sd-show');
+    if(toastTimer){ clearTimeout(toastTimer); }
+    toastTimer=setTimeout(function(){ toast.classList.remove('ttp-sd-show'); },ms||3500);
+  }
+  shareBtn.addEventListener('click',function(){
+    if(navigator.share){
+      navigator.share({title:SHARE_TITLE,text:SHARE_TEXT,url:SHARE_URL}).then(function(){
+        showToast('Shared — thank you for passing it on.');
+      }).catch(function(){});
+      return;
+    }
+    function copied(){
+      flashButton('Link copied ✓');
+      showToast('The link is copied — paste it anywhere to pass it on.');
+    }
+    function showUrl(){
+      flashButton('Copy this link:');
+      if(toast){
+        toast.textContent=SHARE_URL;
+        toast.style.userSelect='all';
+        toast.style.webkitUserSelect='all';
+        toast.classList.add('ttp-sd-show');
+        if(toastTimer){ clearTimeout(toastTimer); }
+        toastTimer=setTimeout(function(){ toast.classList.remove('ttp-sd-show'); },10000);
+      }
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(SHARE_URL).then(copied,showUrl);
+    } else {
+      try{
+        var ta=document.createElement('textarea');
+        ta.value=SHARE_URL;
+        ta.style.position='fixed';
+        ta.style.opacity='0';
+        document.body.appendChild(ta);
+        ta.select();
+        var okCopy=document.execCommand('copy');
+        document.body.removeChild(ta);
+        if(okCopy){ copied(); } else { showUrl(); }
+      }catch(e){ showUrl(); }
+    }
+  });
+})();
+</script>
+<!-- ===== /TTP SHARE DOOR ===== -->
+</body>
+</html>
