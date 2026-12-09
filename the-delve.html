@@ -1,0 +1,1392 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>The Delve</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+
+      :root {
+        --bg: #efe7d8;
+        --bg-deep: #ddd0b8;
+        --ink: #2a1f14;
+        --ink-soft: #6d5b43;
+        --board: #241a2e;
+        --board-2: #2f2140;
+        --cell: #3a2b52;
+        --cell-line: #57457a;
+        --cell-dark: #1a1226;
+        --accent: #ffb020;
+        --accent-ink: #241a00;
+        --good: #2fce6e;
+        --bad: #ff5252;
+        --card: #fffaf0;
+        --card-line: #c9b691;
+        --shadow: 0 18px 44px rgba(42, 26, 8, 0.30);
+        --banner: #b3402e;
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d0a16;
+          --bg-deep: #070510;
+          --ink: #f2ead9;
+          --ink-soft: #a4937a;
+          --board: #171126;
+          --board-2: #1f1733;
+          --cell: #2c2145;
+          --cell-line: #4a3a6e;
+          --cell-dark: #0f0a1c;
+          --card: #1d1530;
+          --card-line: #3d2f5e;
+          --shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
+          color-scheme: dark;
+        }
+      }
+      body.hc { --ink-soft: #46351f; --cell-line: #8a74b8; --card-line: #8a7648; }
+      @media (prefers-color-scheme: dark) {
+        body.hc { --ink-soft: #d8c9a8; --card-line: #7a68a8; }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Nunito", system-ui, sans-serif;
+        background: radial-gradient(120% 90% at 50% 0%, var(--bg) 0%, var(--bg-deep) 100%);
+        color: var(--ink);
+        height: 100dvh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 8px 12px 64px;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+      .wrap { width: 100%; max-width: 560px; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+
+      /* ---------- Title row ---------- */
+      .title-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .title-row h1 { font-family: "Bricolage Grotesque", "Nunito", sans-serif; font-size: 1.35rem; font-weight: 800; margin: 0; line-height: 1.1; }
+      .title-row h1 .flag { color: var(--banner); }
+      .icon-btn {
+        width: 44px; height: 44px; min-height: 44px; flex: none;
+        border-radius: 50%;
+        border: 2px solid var(--card-line);
+        background: var(--card);
+        color: var(--ink);
+        font-size: 1.15rem;
+        display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer;
+      }
+      .icon-btn:active { transform: scale(0.93); }
+
+      /* ---------- HUD ---------- */
+      .hud { width: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+      .hud .side { display: flex; align-items: center; gap: 8px; }
+      .hud .side.right { justify-content: flex-end; }
+      .stat { line-height: 1.05; }
+      .stat .k { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
+      .stat .v { font-family: "Bricolage Grotesque", "Nunito", sans-serif; font-size: 1.45rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .stat .v.low { color: var(--bad); }
+      body:not(.nomotion) .stat .v.low { animation: pulse 0.6s ease-in-out infinite alternate; }
+      @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.1); } }
+      .floor-box {
+        text-align: center;
+        background: var(--board);
+        color: #fff;
+        border-radius: 18px;
+        padding: 4px 20px 6px;
+        box-shadow: var(--shadow);
+        min-width: 128px;
+      }
+      .floor-box .k { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: #c9b8f5; }
+      .floor-box .v { font-family: "Bricolage Grotesque", sans-serif; font-size: 2rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+      .hpbar { width: 100%; height: 10px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 14%, transparent); overflow: hidden; }
+      .hpbar > div { height: 100%; background: var(--good); border-radius: 99px; transition: width 0.25s ease; }
+      .hpbar > div.low { background: var(--bad); }
+      body.nomotion .hpbar > div { transition: none; }
+      .progress-meta { width: 100%; display: flex; justify-content: space-between; gap: 8px; font-size: 0.8rem; font-weight: 700; color: var(--ink-soft); }
+
+      /* ---------- Log ---------- */
+      .logbar {
+        width: 100%;
+        background: var(--board);
+        color: #f5eedd;
+        border-radius: 12px;
+        padding: 6px 12px;
+        font-size: 0.92rem;
+        font-weight: 700;
+        min-height: 2.1rem;
+        display: flex; align-items: center;
+      }
+
+      /* ---------- Grid ---------- */
+      .grid-zone { position: relative; width: 100%; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        grid-template-rows: repeat(4, 1fr);
+        aspect-ratio: 5 / 4;
+        height: 100%;
+        max-height: 100%;
+        width: auto;
+        max-width: 100%;
+        gap: 6px;
+        background: var(--board);
+        border-radius: 20px;
+        padding: 10px;
+        box-shadow: var(--shadow);
+      }
+      .cell {
+        position: relative;
+        border-radius: 12px;
+        border: 2px solid var(--cell-line);
+        background: var(--cell);
+        color: #f5eedd;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 0;
+        padding: 2px;
+        cursor: pointer;
+        font-family: inherit;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .cell .glyph { font-size: clamp(1.1rem, 5.2vw, 1.7rem); line-height: 1.1; }
+      .cell .lab { font-size: clamp(0.55rem, 2.4vw, 0.7rem); font-weight: 800; line-height: 1.1; text-align: center; }
+      .cell .hp { font-size: clamp(0.52rem, 2.2vw, 0.66rem); font-weight: 700; color: #ffd9a0; line-height: 1.1; }
+      .cell.dark { background: var(--cell-dark); border-color: color-mix(in srgb, var(--cell-line) 45%, transparent); color: #6f6191; cursor: default; }
+      .cell.seen { background: color-mix(in srgb, var(--cell) 55%, var(--board)); }
+      .cell.lit { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); cursor: pointer; }
+      body:not(.nomotion) .cell.lit { animation: glow 1.6s ease-in-out infinite alternate; }
+      @keyframes glow { from { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); } to { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent); } }
+      .cell.here { border-color: var(--banner); box-shadow: inset 0 0 0 3px var(--banner); background: color-mix(in srgb, var(--banner) 30%, var(--cell)); }
+      .cell.here::after {
+        content: "YOU";
+        position: absolute; top: 2px; right: 5px;
+        font-size: 0.55rem; font-weight: 900; letter-spacing: 0.08em; color: #fff;
+      }
+      .cell:disabled { cursor: default; }
+      body:not(.nomotion) .cell.hit { animation: shake 0.28s ease; }
+      @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+      /* ---------- Veils ---------- */
+      .veil {
+        position: absolute; inset: 0;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; gap: 8px;
+        background: color-mix(in srgb, var(--board) 88%, transparent);
+        color: #f5eedd;
+        border-radius: 20px;
+        padding: 18px;
+        z-index: 5;
+      }
+      .veil[hidden] { display: none; }
+      .veil .big-emoji { font-size: 2.6rem; }
+      .veil h2 { font-family: "Bricolage Grotesque", sans-serif; margin: 0; font-size: 1.5rem; }
+      .veil p { margin: 0; max-width: 40ch; font-size: 0.95rem; line-height: 1.4; }
+      .result-grid { display: grid; grid-template-columns: repeat(4, auto); gap: 6px 18px; margin: 4px 0; }
+      .result-grid .rv { font-family: "Bricolage Grotesque", sans-serif; font-size: 1.4rem; font-weight: 800; }
+      .result-grid .rk { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #c9b8f5; }
+
+      /* ---------- Buttons & controls ---------- */
+      .btn {
+        font-family: inherit; font-weight: 800; font-size: 1rem;
+        border-radius: 999px; border: 2px solid transparent;
+        padding: 0.55rem 1.2rem; cursor: pointer; min-height: 44px;
+      }
+      .btn.primary { background: var(--accent); color: var(--accent-ink); }
+      .btn.ghost { background: transparent; color: #f5eedd; border-color: #c9b8f5; }
+      .btn:active { transform: scale(0.96); }
+      .btn-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+      .controls { width: 100%; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+      .action-bar { display: flex; gap: 8px; width: 100%; }
+      .action-bar .btn { flex: 1; }
+      .btn.potion { background: #c93b5e; color: #fff; }
+      .btn.climb { background: var(--card); color: var(--ink); border-color: var(--card-line); }
+      .btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+      .doors { display: flex; gap: 8px; width: 100%; }
+      .doors .btn { flex: 1; background: var(--board); color: #f5eedd; border-color: var(--cell-line); font-size: 0.95rem; }
+      .toggles { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+      .chip {
+        font-family: inherit; font-weight: 800; font-size: 0.85rem;
+        border-radius: 999px; border: 2px solid var(--card-line);
+        background: var(--card); color: var(--ink);
+        padding: 0.35rem 0.8rem; cursor: pointer; min-height: 2.2rem;
+      }
+      .chip:active { transform: scale(0.95); }
+      .howto { margin: 0; font-size: 0.86rem; line-height: 1.4; color: var(--ink-soft); text-align: center; }
+      .free-line { margin: 0; text-align: center; font-size: 0.82rem; font-weight: 800; color: var(--ink-soft); }
+
+      /* ---------- Pop-up windows ---------- */
+      .how-veil {
+        position: fixed; inset: 0; z-index: 50;
+        background: rgba(8, 4, 18, 0.62);
+        display: flex; align-items: center; justify-content: center;
+        padding: 14px;
+      }
+      .how-veil[hidden] { display: none; }
+      .how-panel {
+        background: var(--card); color: var(--ink);
+        border: 2px solid var(--card-line); border-radius: 20px;
+        box-shadow: var(--shadow);
+        width: 100%; max-width: 520px;
+        max-height: calc(100dvh - 28px);
+        overflow-y: auto;
+        padding: 16px 18px;
+        display: flex; flex-direction: column; gap: 8px;
+      }
+      .how-panel h2 { font-family: "Bricolage Grotesque", sans-serif; margin: 0; font-size: 1.3rem; }
+      .how-panel h3 { margin: 6px 0 0; font-size: 0.95rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+      .how-panel p { margin: 0; font-size: 0.93rem; line-height: 1.45; }
+      .how-panel .btn { align-self: center; background: var(--accent); color: var(--accent-ink); }
+      .rule-line { font-weight: 900; text-align: center; font-size: 1rem; padding: 6px 4px; border-top: 2px dashed var(--card-line); border-bottom: 2px dashed var(--card-line); }
+      .gear-row, .goal-row, .feat-row {
+        display: flex; align-items: center; gap: 10px;
+        border: 2px solid var(--card-line); border-radius: 14px;
+        padding: 7px 10px; background: color-mix(in srgb, var(--card) 82%, var(--bg));
+      }
+      .gear-row .glyph, .goal-row .glyph, .feat-row .glyph { font-size: 1.4rem; flex: none; width: 2rem; text-align: center; }
+      .gear-row .mid, .goal-row .mid, .feat-row .mid { flex: 1; min-width: 0; line-height: 1.25; }
+      .gear-row .nm, .goal-row .nm, .feat-row .nm { font-weight: 900; font-size: 0.95rem; }
+      .gear-row .ds, .goal-row .ds, .feat-row .ds { font-size: 0.8rem; color: var(--ink-soft); font-weight: 700; }
+      .gear-row .buy {
+        flex: none; font-family: inherit; font-weight: 900; font-size: 0.88rem;
+        background: var(--accent); color: var(--accent-ink);
+        border: none; border-radius: 999px; padding: 0.45rem 0.85rem; cursor: pointer; min-height: 2.4rem;
+      }
+      .gear-row .buy:disabled { background: color-mix(in srgb, var(--ink) 18%, transparent); color: var(--ink-soft); cursor: default; }
+      .goal-row.done { border-color: var(--good); }
+      .goal-row .tick { flex: none; font-weight: 900; font-size: 1.1rem; color: var(--good); width: 1.6rem; text-align: center; }
+      .goal-row:not(.done) .tick { color: var(--ink-soft); }
+      .pctbar { height: 14px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 14%, transparent); overflow: hidden; }
+      .pctbar > div { height: 100%; background: var(--accent); }
+      .pctline { display: flex; justify-content: space-between; font-weight: 900; font-size: 0.95rem; }
+      .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+      .swatch {
+        width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
+        border: 3px solid var(--card-line); font-size: 1rem;
+        display: inline-flex; align-items: center; justify-content: center; color: #fff;
+        font-family: inherit;
+      }
+      .swatch[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent); }
+      .swatch:disabled { opacity: 0.4; cursor: default; }
+      .marks-line { text-align: center; font-weight: 900; font-size: 1.05rem; }
+      .toast {
+        position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%);
+        z-index: 70; background: var(--board); color: #f5eedd;
+        border: 2px solid var(--accent); border-radius: 999px;
+        padding: 0.5rem 1.1rem; font-weight: 900; font-size: 0.95rem;
+        box-shadow: var(--shadow); display: none; max-width: 92vw; text-align: center;
+      }
+      .toast.show { display: block; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="title-row">
+        <h1><span class="flag" aria-hidden="true">⚑</span> The Delve</h1>
+        <button class="icon-btn" id="vaultBtnTop" type="button" aria-label="Open the Vault">🏺</button>
+      </div>
+
+      <div class="sr-only" id="srStatus" aria-live="polite"></div>
+
+      <!-- HUD -->
+      <div class="hud">
+        <div class="side">
+          <div class="stat">
+            <div class="k">Heart</div>
+            <div class="v" id="hpVal">20</div>
+          </div>
+        </div>
+        <div class="floor-box" aria-live="polite">
+          <div class="k">Floor</div>
+          <div class="v" id="floorVal">—</div>
+        </div>
+        <div class="side right">
+          <div class="stat" style="text-align:right">
+            <div class="k">Marks ◆</div>
+            <div class="v" id="marksVal">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hpbar" aria-hidden="true"><div id="hpFill" style="width:100%"></div></div>
+      <div class="progress-meta">
+        <span id="carriedMeta">Carrying ◆0</span>
+        <span id="gearMeta">Might 3 · no gear yet</span>
+        <span id="bestMeta">Deepest —</span>
+      </div>
+
+      <div class="logbar" id="logBar" aria-live="polite">The dark is waiting.</div>
+
+      <!-- Dungeon grid -->
+      <div class="grid-zone">
+        <div class="grid" id="grid" role="group" aria-label="Dungeon floor, five by four rooms"></div>
+
+        <!-- Start veil -->
+        <div class="veil" id="startVeil">
+          <div class="big-emoji" aria-hidden="true">🕯️</div>
+          <h2>Down you go</h2>
+          <p>Tap a <b>lit room</b> next to you to step in. Fight what's there, open what's shining, and find the stairs <b>▼</b>. Go deep for the good stuff — or climb out and keep what you carry.</p>
+          <button class="btn primary" id="startBtn" type="button">▼&nbsp; Start the delve</button>
+        </div>
+
+        <!-- End veil -->
+        <div class="veil" id="endVeil" hidden>
+          <div class="big-emoji" id="endEmoji" aria-hidden="true">🏺</div>
+          <h2 id="endTitle">Back in the light</h2>
+          <p id="endLine"></p>
+          <div class="result-grid">
+            <div class="r"><div class="rv" id="endFloor">0</div><div class="rk">Floor</div></div>
+            <div class="r"><div class="rv" id="endMarks">0</div><div class="rk">Marks kept</div></div>
+            <div class="r"><div class="rv" id="endMonsters">0</div><div class="rk">Beaten</div></div>
+            <div class="r"><div class="rv" id="endChests">0</div><div class="rk">Chests</div></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" id="againBtn" type="button">Delve again</button>
+            <button class="btn ghost" id="endVaultBtn" type="button">The Vault</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <div class="action-bar">
+          <button class="btn potion" id="potionBtn" type="button">🧪 Potion · 0</button>
+          <button class="btn climb" id="climbBtn" type="button">🧗 Climb out · ◆0</button>
+        </div>
+        <div class="doors">
+          <button class="btn" id="vaultBtn" type="button">🏺 Vault</button>
+          <button class="btn" id="rewardsBtn" type="button">⚑ Rewards</button>
+          <button class="btn" id="howBtn" type="button">How it works</button>
+        </div>
+        <div class="toggles" role="group" aria-label="Settings">
+          <button class="chip" type="button" id="setContrast" aria-pressed="false">Contrast: Off</button>
+          <button class="chip" type="button" id="setMotion" aria-pressed="true">Motion: On</button>
+          <button class="chip" type="button" id="setSound" aria-pressed="true">Sound: On</button>
+          <button class="chip" type="button" id="setVoice" aria-pressed="false">Voice: Off</button>
+        </div>
+        <p class="howto"><b>How to play:</b> tap a lit room beside you. Monsters print their strength on the room. Chests pay marks ◆. The best things are never sold — they're found.</p>
+        <p class="free-line">Free. Always free. Your record lives on this device only.</p>
+      </div>
+    </div>
+
+    <!-- The Vault -->
+    <div class="how-veil" id="vaultVeil" hidden>
+      <div class="how-panel" role="dialog" aria-modal="true" aria-labelledby="vaultTitle">
+        <h2 id="vaultTitle">🏺 The Vault</h2>
+        <p class="marks-line">You hold ◆<span id="vaultMarks">0</span> marks — every one earned down below.</p>
+        <p class="rule-line">The best things are never sold. They're found.</p>
+        <h3>Gear — bought with marks you earned</h3>
+        <div id="gearList" style="display:flex;flex-direction:column;gap:6px"></div>
+        <h3>Found in the deep — never sold, at any price</h3>
+        <div id="featList" style="display:flex;flex-direction:column;gap:6px"></div>
+        <p id="recordLine" style="text-align:center"></p>
+        <button class="btn primary" id="vaultCloseBtn" type="button">Back to the delve</button>
+      </div>
+    </div>
+
+    <!-- Rewards -->
+    <div class="how-veil" id="rewardsVeil" hidden>
+      <div class="how-panel" role="dialog" aria-modal="true" aria-labelledby="rewardsTitle">
+        <h2 id="rewardsTitle">⚑ Rewards</h2>
+        <div class="pctline"><span>Delver's sheet</span><span id="pctText">0%</span></div>
+        <div class="pctbar" aria-hidden="true"><div id="pctFill" style="width:0%"></div></div>
+        <h3>Goals</h3>
+        <div id="goalList" style="display:flex;flex-direction:column;gap:6px"></div>
+        <h3>Today</h3>
+        <div id="dailyList" style="display:flex;flex-direction:column;gap:6px"></div>
+        <h3>This week</h3>
+        <div id="weeklyList" style="display:flex;flex-direction:column;gap:6px"></div>
+        <h3>Banner</h3>
+        <div class="swatches" id="swatches" role="group" aria-label="Banner colour"></div>
+        <button class="btn primary" id="rewardsCloseBtn" type="button">Back to the delve</button>
+      </div>
+    </div>
+
+    <!-- "How it works" explainer — one tap beneath the face. -->
+    <div class="how-veil" id="howVeil" hidden>
+      <div class="how-panel" role="dialog" aria-modal="true" aria-labelledby="howTitle">
+        <h2 id="howTitle">How it works</h2>
+        <p>Each floor is twenty rooms. You can see the rooms right beside you — those are <b>lit</b>, and tapping one steps you in. Everything else waits in the dark until you come near. A floor holds <b>monsters</b>, <b>chests</b>, <b>traps</b>, and one set of <b>stairs ▼</b> going down.</p>
+        <p><b>Fighting</b> is taps: each tap strikes for your <b>Might</b>, and the monster strikes back for its <b>Power</b> — both numbers are printed on the room before you commit, along with its health. Beat it and you take its marks and its room. <b>Chests</b> pay marks, and sometimes a potion (🧪 heals 12 Heart — tap the Potion button) or something rarer. <b>Traps</b> look like empty rooms until they spring — unless your lantern is good enough to spot them. The stairs themselves give a little back: <b>+4 Heart</b> each time you descend.</p>
+        <p>Every fifth floor, a <b>Warden</b> guards the stairs. Beat the Warden to go down — Wardens carry the deep's best treasures. The deeper you go, the stronger everything gets, and the better the chests pay.</p>
+        <p><b>Marks ◆</b> are earned only down here: monsters beaten, chests opened, floors descended. <b>Climb out</b> any time and you keep every mark you carry. <b>Fall</b>, and you keep half — the deep keeps the rest. Either way, treasures you <i>found</i> are yours forever.</p>
+        <p>The <b>Vault</b> spends marks on gear — blades, armour, lanterns, boots — that makes every future delve stronger. But the finest treasures are <b>never in the shop row</b>: they drop only from deep chests and Wardens, in play. There is no buying your way to them, at any price. That's the whole rule of the place.</p>
+        <p><b>What it practices:</b> planning a route through rooms you can't fully see, remembering a floor's layout as it reveals itself, and risk judgment — the standing question of the game is <i>one more floor, or climb out with what I have?</i> It's practice, plain and simple — play it your way.</p>
+        <p>The <b>Settings</b> row can raise the contrast, still the motion, quiet the sound, or switch on <b>Voice</b>, which speaks each room and event aloud. Nothing rests on colour alone: every room carries an icon <i>and</i> printed words, every monster prints its strength, and the log line at the top narrates everything that happens — so the whole delve can be played by ear and by screen reader, start to finish.</p>
+        <button class="btn primary" id="howCloseBtn" type="button">Back to the delve</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* ================= Data ================= */
+
+        var COLS = 5, ROWS = 4, N = COLS * ROWS;
+
+        var MONSTERS = [
+          { name: "Rat", glyph: "🐀" }, { name: "Goblin", glyph: "👺" },
+          { name: "Skeleton", glyph: "💀" }, { name: "Cave Bat", glyph: "🦇" },
+          { name: "Orc", glyph: "👹" }, { name: "Wraith", glyph: "👻" },
+          { name: "Troll", glyph: "🧌" }, { name: "Dark Knight", glyph: "♞" },
+          { name: "Dragon Whelp", glyph: "🐉" }, { name: "Deep Horror", glyph: "👁️" }
+        ];
+
+        var GEAR = {
+          blade:   { glyph: "🗡️", label: "Blade", stat: "Might", tiers: [
+            { name: "Worn Blade", price: 30 }, { name: "Iron Blade", price: 90 },
+            { name: "Steel Blade", price: 220 }, { name: "Knight's Blade", price: 520 },
+            { name: "Rune Blade", price: 1250 } ] },
+          heart:   { glyph: "🛡️", label: "Armour", stat: "Heart", tiers: [
+            { name: "Padded Coat", price: 25 }, { name: "Leather Armour", price: 80 },
+            { name: "Chain Mail", price: 200 }, { name: "Plate Armour", price: 480 },
+            { name: "Dragonscale", price: 1150 } ] },
+          lantern: { glyph: "🏮", label: "Lantern", stat: "Sight", tiers: [
+            { name: "Candle", price: 20 }, { name: "Oil Lantern", price: 120 },
+            { name: "Bright Lantern", price: 320 } ] },
+          boots:   { glyph: "🥾", label: "Boots", stat: "Sure feet", tiers: [
+            { name: "Soft Boots", price: 40 }, { name: "Swift Boots", price: 150 },
+            { name: "Delver's Boots", price: 380 } ] }
+        };
+        var GEAR_KEYS = ["blade", "heart", "lantern", "boots"];
+        var GEAR_TIER_TOTAL = 5 + 5 + 3 + 3;
+
+        /* Found-only treasures — never sold, at any price. */
+        var TREASURES = [
+          { id: "candle",   name: "Everflame Candle", glyph: "🕯️", ds: "Traps show themselves anywhere on the floor.", boss: false },
+          { id: "heartblade", name: "Deep Heart Blade", glyph: "💎", ds: "+3 Might, forever.", boss: false },
+          { id: "stoneheart", name: "Stoneheart Charm", glyph: "🪨", ds: "+10 max Heart, forever.", boss: false },
+          { id: "ghoststep", name: "Ghoststep Boots", glyph: "🌫️", ds: "Traps spring harmlessly under your feet.", boss: false },
+          { id: "sunshard", name: "Sunshard Pendant", glyph: "🔆", ds: "+1 mark from every monster and every chest.", boss: false },
+          { id: "crown",    name: "Warden's Crown", glyph: "👑", ds: "+2 Might — and the deep knows your name.", boss: true }
+        ];
+
+        var BANNERS = [
+          { id: "ember", name: "Ember", color: "#b3402e", need: 0 },
+          { id: "moss", name: "Moss", color: "#4d7c3a", need: 0 },
+          { id: "deep", name: "Deep", color: "#33549e", need: 0 },
+          { id: "royal", name: "Royal", color: "#6d3fa0", need: 0 },
+          { id: "gilded", name: "Gilded", color: "#c9930a", need: 10 }
+        ];
+
+        var GOALS = [
+          { id: "first", glyph: "🕯️", nm: "First descent", ds: "Finish a run, any run", test: function (s) { return s.records.runs >= 1; }, prog: function (s) { return Math.min(s.records.runs, 1) + " / 1 runs"; } },
+          { id: "floor5", glyph: "▼", nm: "Floor 5", ds: "Reach the fifth floor", test: function (s) { return s.records.deepest >= 5; }, prog: function (s) { return "deepest " + s.records.deepest + " / 5"; } },
+          { id: "floor10", glyph: "▼", nm: "Floor 10", ds: "Reach the tenth floor", test: function (s) { return s.records.deepest >= 10; }, prog: function (s) { return "deepest " + s.records.deepest + " / 10"; } },
+          { id: "floor15", glyph: "▼", nm: "Floor 15", ds: "Reach the fifteenth floor", test: function (s) { return s.records.deepest >= 15; }, prog: function (s) { return "deepest " + s.records.deepest + " / 15"; } },
+          { id: "chests10", glyph: "🧰", nm: "Ten chests", ds: "Open 10 chests, all told", test: function (s) { return s.records.chests >= 10; }, prog: function (s) { return s.records.chests + " / 10 chests"; } },
+          { id: "chests50", glyph: "🧰", nm: "Fifty chests", ds: "Open 50 chests, all told", test: function (s) { return s.records.chests >= 50; }, prog: function (s) { return s.records.chests + " / 50 chests"; } },
+          { id: "mon25", glyph: "⚔️", nm: "25 beaten", ds: "Beat 25 monsters, all told", test: function (s) { return s.records.monsters >= 25; }, prog: function (s) { return s.records.monsters + " / 25"; } },
+          { id: "mon100", glyph: "⚔️", nm: "100 beaten", ds: "Beat 100 monsters, all told", test: function (s) { return s.records.monsters >= 100; }, prog: function (s) { return s.records.monsters + " / 100"; } },
+          { id: "warden", glyph: "👑", nm: "Warden-slayer", ds: "Beat a Floor Warden", test: function (s) { return s.records.wardens >= 1; }, prog: function (s) { return Math.min(s.records.wardens, 1) + " / 1 Wardens"; } },
+          { id: "found1", glyph: "💎", nm: "First find", ds: "Find a treasure in the deep", test: function (s) { return s.found.length >= 1; }, prog: function (s) { return s.found.length + " / 1 found"; } },
+          { id: "found3", glyph: "💎", nm: "Three treasures", ds: "Find 3 treasures in the deep", test: function (s) { return s.found.length >= 3; }, prog: function (s) { return s.found.length + " / 3 found"; } },
+          { id: "foundall", glyph: "🏆", nm: "The whole deep", ds: "Find every treasure there is", test: function (s) { return s.found.length >= TREASURES.length; }, prog: function (s) { return s.found.length + " / " + TREASURES.length + " found"; } },
+          { id: "richrun", glyph: "◆", nm: "A heavy climb-out", ds: "Bank 150 marks in a single run", test: function (s) { return s.records.bestRun >= 150; }, prog: function (s) { return "best run ◆" + s.records.bestRun + " / 150"; } },
+          { id: "geared", glyph: "🏺", nm: "Well geared", ds: "Own 5 tiers of vault gear", test: function (s) { return gearTierCount(s) >= 5; }, prog: function (s) { return gearTierCount(s) + " / 5 tiers"; } }
+        ];
+
+        var DAILY_POOL = [
+          { id: "d-floor3", glyph: "▼", nm: "Down to floor 3", counter: "bestFloor", target: 3 },
+          { id: "d-chests3", glyph: "🧰", nm: "Open 3 chests", counter: "chests", target: 3 },
+          { id: "d-mon5", glyph: "⚔️", nm: "Beat 5 monsters", counter: "monsters", target: 5 },
+          { id: "d-marks50", glyph: "◆", nm: "Earn 50 marks", counter: "marks", target: 50 },
+          { id: "d-runs2", glyph: "🕯️", nm: "Finish 2 runs", counter: "runs", target: 2 },
+          { id: "d-chests5", glyph: "🧰", nm: "Open 5 chests", counter: "chests", target: 5 }
+        ];
+        var WEEKLY_POOL = [
+          { id: "w-floor8", glyph: "▼", nm: "Down to floor 8", counter: "bestFloor", target: 8 },
+          { id: "w-chests15", glyph: "🧰", nm: "Open 15 chests", counter: "chests", target: 15 },
+          { id: "w-mon30", glyph: "⚔️", nm: "Beat 30 monsters", counter: "monsters", target: 30 },
+          { id: "w-find", glyph: "💎", nm: "Find a treasure", counter: "treasures", target: 1 },
+          { id: "w-marks400", glyph: "◆", nm: "Earn 400 marks", counter: "marks", target: 400 }
+        ];
+
+        /* ================= Save ================= */
+
+        function defaultSave() {
+          return {
+            marks: 0,
+            gear: { blade: 0, heart: 0, lantern: 0, boots: 0 },
+            found: [],
+            banner: "ember",
+            records: { deepest: 0, runs: 0, monsters: 0, chests: 0, marksEarned: 0, wardens: 0, falls: 0, climbs: 0, bestRun: 0 },
+            period: null
+          };
+        }
+        function loadSave() {
+          try {
+            var raw = window.localStorage.getItem("delve-save-v1");
+            if (!raw) return defaultSave();
+            var s = JSON.parse(raw), d = defaultSave();
+            for (var k in d) { if (s[k] === undefined) s[k] = d[k]; }
+            for (var r in d.records) { if (s.records[r] === undefined) s.records[r] = d.records[r]; }
+            for (var g in d.gear) { if (s.gear[g] === undefined) s.gear[g] = d.gear[g]; }
+            return s;
+          } catch (e) { return defaultSave(); }
+        }
+        function storeSave() {
+          try { window.localStorage.setItem("delve-save-v1", JSON.stringify(save)); } catch (e) {}
+        }
+        function gearTierCount(s) {
+          return GEAR_KEYS.reduce(function (n, k) { return n + s.gear[k]; }, 0);
+        }
+        function hasTreasure(id) {
+          return save.found.some(function (f) { return f.id === id; });
+        }
+
+        /* ---- periods (daily / weekly, on the device clock) ---- */
+        function dayKey() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+        function weekKey() {
+          var d = new Date(), jan1 = new Date(d.getFullYear(), 0, 1);
+          var w = Math.floor((Math.floor((d - jan1) / 86400000) + jan1.getDay()) / 7);
+          return d.getFullYear() + "-w" + w;
+        }
+        function hashStr(str) { var h = 0; for (var i = 0; i < str.length; i++) { h = (h * 31 + str.charCodeAt(i)) | 0; } return Math.abs(h); }
+        function pickN(pool, n, seed) {
+          var idx = pool.map(function (_, i) { return i; }), out = [], s = seed;
+          while (out.length < n && idx.length) {
+            s = (s * 1103515245 + 12345) & 0x7fffffff;
+            out.push(pool[idx.splice(s % idx.length, 1)[0]]);
+          }
+          return out;
+        }
+        function blankCounters() { return { runs: 0, chests: 0, monsters: 0, marks: 0, bestFloor: 0, treasures: 0 }; }
+        function ensurePeriods() {
+          var dk = dayKey(), wk = weekKey(), p = save.period;
+          if (!p || p.day !== dk || p.week !== wk) {
+            save.period = {
+              day: dk, week: wk,
+              daily: (p && p.day === dk) ? p.daily : pickN(DAILY_POOL, 3, hashStr(dk)).map(function (g) { return g.id; }),
+              weekly: (p && p.week === wk) ? p.weekly : pickN(WEEKLY_POOL, 2, hashStr(wk)).map(function (g) { return g.id; }),
+              d: (p && p.day === dk) ? p.d : blankCounters(),
+              w: (p && p.week === wk) ? p.w : blankCounters()
+            };
+            storeSave();
+          }
+        }
+        function bump(counter, n) {
+          ensurePeriods();
+          save.period.d[counter] += n; save.period.w[counter] += n;
+          if (counter === "bestFloor") { /* handled by bumpFloor */ }
+          storeSave();
+        }
+        function bumpFloor(f) {
+          ensurePeriods();
+          if (f > save.period.d.bestFloor) save.period.d.bestFloor = f;
+          if (f > save.period.w.bestFloor) save.period.w.bestFloor = f;
+          storeSave();
+        }
+
+        /* ================= Settings ================= */
+
+        var settings = { contrast: false, motion: true, sound: true, voice: false };
+        function loadSetting(key) {
+          try { var v = window.localStorage.getItem("delve-set-" + key); return v === null ? null : v === "1"; } catch (e) { return null; }
+        }
+        function storeSetting(key, on) {
+          try { window.localStorage.setItem("delve-set-" + key, on ? "1" : "0"); } catch (e) {}
+        }
+        GEAR_KEYS.concat(["contrast", "motion", "sound", "voice"]).forEach(function () {});
+        ["contrast", "motion", "sound", "voice"].forEach(function (k) {
+          var v = loadSetting(k); if (v !== null) settings[k] = v;
+        });
+
+        /* ================= Sound & voice ================= */
+
+        var AC = null;
+        function beep(freq, dur, type, gain) {
+          if (!settings.sound) return;
+          try {
+            if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+            var o = AC.createOscillator(), g = AC.createGain();
+            o.type = type || "sine"; o.frequency.value = freq;
+            g.gain.value = gain || 0.08;
+            g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + (dur || 0.12));
+            o.connect(g); g.connect(AC.destination);
+            o.start(); o.stop(AC.currentTime + (dur || 0.12));
+          } catch (e) {}
+        }
+        function speak(text) {
+          if (!settings.voice) return;
+          try {
+            window.speechSynthesis.cancel();
+            var u = new SpeechSynthesisUtterance(text);
+            u.rate = 1.05;
+            window.speechSynthesis.speak(u);
+          } catch (e) {}
+        }
+
+        /* ================= Derived stats ================= */
+
+        function derived() {
+          var d = {
+            might: 3 + save.gear.blade + (hasTreasure("heartblade") ? 3 : 0) + (hasTreasure("crown") ? 2 : 0),
+            maxHp: 20 + save.gear.heart * 5 + (hasTreasure("stoneheart") ? 10 : 0),
+            dodge: save.gear.boots === 2 ? 0.20 : (save.gear.boots >= 3 ? 0.30 : 0),
+            startPotions: save.gear.boots === 1 ? 1 : (save.gear.boots >= 2 ? (save.gear.boots >= 3 ? 2 : 1) : 0),
+            trapSight: hasTreasure("candle") ? 2 : save.gear.lantern, /* 0 none · 1 lit only · 2 everywhere */
+            chestSight: save.gear.lantern >= 2,
+            stairsSight: save.gear.lantern >= 3,
+            ghoststep: hasTreasure("ghoststep"),
+            sunshard: hasTreasure("sunshard")
+          };
+          return d;
+        }
+
+        /* ================= Run state ================= */
+
+        var save = loadSave();
+        ensurePeriods();
+        var run = null;
+
+        function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+        function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+        function monsterFor(floor, boss) {
+          var mi = Math.min(MONSTERS.length - 1, Math.floor((floor - 1) / 2) + rnd(0, 1));
+          var base = pick(MONSTERS.slice(0, mi + 1));
+          var str = boss ? floor * 2 : floor + 1 + rnd(0, 1);
+          return {
+            name: boss ? "Floor Warden" : base.name,
+            glyph: boss ? "🐲" : base.glyph,
+            str: str,
+            hp: boss ? str * 2 + floor : str * 2,
+            maxHp: boss ? str * 2 + floor : str * 2,
+            power: boss ? Math.max(2, Math.round(str * 0.45)) : Math.max(1, Math.round(str * 0.5) + (Math.random() < 0.3 ? 1 : 0)),
+            marks: boss ? str * 4 : str + rnd(0, 2),
+            boss: !!boss
+          };
+        }
+
+        function genFloor(floor) {
+          var cells = [], i;
+          for (i = 0; i < N; i++) cells.push({ type: "empty", seen: false, done: false });
+          var entry = rnd(0, ROWS - 1) * COLS; /* left edge */
+          var stairs = -1, guard = 0;
+          while (guard++ < 200) {
+            var cand = rnd(0, N - 1);
+            var d = Math.abs((cand % COLS) - (entry % COLS)) + Math.abs(Math.floor(cand / COLS) - Math.floor(entry / COLS));
+            if (d >= 6) { stairs = cand; break; }
+          }
+          if (stairs < 0) stairs = N - 1;
+          var bossFloor = floor % 5 === 0;
+          cells[stairs] = { type: "stairs", seen: false, done: false };
+          var spots = [];
+          for (i = 0; i < N; i++) { if (i !== entry && i !== stairs) spots.push(i); }
+          function place(type, count, make) {
+            for (var n = 0; n < count && spots.length; n++) {
+              var idx = spots.splice(Math.floor(Math.random() * spots.length), 1)[0];
+              cells[idx] = make(idx);
+            }
+          }
+          if (bossFloor) {
+            place("monster", 1, function () { return { type: "monster", seen: false, done: false, m: monsterFor(floor, true) }; });
+          }
+          place("monster", 5, function () { return { type: "monster", seen: false, done: false, m: monsterFor(floor, false) }; });
+          place("chest", 3, function () {
+            return { type: "chest", seen: false, done: false,
+              marks: 4 + floor * 2 + rnd(0, 6), potion: Math.random() < 0.45 };
+          });
+          place("trap", 2, function () { return { type: "trap", seen: false, done: false, dmg: 2 + floor }; });
+          cells[entry].type = "entry"; cells[entry].seen = true;
+          return { cells: cells, entry: entry, stairs: stairs, bossAlive: bossFloor };
+        }
+
+        function newRun() {
+          var d = derived();
+          run = {
+            floor: 1, hp: d.maxHp, potions: d.startPotions,
+            carried: 0, pos: 0, over: false,
+            monsters: 0, chests: 0,
+            grid: genFloor(1)
+          };
+          run.pos = run.grid.entry;
+          bumpFloor(1);
+          log("Floor 1. The dark is close and the marks are down there.");
+          speak("Floor 1. The delve begins.");
+          render();
+        }
+
+        function neighbors(i) {
+          var out = [], x = i % COLS, y = Math.floor(i / COLS);
+          if (x > 0) out.push(i - 1);
+          if (x < COLS - 1) out.push(i + 1);
+          if (y > 0) out.push(i - COLS);
+          if (y < ROWS - 1) out.push(i + COLS);
+          return out;
+        }
+        function isLit(i) {
+          if (!run || run.over) return false;
+          return neighbors(run.pos).indexOf(i) >= 0;
+        }
+        function cellVisible(cell, i) {
+          var d = derived();
+          if (cell.seen) return true;
+          if (isLit(i)) return true;
+          if (cell.type === "chest" && d.chestSight) return true;
+          if (cell.type === "stairs" && d.stairsSight) return true;
+          if (cell.type === "trap" && d.trapSight >= 2) return true;
+          return false;
+        }
+        function trapShown(cell, i) {
+          var d = derived();
+          if (cell.type !== "trap" || cell.done) return false;
+          if (d.trapSight >= 2) return true;
+          if (d.trapSight === 1 && (cell.seen || isLit(i))) return true;
+          return false;
+        }
+
+        /* ================= Interaction ================= */
+
+        var toastTimer = null;
+        function toast(text) {
+          var t = document.getElementById("toast");
+          t.textContent = text; t.classList.add("show");
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { t.classList.remove("show"); }, 3200);
+        }
+        function log(text) {
+          document.getElementById("logBar").textContent = text;
+          document.getElementById("srStatus").textContent = text;
+        }
+
+        function gainMarks(n) {
+          run.carried += n;
+          save.records.marksEarned += n;
+          bump("marks", n);
+        }
+        function findTreasure(fromBoss) {
+          var pool = TREASURES.filter(function (t) { return !hasTreasure(t.id) && (fromBoss || !t.boss); });
+          if (fromBoss) {
+            var crown = TREASURES.filter(function (t) { return t.id === "crown" && !hasTreasure("crown"); });
+            if (crown.length) pool = crown;
+          }
+          if (!pool.length) return null;
+          var t = pick(pool);
+          save.found.push({ id: t.id, floor: run.floor });
+          bump("treasures", 1);
+          storeSave();
+          return t;
+        }
+
+        function cellTap(i) {
+          if (!run || run.over) return;
+          var cell = run.grid.cells[i];
+          if (i === run.pos) return;
+          if (!isLit(i)) { log("Too far — tap a lit room right beside you."); return; }
+          if (cell.type === "monster" && !cell.done) { strike(i); return; }
+          if (cell.type === "stairs") { tryDescend(i); return; }
+          moveInto(i);
+        }
+
+        function strike(i) {
+          var d = derived(), cell = run.grid.cells[i], m = cell.m;
+          m.hp -= d.might;
+          beep(140, 0.1, "square", 0.06);
+          if (m.hp <= 0) {
+            cell.done = true;
+            run.monsters++; save.records.monsters++;
+            bump("monsters", 1);
+            var gain = m.marks + (d.sunshard ? 1 : 0);
+            gainMarks(gain);
+            if (m.boss) {
+              save.records.wardens++;
+              run.grid.bossAlive = false;
+              var t = findTreasure(true);
+              log("The Warden falls! ◆" + gain + " marks." + (t ? " It was guarding the " + t.name + " " + t.glyph + " — yours now, found on floor " + run.floor + "." : ""));
+              speak("The Warden falls." + (t ? " You found the " + t.name + "." : ""));
+              if (t) toast("Found: " + t.glyph + " " + t.name);
+              beep(660, 0.25, "sine", 0.09);
+            } else {
+              log("The " + m.name + " falls. ◆" + gain + " marks. The room is yours.");
+              speak(m.name + " beaten. Plus " + gain + " marks.");
+              beep(520, 0.15, "sine", 0.07);
+            }
+            run.pos = i; cell.seen = true;
+            storeSave(); render();
+            return;
+          }
+          var dmg = m.power;
+          var dodged = d.dodge > 0 && Math.random() < d.dodge;
+          if (dodged) dmg = 0;
+          run.hp -= dmg;
+          log("You strike the " + m.name + " for " + d.might + " (" + m.hp + " health left)." + (dodged ? " It lunges — and misses you entirely!" : " It hits back for " + dmg + "."));
+          speak(m.name + " at " + m.hp + " health." + (dodged ? " It missed you." : " It hits you for " + dmg + "."));
+          beep(90, 0.14, "sawtooth", 0.07);
+          flashCell(i);
+          if (run.hp <= 0) { run.hp = 0; render(); fall(); return; }
+          render();
+        }
+
+        function moveInto(i) {
+          var cell = run.grid.cells[i];
+          run.pos = i; cell.seen = true;
+          if (cell.type === "chest" && !cell.done) {
+            cell.done = true;
+            run.chests++; save.records.chests++;
+            bump("chests", 1);
+            var d = derived();
+            var gain = cell.marks + (d.sunshard ? 1 : 0);
+            gainMarks(gain);
+            var extra = "";
+            if (cell.potion) { run.potions++; extra = " And a potion 🧪!"; }
+            var t = null;
+            if (run.floor >= 3 && Math.random() < 0.10 + run.floor * 0.02) t = findTreasure(false);
+            if (t) { extra += " Inside, wrapped in oilcloth: the " + t.name + " " + t.glyph + " — found, never sold."; toast("Found: " + t.glyph + " " + t.name); }
+            log("Chest! ◆" + gain + " marks." + extra);
+            speak("Chest. Plus " + gain + " marks." + (cell.potion ? " And a potion." : "") + (t ? " You found the " + t.name + "." : ""));
+            beep(760, 0.16, "sine", 0.08);
+          } else if (cell.type === "trap" && !cell.done) {
+            cell.done = true;
+            var dd = derived();
+            if (dd.ghoststep) {
+              log("A trap springs under your feet — and the Ghoststep Boots carry you over it, unharmed.");
+              speak("A trap. Your ghoststep boots carry you over it.");
+              beep(440, 0.12, "sine", 0.06);
+            } else {
+              run.hp -= cell.dmg;
+              log("A trap! Spikes from the floor — " + cell.dmg + " damage.");
+              speak("A trap. " + cell.dmg + " damage.");
+              beep(70, 0.2, "sawtooth", 0.09);
+              flashCell(i);
+              if (run.hp <= 0) { run.hp = 0; storeSave(); render(); fall(); return; }
+            }
+          } else if (cell.type === "monster" && cell.done) {
+            log("The way is clear here. Its marks are already yours.");
+          } else if (cell.type === "entry") {
+            log("The way back up. The Climb out button takes you home with everything you carry.");
+          } else {
+            log("An empty room. Dust, and your own footprints coming back.");
+          }
+          storeSave(); render();
+        }
+
+        function tryDescend(i) {
+          if (run.grid.bossAlive) {
+            log("The Warden bars the stairs. Beat it first — it stands in the room beside you, if you dare.");
+            speak("The Warden bars the stairs.");
+            return;
+          }
+          run.pos = i;
+          run.floor++;
+          var bonus = run.floor * 2;
+          gainMarks(bonus);
+          var dNow = derived();
+          var breathed = Math.min(4, dNow.maxHp - run.hp);
+          run.hp += breathed;
+          if (run.floor > save.records.deepest) save.records.deepest = run.floor;
+          bumpFloor(run.floor);
+          run.grid = genFloor(run.floor);
+          run.pos = run.grid.entry;
+          log("Down to floor " + run.floor + ". The descent pays ◆" + bonus + (breathed > 0 ? ", and the stairs give you +" + breathed + " Heart back." : ".") + (run.grid.bossAlive ? " Something huge is breathing down here — a Warden guards these stairs." : ""));
+          speak("Floor " + run.floor + ".");
+          beep(220, 0.2, "sine", 0.07);
+          storeSave(); render();
+        }
+
+        function drinkPotion() {
+          if (!run || run.over) return;
+          var d = derived();
+          if (run.potions <= 0) { log("No potions. Chests sometimes hold one."); return; }
+          if (run.hp >= d.maxHp) { log("Your heart is already full."); return; }
+          run.potions--;
+          var healed = Math.min(12, d.maxHp - run.hp);
+          run.hp += healed;
+          log("The potion does its work. +" + healed + " Heart.");
+          speak("Potion. Plus " + healed + " heart.");
+          beep(580, 0.15, "sine", 0.07);
+          render();
+        }
+
+        function endRun(banked, fell) {
+          run.over = true;
+          save.marks += banked;
+          save.records.runs++;
+          bump("runs", 1);
+          if (banked > save.records.bestRun) save.records.bestRun = banked;
+          if (fell) save.records.falls++; else save.records.climbs++;
+          storeSave();
+          document.getElementById("endFloor").textContent = run.floor;
+          document.getElementById("endMarks").textContent = "◆" + banked;
+          document.getElementById("endMonsters").textContent = run.monsters;
+          document.getElementById("endChests").textContent = run.chests;
+          document.getElementById("endEmoji").textContent = fell ? "🕯️" : "🏺";
+          document.getElementById("endTitle").textContent = fell ? "The deep keeps some" : "Back in the light";
+          document.getElementById("endLine").textContent = fell
+            ? "You fell on floor " + run.floor + ". You keep half of what you carried — ◆" + banked + ". Everything you found is still yours."
+            : "You climbed out from floor " + run.floor + " with ◆" + banked + " marks, every one of them earned.";
+          document.getElementById("startVeil").hidden = true;
+          document.getElementById("endVeil").hidden = false;
+          speak(fell ? "You fell. You keep half your marks." : "You climbed out with " + banked + " marks.");
+          render();
+        }
+        function climbOut() {
+          if (!run || run.over) return;
+          beep(392, 0.18, "sine", 0.07);
+          endRun(run.carried, false);
+        }
+        function fall() {
+          endRun(Math.floor(run.carried / 2), true);
+        }
+
+        /* ================= Rendering ================= */
+
+        var gridEl = document.getElementById("grid");
+        var cellEls = [];
+        function buildGrid() {
+          gridEl.innerHTML = ""; cellEls = [];
+          for (var i = 0; i < N; i++) {
+            (function (i) {
+              var b = document.createElement("button");
+              b.type = "button"; b.className = "cell dark";
+              b.addEventListener("click", function () { cellTap(i); });
+              gridEl.appendChild(b); cellEls.push(b);
+            })(i);
+          }
+        }
+        function flashCell(i) {
+          var el = cellEls[i]; if (!el) return;
+          el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit");
+        }
+
+        function cellFace(cell, i) {
+          /* Returns {glyph, lab, hp} for what the player can see of this room. */
+          var d = derived();
+          if (i === run.pos) {
+            if (cell.type === "entry") return { glyph: "🧗", lab: "Way up" };
+            if (cell.done && cell.type === "monster") return { glyph: "✦", lab: "Cleared" };
+            if (cell.done && cell.type === "chest") return { glyph: "🧰", lab: "Opened" };
+            return { glyph: "🧍", lab: "You" };
+          }
+          if (!cellVisible(cell, i)) return { glyph: "·", lab: "", dark: true };
+          if (trapShown(cell, i)) return { glyph: "⚠️", lab: "Trap!" };
+          switch (cell.type) {
+            case "entry": return { glyph: "🧗", lab: "Way up" };
+            case "stairs": return { glyph: "▼", lab: run.grid.bossAlive ? "Stairs · barred" : "Stairs down" };
+            case "chest": return cell.done ? { glyph: "🧰", lab: "Opened" } : { glyph: "🧰", lab: "Chest" };
+            case "trap": return cell.done ? { glyph: "🕳️", lab: "Sprung trap" } : { glyph: "⬜", lab: "Empty" };
+            case "monster":
+              if (cell.done) return { glyph: "✦", lab: "Cleared" };
+              return { glyph: cell.m.glyph, lab: cell.m.name + " · " + cell.m.str, hp: "♥ " + cell.m.hp + " · hits " + cell.m.power };
+            default: return { glyph: "⬜", lab: "Empty" };
+          }
+        }
+        function cellLabel(cell, i) {
+          var row = Math.floor(i / COLS) + 1, col = (i % COLS) + 1;
+          var where = "Room row " + row + ", column " + col + ". ";
+          if (i === run.pos) return where + "You are here.";
+          if (!cellVisible(cell, i)) return where + "Dark. Unexplored.";
+          if (trapShown(cell, i)) return where + "A trap — your lantern shows it. Stepping in springs it.";
+          switch (cell.type) {
+            case "entry": return where + "The way back up.";
+            case "stairs": return where + (run.grid.bossAlive ? "Stairs down, barred by the Warden." : "Stairs down to floor " + (run.floor + 1) + ".");
+            case "chest": return where + (cell.done ? "An opened chest." : "A chest. Step in to open it.");
+            case "trap": return where + (cell.done ? "A sprung trap." : "An empty-looking room.");
+            case "monster":
+              if (cell.done) return where + "Cleared. Safe.";
+              return where + cell.m.name + ", strength " + cell.m.str + ", health " + cell.m.hp + ", hits for " + cell.m.power + ". Tap to strike.";
+            default: return where + "An empty room.";
+          }
+        }
+
+        function render() {
+          var d = derived();
+          var hp = run ? run.hp : d.maxHp;
+          var floor = run ? run.floor : 0;
+          document.getElementById("hpVal").textContent = run ? hp : d.maxHp;
+          document.getElementById("hpVal").classList.toggle("low", !!run && hp <= Math.max(5, d.maxHp * 0.3));
+          document.getElementById("floorVal").textContent = run ? floor : "—";
+          document.getElementById("marksVal").textContent = save.marks + (run && !run.over ? run.carried : 0);
+          var fill = document.getElementById("hpFill");
+          fill.style.width = (run ? Math.max(0, hp / d.maxHp * 100) : 100) + "%";
+          fill.classList.toggle("low", !!run && hp <= d.maxHp * 0.3);
+          document.getElementById("carriedMeta").textContent = run && !run.over ? ("Carrying ◆" + run.carried + " · banked ◆" + save.marks) : ("Banked ◆" + save.marks);
+          var gearBits = [];
+          GEAR_KEYS.forEach(function (k) { if (save.gear[k] > 0) gearBits.push(GEAR[k].tiers[save.gear[k] - 1].name); });
+          document.getElementById("gearMeta").textContent = "Might " + d.might + (gearBits.length ? " · " + gearBits.join(", ") : " · no gear yet");
+          document.getElementById("bestMeta").textContent = save.records.deepest > 0 ? ("Deepest " + save.records.deepest) : "Deepest —";
+          document.getElementById("potionBtn").textContent = "🧪 Potion · " + (run ? run.potions : d.startPotions);
+          document.getElementById("potionBtn").disabled = !run || run.over;
+          document.getElementById("climbBtn").textContent = "🧗 Climb out · ◆" + (run && !run.over ? run.carried : 0);
+          document.getElementById("climbBtn").disabled = !run || run.over;
+          document.documentElement.style.setProperty("--banner", (BANNERS.filter(function (b) { return b.id === save.banner; })[0] || BANNERS[0]).color);
+
+          if (!run) return;
+          for (var i = 0; i < N; i++) {
+            var cell = run.grid.cells[i], el = cellEls[i], face = cellFace(cell, i);
+            el.className = "cell" + (face.dark ? " dark" : "") + (cell.seen && i !== run.pos ? " seen" : "") + (isLit(i) && !run.over ? " lit" : "") + (i === run.pos ? " here" : "");
+            el.innerHTML = "";
+            var g = document.createElement("span"); g.className = "glyph"; g.textContent = face.glyph; el.appendChild(g);
+            if (face.lab) { var l = document.createElement("span"); l.className = "lab"; l.textContent = face.lab; el.appendChild(l); }
+            if (face.hp) { var h = document.createElement("span"); h.className = "hp"; h.textContent = face.hp; el.appendChild(h); }
+            el.setAttribute("aria-label", cellLabel(cell, i));
+            el.disabled = run.over;
+          }
+        }
+
+        /* ================= The Vault ================= */
+
+        function gearEffectText(key, tier) {
+          if (key === "blade") return "Might " + (3 + tier) + " with this in hand";
+          if (key === "heart") return "Max Heart " + (20 + tier * 5) + " under this";
+          if (key === "lantern") return tier === 1 ? "Traps show in lit rooms" : (tier === 2 ? "Every chest on a floor glows" : "Chests, stairs and traps all show");
+          return tier === 1 ? "Start each delve with a potion" : (tier === 2 ? "20% of hits miss you · start with a potion" : "30% of hits miss you · start with 2 potions");
+        }
+        function renderVault() {
+          document.getElementById("vaultMarks").textContent = save.marks;
+          var list = document.getElementById("gearList");
+          list.innerHTML = "";
+          GEAR_KEYS.forEach(function (key) {
+            var g = GEAR[key], owned = save.gear[key];
+            var row = document.createElement("div"); row.className = "gear-row";
+            var gl = document.createElement("span"); gl.className = "glyph"; gl.textContent = g.glyph;
+            var mid = document.createElement("div"); mid.className = "mid";
+            var nm = document.createElement("div"); nm.className = "nm";
+            nm.textContent = owned > 0 ? g.tiers[owned - 1].name : g.label + " — none yet";
+            var ds = document.createElement("div"); ds.className = "ds";
+            ds.textContent = owned > 0 ? gearEffectText(key, owned) : "Nothing on this hook yet.";
+            mid.appendChild(nm); mid.appendChild(ds);
+            row.appendChild(gl); row.appendChild(mid);
+            if (owned < g.tiers.length) {
+              var next = g.tiers[owned];
+              var b = document.createElement("button");
+              b.type = "button"; b.className = "buy";
+              b.textContent = next.name + " · ◆" + next.price;
+              b.disabled = save.marks < next.price;
+              b.setAttribute("aria-label", "Buy " + next.name + " for " + next.price + " marks. " + gearEffectText(key, owned + 1) + ".");
+              b.addEventListener("click", function () { buyGear(key); });
+              row.appendChild(b);
+            } else {
+              var done = document.createElement("span"); done.className = "ds"; done.textContent = "Finest there is";
+              row.appendChild(done);
+            }
+            list.appendChild(row);
+          });
+          var feats = document.getElementById("featList");
+          feats.innerHTML = "";
+          TREASURES.forEach(function (t) {
+            var f = save.found.filter(function (x) { return x.id === t.id; })[0];
+            var row = document.createElement("div"); row.className = "feat-row";
+            var gl = document.createElement("span"); gl.className = "glyph"; gl.textContent = f ? t.glyph : "❔";
+            var mid = document.createElement("div"); mid.className = "mid";
+            var nm = document.createElement("div"); nm.className = "nm";
+            nm.textContent = f ? t.name : "Something in the deep…";
+            var ds = document.createElement("div"); ds.className = "ds";
+            ds.textContent = f ? ("Dropped on floor " + f.floor + " · " + t.ds) : (t.boss ? "Wardens carry it. No price buys it." : "Deep chests hold it. No price buys it.");
+            mid.appendChild(nm); mid.appendChild(ds);
+            row.appendChild(gl); row.appendChild(mid);
+            feats.appendChild(row);
+          });
+          document.getElementById("recordLine").textContent =
+            "Delver's record — deepest floor " + save.records.deepest + " · " + save.records.runs + " runs · " +
+            save.records.monsters + " beaten · " + save.records.chests + " chests · treasures found " + save.found.length + " of " + TREASURES.length + ".";
+        }
+        function buyGear(key) {
+          var owned = save.gear[key], g = GEAR[key];
+          if (owned >= g.tiers.length) return;
+          var next = g.tiers[owned];
+          if (save.marks < next.price) return;
+          save.marks -= next.price;
+          save.gear[key] = owned + 1;
+          storeSave();
+          beep(880, 0.15, "sine", 0.08);
+          toast("🏺 " + next.name + " — yours, for ◆" + next.price + " earned marks.");
+          if (run && !run.over) { var d = derived(); if (run.hp > d.maxHp) run.hp = d.maxHp; }
+          renderVault(); render();
+        }
+
+        /* ================= Rewards ================= */
+
+        function goalRow(glyph, nm, ds, done, progText) {
+          var row = document.createElement("div"); row.className = "goal-row" + (done ? " done" : "");
+          var tick = document.createElement("span"); tick.className = "tick"; tick.textContent = done ? "✓" : "·";
+          var gl = document.createElement("span"); gl.className = "glyph"; gl.textContent = glyph;
+          var mid = document.createElement("div"); mid.className = "mid";
+          var n = document.createElement("div"); n.className = "nm"; n.textContent = nm;
+          var d = document.createElement("div"); d.className = "ds"; d.textContent = done ? ds : (ds + " — " + progText);
+          mid.appendChild(n); mid.appendChild(d);
+          row.appendChild(tick); row.appendChild(gl); row.appendChild(mid);
+          return row;
+        }
+        function periodGoal(def, counters) {
+          var val = counters[def.counter] || 0;
+          return { done: val >= def.target, prog: Math.min(val, def.target) + " / " + def.target };
+        }
+        function renderRewards() {
+          ensurePeriods();
+          var total = GOALS.length + GEAR_TIER_TOTAL + TREASURES.length;
+          var doneCount = GOALS.filter(function (g) { return g.test(save); }).length + gearTierCount(save) + save.found.length;
+          var pct = Math.round(doneCount / total * 100);
+          document.getElementById("pctText").textContent = pct + "% · " + doneCount + " of " + total;
+          document.getElementById("pctFill").style.width = pct + "%";
+
+          var gl = document.getElementById("goalList"); gl.innerHTML = "";
+          GOALS.forEach(function (g) { gl.appendChild(goalRow(g.glyph, g.nm, g.ds, g.test(save), g.prog(save))); });
+
+          var dl = document.getElementById("dailyList"); dl.innerHTML = "";
+          save.period.daily.forEach(function (id) {
+            var def = DAILY_POOL.filter(function (x) { return x.id === id; })[0]; if (!def) return;
+            var r = periodGoal(def, save.period.d);
+            dl.appendChild(goalRow(def.glyph, def.nm, "Today's goal", r.done, r.prog));
+          });
+          var wl = document.getElementById("weeklyList"); wl.innerHTML = "";
+          save.period.weekly.forEach(function (id) {
+            var def = WEEKLY_POOL.filter(function (x) { return x.id === id; })[0]; if (!def) return;
+            var r = periodGoal(def, save.period.w);
+            wl.appendChild(goalRow(def.glyph, def.nm, "This week's goal", r.done, r.prog));
+          });
+
+          var sw = document.getElementById("swatches"); sw.innerHTML = "";
+          BANNERS.forEach(function (b) {
+            var locked = save.records.deepest < b.need;
+            var btn = document.createElement("button");
+            btn.type = "button"; btn.className = "swatch";
+            btn.style.background = b.color;
+            btn.textContent = locked ? "🔒" : "⚑";
+            btn.disabled = locked;
+            btn.setAttribute("aria-pressed", save.banner === b.id ? "true" : "false");
+            btn.setAttribute("aria-label", locked ? (b.name + " banner — locked. Reach floor " + b.need + " to earn it.") : (b.name + " banner"));
+            btn.addEventListener("click", function () {
+              save.banner = b.id; storeSave(); renderRewards(); render();
+            });
+            sw.appendChild(btn);
+          });
+        }
+
+        /* ================= Windows & wiring ================= */
+
+        function openVeil(id) { document.getElementById(id).hidden = false; }
+        function closeVeil(id) { document.getElementById(id).hidden = true; }
+        function openVault() { renderVault(); openVeil("vaultVeil"); }
+        function openRewards() { renderRewards(); openVeil("rewardsVeil"); }
+
+        document.getElementById("startBtn").addEventListener("click", function () {
+          document.getElementById("startVeil").hidden = true;
+          document.getElementById("endVeil").hidden = true;
+          newRun();
+        });
+        document.getElementById("againBtn").addEventListener("click", function () {
+          document.getElementById("endVeil").hidden = true;
+          newRun();
+        });
+        document.getElementById("potionBtn").addEventListener("click", drinkPotion);
+        document.getElementById("climbBtn").addEventListener("click", climbOut);
+        document.getElementById("vaultBtn").addEventListener("click", openVault);
+        document.getElementById("vaultBtnTop").addEventListener("click", openVault);
+        document.getElementById("endVaultBtn").addEventListener("click", openVault);
+        document.getElementById("vaultCloseBtn").addEventListener("click", function () { closeVeil("vaultVeil"); });
+        document.getElementById("rewardsBtn").addEventListener("click", openRewards);
+        document.getElementById("rewardsCloseBtn").addEventListener("click", function () { closeVeil("rewardsVeil"); });
+        document.getElementById("howBtn").addEventListener("click", function () { openVeil("howVeil"); });
+        document.getElementById("howCloseBtn").addEventListener("click", function () { closeVeil("howVeil"); });
+        ["vaultVeil", "rewardsVeil", "howVeil"].forEach(function (id) {
+          document.getElementById(id).addEventListener("click", function (e) { if (e.target === this) closeVeil(id); });
+        });
+
+        /* ================= Settings chips ================= */
+
+        function applySettings() {
+          document.body.classList.toggle("hc", settings.contrast);
+          document.body.classList.toggle("nomotion", !settings.motion);
+          var map = { setContrast: ["contrast", settings.contrast], setMotion: ["motion", settings.motion], setSound: ["sound", settings.sound], setVoice: ["voice", settings.voice] };
+          Object.keys(map).forEach(function (id) {
+            var el = document.getElementById(id), on = map[id][1], name = id.replace("set", "");
+            el.setAttribute("aria-pressed", on ? "true" : "false");
+            el.textContent = name + ": " + (on ? "On" : "Off");
+          });
+        }
+        [["setContrast", "contrast"], ["setMotion", "motion"], ["setSound", "sound"], ["setVoice", "voice"]].forEach(function (pair) {
+          document.getElementById(pair[0]).addEventListener("click", function () {
+            settings[pair[1]] = !settings[pair[1]];
+            storeSetting(pair[1], settings[pair[1]]);
+            applySettings();
+            if (pair[1] === "voice" && settings.voice) speak("Voice on. The delve will speak its rooms aloud.");
+          });
+        });
+
+        /* ================= Init ================= */
+
+        buildGrid();
+        applySettings();
+        render();
+        log("The dark is waiting. The Vault holds ◆" + save.marks + " of your earned marks.");
+
+        /* Test hooks (used by the estate's verification passes). */
+        window.__delve = {
+          state: function () {
+            return {
+              save: JSON.parse(JSON.stringify(save)),
+              run: run ? {
+                floor: run.floor, hp: run.hp, potions: run.potions, carried: run.carried,
+                pos: run.pos, over: run.over, monsters: run.monsters, chests: run.chests,
+                bossAlive: run.grid.bossAlive,
+                cells: run.grid.cells.map(function (c) {
+                  return { type: c.type, done: c.done, seen: c.seen, m: c.m ? { name: c.m.name, hp: c.m.hp, str: c.m.str, boss: c.m.boss } : null };
+                })
+              } : null,
+              derived: derived()
+            };
+          },
+          start: function () { document.getElementById("startBtn").click(); },
+          tap: function (i) { cellTap(i); },
+          climb: function () { climbOut(); },
+          potion: function () { drinkPotion(); },
+          buy: function (key) { buyGear(key); },
+          openVault: openVault,
+          openRewards: openRewards
+        };
+      })();
+    </script>
+<!-- ============================================================================
+  TTP SHARE DOOR — estate-wide reusable snippet (fragment, NOT a standalone page)
+  Source of truth: the start-page template (start-page/index.html) carries the
+  same Share control inline in its Everything-app details section; this file is
+  the parameterized form for every OTHER page.
+
+  THE PAIR OF DOORS (Tristan's rule, Dec 3, 2026: no standalone piece ever
+  strands its holder — even a single downloaded game app carries the road home):
+    1. SHARE — shares THIS page: its own canonical URL on
+       thethrivingplan.github.io (derived from the page's location) and its
+       own document title. navigator.share first; clipboard fallback with a
+       "Link copied ✓" flash on the button; final fallback shows the URL as
+       selectable text in the toast.
+    2. START — 🏠 Start, home to https://thethrivingplan.github.io/ , in the
+       exact form of the estate cornerdock — supplied ONLY when the page has
+       no cornerdock of its own.
+
+  INSERTION CONTRACT (for the bulk rollout pass):
+    * Inject this whole block VERBATIM, exactly once per page, immediately
+      BEFORE the closing </body> tag. Anchor to search for: "</body>".
+      No other anchor is needed; the snippet is position:fixed and brings its
+      own styles and script. Do not edit ids/classes — the script finds the
+      page's existing dock by the class ".cornerdock".
+    * Page HAS a cornerdock (<div class="cornerdock"> with 🏠 Start /
+      📚 My Library): the script removes its own Start door and folds the
+      Share button INTO the existing dock (appended after My Library, class
+      switched to the page's own .dockbtn styling). Net change on such pages:
+      one 📤 Share button in the dock.
+    * Page has NO cornerdock (standalone games/apps especially): the snippet
+      renders the pair itself — a fixed bottom-right pill row in the exact
+      cornerdock position/family: [🏠 Start] [📤 Share].
+    * The Start page itself is exempt from the Start half (it IS Start); it
+      carries the Share control inline in its app details section instead.
+    * Idempotence: the script sets window.__ttpShareDoorWired and no-ops if
+      run twice; the rollout should still inject only once per page (marker:
+      the comment "TTP SHARE DOOR" / id "ttp-share-door").
+============================================================================= -->
+<style id="ttp-share-door-css">
+  .ttp-sharedoor{position:fixed;z-index:60;display:flex;gap:.45rem;align-items:center;right:calc(.65rem + env(safe-area-inset-right));bottom:calc(.65rem + env(safe-area-inset-bottom));}
+  .ttp-sd-btn{font-family:inherit;font-size:.92rem;cursor:pointer;text-decoration:none;padding:.55rem .85rem;border-radius:999px;border:2px solid var(--accent,#2f5fb3);background:var(--panel,#ffffff);color:var(--ink,#0a1120);box-shadow:0 6px 14px -4px rgba(2,4,16,.55);line-height:1.2;}
+  .ttp-sd-btn:active{background:var(--panel-act,#e3e6ff);}
+  .ttp-sd-toast{position:fixed;z-index:61;right:calc(.65rem + env(safe-area-inset-right));bottom:calc(3.6rem + env(safe-area-inset-bottom));max-width:86vw;display:none;padding:.6rem .85rem;border-radius:12px;border:2px solid var(--accent,#2f5fb3);background:var(--panel,#ffffff);color:var(--ink,#0a1120);box-shadow:0 6px 14px -4px rgba(2,4,16,.55);font-size:.92rem;line-height:1.35;word-break:break-all;}
+  .ttp-sd-toast.ttp-sd-show{display:block;}
+</style>
+<div class="ttp-sharedoor" id="ttp-share-door">
+  <a class="ttp-sd-btn" id="ttp-sd-start" href="https://thethrivingplan.github.io/">🏠 Start</a>
+  <button type="button" class="ttp-sd-btn" id="ttp-sd-share">📤 Share</button>
+</div>
+<div class="ttp-sd-toast" id="ttp-sd-toast" role="status" aria-live="polite"></div>
+<script id="ttp-share-door-js">
+(function(){
+  if(window.__ttpShareDoorWired) return;
+  window.__ttpShareDoorWired=true;
+  var shareBtn=document.getElementById('ttp-sd-share');
+  if(!shareBtn) return;
+  var wrap=document.getElementById('ttp-share-door');
+  var startDoor=document.getElementById('ttp-sd-start');
+  var toast=document.getElementById('ttp-sd-toast');
+  var dock=document.querySelector('.cornerdock');
+  if(dock){
+    /* The page already carries the road home — fold Share in beside it and
+       drop this snippet's own Start door. */
+    if(startDoor&&startDoor.parentNode){ startDoor.parentNode.removeChild(startDoor); }
+    shareBtn.className='dockbtn';
+    dock.appendChild(shareBtn);
+    if(wrap&&wrap.parentNode){ wrap.parentNode.removeChild(wrap); }
+  }
+  function pageUrl(){
+    var c=document.querySelector('link[rel="canonical"]');
+    if(c&&c.href){ return c.href; }
+    var path=window.location.pathname||'/';
+    path=path.replace(/index\.html$/,'').replace(/start-page\.html$/,'');
+    if(path===''){ path='/'; }
+    return 'https://thethrivingplan.github.io'+path;
+  }
+  var SHARE_URL=pageUrl();
+  var SHARE_TITLE=document.title||'The Thriving Plan';
+  var SHARE_TEXT=SHARE_TITLE+' — The Thriving Plan. Free. Always free.';
+  if(SHARE_URL==='https://thethrivingplan.github.io/'){
+    SHARE_TITLE='The Thriving Plan — Everything';
+    SHARE_TEXT='Everything, the whole thing in one app. Free. Always free.';
+  }
+  var shareLabel=shareBtn.textContent;
+  var revertTimer=null, toastTimer=null;
+  function flashButton(t){
+    shareBtn.textContent=t;
+    if(revertTimer){ clearTimeout(revertTimer); }
+    revertTimer=setTimeout(function(){ shareBtn.textContent=shareLabel; },3000);
+  }
+  function showToast(t,ms){
+    if(!toast) return;
+    toast.textContent=t;
+    toast.classList.add('ttp-sd-show');
+    if(toastTimer){ clearTimeout(toastTimer); }
+    toastTimer=setTimeout(function(){ toast.classList.remove('ttp-sd-show'); },ms||3500);
+  }
+  shareBtn.addEventListener('click',function(){
+    if(navigator.share){
+      navigator.share({title:SHARE_TITLE,text:SHARE_TEXT,url:SHARE_URL}).then(function(){
+        showToast('Shared — thank you for passing it on.');
+      }).catch(function(){});
+      return;
+    }
+    function copied(){
+      flashButton('Link copied ✓');
+      showToast('The link is copied — paste it anywhere to pass it on.');
+    }
+    function showUrl(){
+      flashButton('Copy this link:');
+      if(toast){
+        toast.textContent=SHARE_URL;
+        toast.style.userSelect='all';
+        toast.style.webkitUserSelect='all';
+        toast.classList.add('ttp-sd-show');
+        if(toastTimer){ clearTimeout(toastTimer); }
+        toastTimer=setTimeout(function(){ toast.classList.remove('ttp-sd-show'); },10000);
+      }
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(SHARE_URL).then(copied,showUrl);
+    } else {
+      try{
+        var ta=document.createElement('textarea');
+        ta.value=SHARE_URL;
+        ta.style.position='fixed';
+        ta.style.opacity='0';
+        document.body.appendChild(ta);
+        ta.select();
+        var okCopy=document.execCommand('copy');
+        document.body.removeChild(ta);
+        if(okCopy){ copied(); } else { showUrl(); }
+      }catch(e){ showUrl(); }
+    }
+  });
+})();
+</script>
+<!-- ===== /TTP SHARE DOOR ===== -->
+</body>
+</html>
