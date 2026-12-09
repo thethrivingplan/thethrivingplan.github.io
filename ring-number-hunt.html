@@ -256,6 +256,29 @@
       }
       .howto b { color: var(--ink); }
 
+      /* ---------- Play state: the board gets the screen ----------
+         While a run is live, the five mode groups collapse into one slim
+         bar and the board is fitted (by fitBoard in the script) to all
+         the vertical space that frees up. The howto line steps aside —
+         the "How it works" button stays one tap away in the toggles. */
+      .mode-bar {
+        display: none;
+        width: 100%;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background: var(--card);
+        border: 2px solid var(--card-line);
+        border-radius: 14px;
+        padding: 3px 4px 3px 12px;
+      }
+      .mode-bar-name { font-weight: 900; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      body.playing { padding-left: 4px; padding-right: 4px; }
+      body.playing .wrap { height: calc(100dvh - 70px); justify-content: space-between; }
+      body.playing .mode-bar { display: flex; }
+      body.playing .mode-group, body.playing .howto { display: none; }
+      body.hc .mode-bar { border-color: var(--ink); border-width: 2.5px; }
+
       /* ---------- Explainer (one tap beneath the face) ---------- */
       .explainer { position: fixed; inset: 0; z-index: 70; background: rgba(5, 9, 28, 0.55); display: flex; align-items: center; justify-content: center; padding: 14px; }
       .explainer[hidden] { display: none; }
@@ -362,6 +385,10 @@
 
       <!-- Controls -->
       <div class="controls">
+        <div class="mode-bar" id="modeBar">
+          <span class="mode-bar-name" id="modeBarName">Classic — Against the clock</span>
+          <button class="hint-btn" id="modesBtn" type="button">Modes</button>
+        </div>
         <div class="mode-group">
           <div class="mode-group-label"><span>Against the clock</span></div>
           <div class="modes" role="group" aria-label="Against the clock">
@@ -462,6 +489,17 @@
           skipthird: { total: 40, timed: false, seq: "third", rings: [7, 10, 10, 12], speeds: [5, -4, 3.2, -2.4] }
         };
         var BEAT_NAMES = { chillbeat: "Chill", classicbeat: "Classic", sprintbeat: "Sprint", century: "Century", chilldownbeat: "Chill", classicdownbeat: "Classic", sprintdownbeat: "Sprint", centurydown: "Century", skipevens: "Evens", skipodds: "Odds", skipthird: "Every 3rd" };
+        var MODE_TITLES = {
+          chill: "Chill — Against the clock", classic: "Classic — Against the clock", sprint: "Sprint — Against the clock",
+          chillbeat: "Chill — Beat your time", classicbeat: "Classic — Beat your time", sprintbeat: "Sprint — Beat your time", century: "Century — Beat your time",
+          chilldown: "Chill — Back down, against the clock", classicdown: "Classic — Back down, against the clock", sprintdown: "Sprint — Back down, against the clock",
+          chilldownbeat: "Chill — Back down, beat your time", classicdownbeat: "Classic — Back down, beat your time", sprintdownbeat: "Sprint — Back down, beat your time", centurydown: "Century — Back down, beat your time",
+          skipevens: "Evens — Skip, beat your time", skipodds: "Odds — Skip, beat your time", skipthird: "Every 3rd — Skip, beat your time"
+        };
+        function setModeTitle() {
+          var el = document.getElementById("modeBarName");
+          if (el) el.textContent = MODE_TITLES[mode] || mode;
+        }
         var FOUND_COLORS = ["#ff5a5a", "#39c2ff", "#ffd23f", "#52e07a", "#ff7ad9", "#3fe0c5", "#ffa94d", "#b78bff"];
 
         var board = document.getElementById("board");
@@ -625,10 +663,10 @@
           if (total <= 40) return ring === -1 ? 30 : (ring === 3 ? 17 : 19);
           if (total > 60) {
             if (ring === -1) return 30;
-            if (ring === 3) return 13;
-            if (ring === 2) return 14;
-            if (ring === 1) return 15;
-            return 16;
+            if (ring === 3) return 15;
+            if (ring === 2) return 16;
+            if (ring === 1) return 17;
+            return 18;
           }
           if (ring === -1) return 30;
           if (ring === 3) return 15.5;
@@ -651,6 +689,7 @@
           b.dataset.value = value;
           var boardPx = board.clientWidth || 360;
           var fs = fontFor(ring, MODES[mode].total) * (boardPx / 540);
+          if (playable && MODES[mode].total > 60) fs *= 1.15;
           if (isCenter) fs = 34 * (boardPx / 540);
           b.style.fontSize = Math.max(12, fs) + "px";
           var hit = isCenter ? 15.5 : Math.max(9.4, 100 / (MODES[mode].rings[ring] || 10) * 0.92);
@@ -675,6 +714,29 @@
             rec.el.style.left = x + "%";
             rec.el.style.top = y + "%";
           });
+        }
+
+        /* ---------- Board sizing: the board gets the space that is left ----------
+           The board is square, so its size is the smaller of the wrap's width
+           and the vertical room the rest of the page leaves behind. Reserves:
+           body padding (14), the wrap's four gaps (16), and 56px at the bottom
+           so nothing ever sits half-hidden under the fixed Start/Share dock.
+           Called after the playing class is set, so the controls report the
+           height of the state the board is being fitted for. */
+        var wrapEl = document.querySelector(".wrap");
+        var boardZoneEl = document.querySelector(".board-zone");
+        var hudEl = document.querySelector(".hud");
+        var progressEl = document.querySelector(".progress");
+        var metaEl = document.querySelector(".progress-meta");
+        var controlsEl = document.querySelector(".controls");
+        function fitBoard() {
+          var used = 14 + 16 + 56;
+          [hudEl, progressEl, metaEl, controlsEl].forEach(function (el) { if (el) used += el.offsetHeight; });
+          var availH = window.innerHeight - used;
+          var availW = Math.min(wrapEl.clientWidth, 540);
+          var size = Math.floor(Math.min(availW, availH));
+          if (size < 180) size = 180;
+          boardZoneEl.style.width = size + "px";
         }
 
         /* ---------- Game flow ---------- */
@@ -804,6 +866,11 @@
           startVeil.hidden = true;
           endVeil.hidden = true;
           pauseVeil.hidden = true;
+          document.body.classList.add("playing");
+          setModeTitle();
+          var pb0 = document.getElementById("pauseBtn");
+          pb0.textContent = "⏸"; pb0.setAttribute("aria-label", "Pause game");
+          fitBoard();
           buildBoard(true);
           updateHUD();
           speak("Find " + target);
@@ -816,6 +883,8 @@
         function endGame(wonGame) {
           running = false;
           if (rafId) cancelAnimationFrame(rafId);
+          document.body.classList.remove("playing");
+          fitBoard();
           var cfg = MODES[mode];
           document.getElementById("endEmoji").textContent = wonGame ? "🏆" : "⏰";
           document.getElementById("endTitle").textContent = wonGame ? "You found them all!" : "Time's up!";
@@ -929,6 +998,8 @@
             if (mode === "chilldownbeat" || mode === "classicdownbeat" || mode === "sprintdownbeat" || mode === "centurydown") downFocus = mode;
             else if (mode === "skipevens" || mode === "skipodds" || mode === "skipthird") skipFocus = mode;
             else if (MODES[mode].timed === false) beatFocus = mode;
+            setModeTitle();
+            fitBoard();
             buildBoard();
             updateHUD();
             syncVeil();
@@ -946,11 +1017,15 @@
         document.getElementById("againBtn").addEventListener("click", startGame);
         document.getElementById("restartBtn").addEventListener("click", startGame);
         document.getElementById("newGameBtn").addEventListener("click", function () {
-          running = false;
+          running = false; paused = false;
           if (rafId) cancelAnimationFrame(rafId);
+          var pb = document.getElementById("pauseBtn");
+          pb.textContent = "⏸"; pb.setAttribute("aria-label", "Pause game");
+          document.body.classList.remove("playing");
           endVeil.hidden = true; pauseVeil.hidden = true;
           startVeil.hidden = false;
           resetSeq();
+          fitBoard();
           buildBoard();
           updateHUD();
           syncVeil();
@@ -959,6 +1034,7 @@
           endVeil.hidden = true;
           startVeil.hidden = false;
           resetSeq();
+          fitBoard();
           buildBoard();
           updateHUD();
           syncVeil();
@@ -970,6 +1046,9 @@
           pauseVeil.hidden = !paused;
           this.textContent = paused ? "▶" : "⏸";
           this.setAttribute("aria-label", paused ? "Resume game" : "Pause game");
+          if (paused) { document.body.classList.remove("playing"); }
+          else { document.body.classList.add("playing"); setModeTitle(); }
+          fitBoard();
           updateHUD();
         });
         document.getElementById("resumeBtn").addEventListener("click", function () {
@@ -977,7 +1056,24 @@
           pauseVeil.hidden = true;
           var pb = document.getElementById("pauseBtn");
           pb.textContent = "⏸"; pb.setAttribute("aria-label", "Pause game");
+          document.body.classList.add("playing");
+          setModeTitle();
+          fitBoard();
           updateHUD();
+        });
+        document.getElementById("modesBtn").addEventListener("click", function () {
+          running = false; paused = false;
+          if (rafId) cancelAnimationFrame(rafId);
+          var pb = document.getElementById("pauseBtn");
+          pb.textContent = "⏸"; pb.setAttribute("aria-label", "Pause game");
+          document.body.classList.remove("playing");
+          endVeil.hidden = true; pauseVeil.hidden = true;
+          startVeil.hidden = false;
+          resetSeq();
+          fitBoard();
+          buildBoard();
+          updateHUD();
+          syncVeil();
         });
 
         hintBtn.addEventListener("click", function () {
@@ -1003,12 +1099,14 @@
         var resizeTimer = null;
         window.addEventListener("resize", function () {
           clearTimeout(resizeTimer);
-          resizeTimer = setTimeout(function () { if (!running) { buildBoard(); } }, 200);
+          resizeTimer = setTimeout(function () { if (!running) { fitBoard(); buildBoard(); } }, 200);
         });
 
         // First paint: show a board behind the start veil
         applySettings();
         resetSeq();
+        setModeTitle();
+        fitBoard();
         buildBoard();
         updateHUD();
         syncVeil();
