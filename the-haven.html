@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>The Haven</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2rem}
+body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+*{box-sizing:border-box}
+:root{
+  --bg:#eef1ee; --panel:#ffffff; --ink:#1c2420; --muted:#5a665e; --line:#c9d2ca;
+  --accent:#2e6b4f; --accent-ink:#ffffff; --warn:#8a4b12; --warn-bg:#fdeeda;
+  --earth:#d8cfc0; --earth2:#c9bda6; --room:#fdfdf8; --room-dim:#e6e2d8;
+  --chip:#e7efe9; --gold:#8a6d1f;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#141a17; --panel:#1f2823; --ink:#eef3ef; --muted:#a9b8ad; --line:#3a4740;
+    --accent:#57b184; --accent-ink:#0d1511; --warn:#f0b26b; --warn-bg:#3a2c18;
+    --earth:#2c2620; --earth2:#241f19; --room:#2a332d; --room-dim:#232a26; --chip:#2a362e; --gold:#d9b64f; }
+}
+body.high-contrast{ --bg:#000; --panel:#000; --ink:#fff; --muted:#e8e8e8; --line:#fff; --accent:#ffd700; --accent-ink:#000; --earth:#111; --earth2:#000; --room:#000; --room-dim:#222; --chip:#222; --warn:#ffd700; --warn-bg:#222; }
+html,body{height:100%}
+body{margin:0;font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+header{padding:.4rem .6rem .2rem}
+h1{font-size:1.15rem;margin:0;line-height:1.15}
+.face{font-size:.78rem;color:var(--muted);margin:.1rem 0 0;line-height:1.3}
+.toprow{display:flex;gap:.4rem;align-items:flex-start;justify-content:space-between}
+.doors{display:flex;gap:.35rem;flex-shrink:0}
+button{font:inherit;font-size:.82rem;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:.55rem;padding:.3rem .55rem;cursor:pointer;min-height:36px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.sel{outline:3px solid var(--accent);outline-offset:1px}
+.resources{display:flex;flex-wrap:wrap;gap:.3rem .7rem;padding:.3rem .6rem;font-size:.85rem;font-weight:700}
+.resources span{white-space:nowrap}
+.resources .cap{font-weight:400;color:var(--muted);font-size:.72rem}
+.content-line{padding:0 .6rem .3rem;font-size:.75rem;color:var(--muted);line-height:1.35}
+.content-line b{color:var(--ink)}
+#banner{margin:0 .6rem .35rem;padding:.4rem .55rem;border-radius:.55rem;background:var(--warn-bg);color:var(--ink);font-size:.8rem;display:none;line-height:1.35}
+#banner.show{display:block}
+#banner button{margin-left:.4rem;min-height:32px}
+main{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 .6rem}
+#shelter{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px;background:var(--earth);border:2px solid var(--earth2);border-radius:.6rem;padding:5px}
+.floor{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.floor.locked{display:flex;align-items:center;justify-content:center;background:var(--earth2);border-radius:.4rem;font-size:.8rem;gap:.5rem;padding:.2rem;text-align:center}
+.room{background:var(--room);border:1.5px solid var(--line);border-radius:.45rem;padding:.25rem .35rem;font-size:.72rem;line-height:1.25;cursor:pointer;overflow:hidden;display:flex;flex-direction:column;justify-content:center;text-align:left;width:100%}
+.room .rn{font-weight:700;font-size:.76rem}
+.room.dim{background:var(--room-dim);opacity:.75}
+.room .short{font-weight:700;color:var(--warn)}
+.room.empty{align-items:center;justify-content:center;text-align:center;color:var(--muted);border-style:dashed;background:transparent}
+.room .wk{color:var(--muted)}
+#people{display:flex;flex-wrap:wrap;gap:.3rem;padding:.4rem .6rem .2rem;max-height:22dvh;overflow-y:auto}
+.chip{background:var(--chip);border:1.5px solid var(--line);border-radius:2rem;padding:.25rem .55rem;font-size:.75rem;cursor:pointer;min-height:36px;text-align:left}
+.chip.sel{outline:3px solid var(--accent)}
+.chip .st{color:var(--muted)}
+.chip .hurt{color:var(--warn);font-weight:700}
+nav.controls{display:flex;flex-wrap:wrap;gap:.35rem;padding:.3rem .6rem .45rem;align-items:center}
+nav.controls .sp{flex:1}
+.settings{display:flex;flex-wrap:wrap;gap:.3rem;padding:0 .6rem .4rem;font-size:.75rem;align-items:center}
+.settings button{min-height:36px;font-size:.75rem}
+.settings .on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.free{font-size:.75rem;color:var(--muted);padding:0 .6rem .35rem}
+.modal-back{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:.6rem;z-index:20}
+.modal-back.show{display:flex}
+.modal{background:var(--panel);color:var(--ink);border-radius:.8rem;max-width:520px;width:100%;max-height:92dvh;overflow-y:auto;padding:.8rem .9rem;font-size:.85rem;line-height:1.45}
+.modal h2{margin:.1rem 0 .5rem;font-size:1.05rem}
+.modal h3{margin:.7rem 0 .3rem;font-size:.92rem}
+.modal ul{margin:.2rem 0 .4rem;padding-left:1.1rem}
+.modal .row{display:flex;flex-wrap:wrap;gap:.4rem;margin:.45rem 0}
+.modal table{border-collapse:collapse;width:100%;font-size:.8rem}
+.modal td,.modal th{border-bottom:1px solid var(--line);padding:.25rem .3rem;text-align:left}
+.goal{display:flex;justify-content:space-between;gap:.5rem;padding:.3rem 0;border-bottom:1px solid var(--line)}
+.goal .prog{color:var(--muted);white-space:nowrap}
+.pct{font-size:1.3rem;font-weight:700}
+.kv{color:var(--muted);font-size:.78rem}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 12px);background:var(--ink);color:var(--bg);padding:.45rem .8rem;border-radius:2rem;font-size:.8rem;display:none;z-index:30;max-width:92vw;text-align:center}
+#toast.show{display:block}
+body.reduce-motion *{transition:none!important;animation:none!important}
+.room,.chip{transition:outline-color .15s}
+@media (max-width:420px){ .face{font-size:.72rem} .resources{font-size:.8rem} }
+</style>
+</head>
+<body>
+<header>
+  <div class="toprow">
+    <div>
+      <h1>The Haven</h1>
+      <p class="face">Run an underground haven — build the rooms, feed your people, send explorers up top — a shelter game like Fallout Shelter, in our own walls.</p>
+    </div>
+    <div class="doors">
+      <button id="doorStart" type="button">⌂ Start</button>
+      <button id="doorLibrary" type="button">▦ My Library</button>
+    </div>
+  </div>
+</header>
+
+<div class="resources" id="resources" aria-live="polite"></div>
+<div class="content-line" id="contentLine"></div>
+<div id="banner" role="alert"></div>
+
+<main>
+  <div id="shelter" aria-label="The shelter, seen from the side"></div>
+</main>
+
+<div id="people" aria-label="Residents"></div>
+
+<nav class="controls">
+  <button id="btnBuild" type="button" class="primary">🔨 Build</button>
+  <button id="btnExpedition" type="button">🧭 Send Up Top</button>
+  <button id="btnGoals" type="button">🏅 Goals</button>
+  <button id="btnHow" type="button">? How it works</button>
+  <span class="sp"></span>
+  <span class="kv" id="selInfo">Tap a resident, then tap a room to assign them.</span>
+</nav>
+
+<div class="settings" aria-label="Settings">
+  <span>Settings:</span>
+  <button id="setContrast" type="button" aria-pressed="false">Contrast</button>
+  <button id="setMotion" type="button" aria-pressed="false">Motion</button>
+  <button id="setSound" type="button" aria-pressed="true" class="on">Sound</button>
+  <button id="setVoice" type="button" aria-pressed="false">Voice</button>
+</div>
+<p class="free">Free. Always free. Nobody dies in The Haven — explorers can come home hurt, and the Infirmary heals them.</p>
+
+<div class="modal-back" id="modalBack"><div class="modal" id="modalBox" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ============ The Haven — a shelter game in our own walls ============ */
+var SAVE_KEY = "the-haven-save-v1";
+var WALLET_KEY = "ttp-tokens";
+var TICK_MS = 2000;               /* one production tick = 2 seconds */
+var EXPEDITION_MS = 5 * 60 * 1000; /* 5 real minutes Up Top */
+var OFFLINE_CAP_S = 4 * 3600;      /* offline gains capped at 4 hours */
+
+var ROOMS = {
+  garden:   { name:"Garden",        icon:"🌱", cost:20, makes:"food",     trade:["Cook","Gardener"] },
+  rainworks:{ name:"Rainworks",     icon:"🚿", cost:20, makes:"water",    trade:["Tender","Scout"] },
+  lantern:  { name:"Lantern Plant", icon:"🏮", cost:25, makes:"power",    trade:["Smith"] },
+  quarters: { name:"Quarters",      icon:"🛏️", cost:30, makes:"beds",     trade:["Keeper"] },
+  workshop: { name:"Workshop",      icon:"🔧", cost:30, makes:"supplies", trade:["Smith"] },
+  infirmary:{ name:"Infirmary",     icon:"🩹", cost:35, makes:"healing",  trade:["Tender"] },
+  school:   { name:"Schoolroom",    icon:"📚", cost:30, makes:"training", trade:["Scholar"] },
+  store:    { name:"Storehouse",    icon:"📦", cost:25, makes:"storage",  trade:["Keeper"] }
+};
+var ROOM_KEYS = Object.keys(ROOMS);
+/* Base output per tick, per worker. Matched trade earns the higher number. */
+var PROD = { food:{match:4, plain:3}, water:{match:4, plain:3}, power:{match:4, plain:3}, supplies:{match:3, plain:2} };
+var FLOOR_COST = [0, 0, 40, 60, 80, 100]; /* index = floor number being dug */
+var NAMES = ["Wren","Joss","Mira","Tobin","Sela","Bram","Ines","Corin","Alba","Finn","Noa","Ezra","Liora","Dain","Petra","Hollis","Maren","Silas","Tova","Ansel","Ruth","Emrys","Odette","Callum"];
+var TRADES = ["Cook","Gardener","Smith","Tender","Scholar","Scout","Keeper"];
+var GEAR = ["a dented Delve lantern","a coil of good copper wire","a pair of sturdy delve boots","a hand-drawn map of the upper roads","a tin of preserved peaches","a brass compass that still points true","a patched explorer's satchel","a jar of honey from a rooftop hive"];
+var XP_LEVELS = [0, 8, 20, 36, 56]; /* xp needed for levels 1..5 */
+
+var STANDING_GOALS = [
+  { id:"first-room",  name:"First room built",            test:function(s){return s.stats.roomsBuilt>=1;}, grant:5 },
+  { id:"five-housed", name:"5 residents housed",          test:function(s){return s.residents.length>=5;}, grant:10 },
+  { id:"ten-strong",  name:"10 residents",                test:function(s){return s.residents.length>=10;}, grant:15 },
+  { id:"all-kinds",   name:"All 8 room kinds standing",   test:function(s){return ROOM_KEYS.every(function(k){return s.rooms.some(function(r){return r.kind===k;});});}, grant:20 },
+  { id:"three-home",  name:"3 expeditions home",          test:function(s){return s.stats.expeditionsHome>=3;}, grant:10 },
+  { id:"bright",      name:"Contentment 90% or more",     test:function(s){return contentment(s).pct>=90;}, grant:15 },
+  { id:"master",      name:"A resident reaches skill 5",  test:function(s){return s.residents.some(function(r){return skillLevel(r)>=5;});}, grant:20 },
+  { id:"five-floors", name:"5 floors dug",                 test:function(s){return s.floors>=5;}, grant:25 }
+];
+var DAILY_POOL = [
+  { id:"d-build",  name:"Build 1 room today",        key:"roomsBuiltToday",  need:1, grant:3 },
+  { id:"d-exped",  name:"Send 1 expedition today",   key:"expeditionsToday", need:1, grant:3 },
+  { id:"d-food",   name:"Produce 30 food today",     key:"foodToday",        need:30, grant:3 },
+  { id:"d-admit",  name:"Admit 1 wanderer today",    key:"admittedToday",    need:1, grant:3 },
+  { id:"d-upgrade",name:"Upgrade 1 room today",      key:"upgradesToday",    need:1, grant:3 },
+  { id:"d-water",  name:"Produce 30 water today",    key:"waterToday",       need:30, grant:3 }
+];
+var WEEKLY_POOL = [
+  { id:"w-build",  name:"Build 3 rooms this week",       key:"roomsBuiltWeek",  need:3, grant:8 },
+  { id:"w-exped",  name:"Bring 3 expeditions home this week", key:"expeditionsWeek", need:3, grant:8 },
+  { id:"w-grow",   name:"Reach 8 residents this week",   key:"peakResidentsWeek", need:8, grant:8 }
+];
+
+function todayKey(){ var d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+function weekKey(){ var d=new Date(); var onejan=new Date(d.getFullYear(),0,1); var wk=Math.ceil((((d-onejan)/86400000)+onejan.getDay()+1)/7); return d.getFullYear()+"-W"+wk; }
+function dailyGoals(day){ var seed=0; for(var i=0;i<day.length;i++) seed+=day.charCodeAt(i)*(i+1); var out=[], pool=DAILY_POOL.slice(); for(var j=0;j<3;j++){ out.push(pool.splice(seed%(pool.length),1)[0]); seed=Math.floor(seed/3)+7; } return out; }
+function weeklyGoals(wk){ var seed=0; for(var i=0;i<wk.length;i++) seed+=wk.charCodeAt(i)*(i+3); var out=[], pool=WEEKLY_POOL.slice(); for(var j=0;j<2;j++){ out.push(pool.splice(seed%pool.length,1)[0]); seed=Math.floor(seed/2)+5; } return out; }
+
+var uid = 1;
+function newResident(name, trade){
+  return { id: uid++, name:name, trade:trade, roomId:null, xp:{}, hurt:false, awayUntil:0, awayName:"" };
+}
+function defaultState(){
+  var s = {
+    v:1, floors:1,
+    res:{ food:40, water:40, power:30, supplies:60 },
+    rooms:[], residents:[], usedNames:[],
+    stats:{ roomsBuilt:0, expeditionsHome:0, expeditionsSent:0 },
+    day: todayKey(), week: weekKey(),
+    counters:{}, goalsDone:{}, dailyDone:{}, weeklyDone:{},
+    leak:false, leakFixTicks:0, festivalDay:"", lastSeen: Date.now(),
+    settings:{ contrast:false, motion:false, sound:true, voice:false },
+    pendingKnock:null, traderOpen:false
+  };
+  var start=[["garden",0],["rainworks",1],["lantern",2]];
+  start.forEach(function(pair){ s.rooms.push({ id:"r"+(uid++), kind:pair[0], floor:1, col:pair[1], tier:1 }); });
+  [["Wren","Gardener"],["Joss","Smith"],["Mira","Tender"],["Tobin","Scout"]].forEach(function(p){
+    var r=newResident(p[0],p[1]); s.residents.push(r); s.usedNames.push(p[0]);
+  });
+  s.residents[0].roomId=s.rooms[0].id; s.residents[1].roomId=s.rooms[2].id; s.residents[2].roomId=s.rooms[1].id;
+  return s;
+}
+function migrate(raw){
+  var d = defaultState(); if(!raw || typeof raw!=="object") return d;
+  var s = Object.assign({}, d, raw);
+  s.res = Object.assign({}, d.res, raw.res||{});
+  s.stats = Object.assign({}, d.stats, raw.stats||{});
+  s.settings = Object.assign({}, d.settings, raw.settings||{});
+  s.counters = raw.counters||{}; s.goalsDone = raw.goalsDone||{};
+  s.dailyDone = raw.dailyDone||{}; s.weeklyDone = raw.weeklyDone||{};
+  if(!Array.isArray(s.rooms)) s.rooms=d.rooms;
+  if(!Array.isArray(s.residents)) s.residents=d.residents;
+  if(!Array.isArray(s.usedNames)) s.usedNames=[];
+  s.residents.forEach(function(r){ if(r.id>=uid) uid=r.id+1; if(!r.xp) r.xp={}; });
+  s.rooms.forEach(function(r){ var n=parseInt(String(r.id).replace(/\D/g,""),10); if(n>=uid) uid=n+1; });
+  return s;
+}
+function load(){
+  try{ var raw=localStorage.getItem(SAVE_KEY); if(raw) return migrate(JSON.parse(raw)); }catch(e){}
+  return defaultState();
+}
+function save(){ S.lastSeen=Date.now(); try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
+function walletGrant(n, why){
+  var bal=0; try{ var w=JSON.parse(localStorage.getItem(WALLET_KEY)||"{}"); if(typeof w.balance==="number") bal=w.balance; }catch(e){}
+  bal+=n; try{ localStorage.setItem(WALLET_KEY, JSON.stringify({balance:bal})); }catch(e){}
+  toast("+"+n+" tokens — "+why+" (wallet: "+bal+")");
+}
+
+/* ---------- derived numbers ---------- */
+function caps(s){
+  var stores=s.rooms.filter(function(r){return r.kind==="store";});
+  var bonus=stores.reduce(function(a,r){return a+(r.tier===2?80:50);},0);
+  return { food:100+bonus, water:100+bonus, power:100+bonus, supplies:200+bonus };
+}
+function capacity(s){
+  var q=s.rooms.filter(function(r){return r.kind==="quarters";});
+  return 4 + q.reduce(function(a,r){return a+(r.tier===2?6:4);},0);
+}
+function skillLevel(r){ var best=1; Object.keys(r.xp||{}).forEach(function(k){ var xp=r.xp[k]; for(var L=5;L>=1;L--){ if(xp>=XP_LEVELS[L-1]){ if(L>best)best=L; break; } } }); return best; }
+function roomSkill(r, kind){ var xp=(r.xp&&r.xp[kind])||0; for(var L=5;L>=1;L--){ if(xp>=XP_LEVELS[L-1]) return L; } return 1; }
+function workersIn(s, roomId){ return s.residents.filter(function(r){return r.roomId===roomId && !r.hurt && r.awayUntil<=Date.now();}); }
+function productionFor(s, room, worker){
+  var def=ROOMS[room.kind]; if(!def.makes || !PROD[def.makes]) return 0;
+  var matched = def.trade.indexOf(worker.trade)>=0;
+  var base = matched?PROD[def.makes].match:PROD[def.makes].plain;
+  var lvl = roomSkill(worker, room.kind);
+  var out = base + Math.floor((lvl-1)*0.5) + (matched?Math.floor((lvl-1)*0.5):0);
+  if(room.tier===2) out*=2;
+  if(s.res.power<=0 && def.makes!=="power") out=Math.floor(out/2);
+  return out;
+}
+function contentment(s){
+  var reasons=["Base — a roof over everyone's head (+40)"]; var pct=40;
+  var housed = s.residents.length<=capacity(s);
+  if(s.res.food>10){ pct+=15; reasons.push("Food in the stores (+15)"); } else reasons.push("Food is low — grow more in a Garden (no +15)");
+  if(s.res.water>10){ pct+=15; reasons.push("Water in the tanks (+15)"); } else reasons.push("Water is low — staff the Rainworks (no +15)");
+  if(s.res.power>5){ pct+=10; reasons.push("The lanterns are lit (+10)"); } else reasons.push("Power is out — staff the Lantern Plant (no +10)");
+  if(housed){ pct+=20; reasons.push("Everyone has a bed (+20)"); } else reasons.push("Not enough beds — build Quarters (no +20)");
+  var idle=s.residents.filter(function(r){return !r.roomId && !r.hurt && r.awayUntil<=Date.now();}).length;
+  if(idle===0){ reasons.push("Nobody is idle (no loss)"); } else { pct-=idle*5; reasons.push(idle+" resident"+(idle===1?" is":"s are")+" idle (−"+(idle*5)+")"); }
+  var kinds={}; s.rooms.forEach(function(r){kinds[r.kind]=1;});
+  if(kinds.garden && kinds.workshop){ pct+=0; reasons.push("Food and making both covered — a varied haven"); }
+  if(pct>100)pct=100; if(pct<0)pct=0;
+  return { pct:pct, reasons:reasons };
+}
+
+/* ---------- state ---------- */
+var S = load();
+var selectedResident = null;
+var tickCount = 0, knockTimer = 50+Math.floor(Math.random()*40), leakTimer = 100+Math.floor(Math.random()*80), traderTimer = 140+Math.floor(Math.random()*80);
+
+/* ---------- audio / voice ---------- */
+var AC=null;
+function beep(f){ if(!S.settings.sound) return; try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); var o=AC.createOscillator(), g=AC.createGain(); o.frequency.value=f||660; g.gain.value=0.06; o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+0.12);}catch(e){} }
+function speak(t){ if(!S.settings.voice) return; try{ var u=new SpeechSynthesisUtterance(t); speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){} }
+function announce(t){ beep(660); speak(t); showBanner(t); }
+var toastTimer=null;
+function toast(t){ var el=document.getElementById("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(function(){el.classList.remove("show");},3400); }
+function showBanner(html, sticky){
+  var b=document.getElementById("banner"); b.innerHTML=html; b.classList.add("show");
+  if(!sticky){ clearTimeout(b._t); b._t=setTimeout(function(){ if(!S.leak && !S.pendingKnock) b.classList.remove("show"); }, 6000); }
+}
+function refreshBanner(){
+  var b=document.getElementById("banner");
+  if(S.leak){ b.innerHTML="💧 <b>A leak!</b> Water is draining. <button type='button' id='fixLeak'>Fix the leak</button>"+(workersIn(S, (S.rooms.find(function(r){return r.kind==='workshop';})||{}).id).length?" A Workshop hand is on it — fixed in moments.":" No one is in the Workshop, so the fix takes a few ticks."); b.classList.add("show"); var f=document.getElementById("fixLeak"); if(f) f.onclick=fixLeak; return; }
+  if(S.pendingKnock){ b.innerHTML="🚪 <b>A knock at the door.</b> "+S.pendingKnock.name+", a "+S.pendingKnock.trade+", asks to come in. Beds: "+S.residents.length+" of "+capacity(S)+". <button type='button' id='knockAdmit'>Admit</button> <button type='button' id='knockTurn'>Turn away</button>"; b.classList.add("show");
+    document.getElementById("knockAdmit").onclick=admitKnock; document.getElementById("knockTurn").onclick=turnAwayKnock; return; }
+  b.classList.remove("show");
+}
+
+/* ---------- counters & goals ---------- */
+function bump(key, n){ S.counters[key]=(S.counters[key]||0)+(n||1); }
+function rollDayWeek(){
+  var d=todayKey(), w=weekKey();
+  if(S.day!==d){ S.day=d; ["roomsBuiltToday","expeditionsToday","foodToday","waterToday","admittedToday","upgradesToday"].forEach(function(k){S.counters[k]=0;}); }
+  if(S.week!==w){ S.week=w; ["roomsBuiltWeek","expeditionsWeek","peakResidentsWeek"].forEach(function(k){S.counters[k]=0;}); }
+  S.counters.peakResidentsWeek=Math.max(S.counters.peakResidentsWeek||0, S.residents.length);
+}
+function checkGoals(){
+  STANDING_GOALS.forEach(function(g){ if(!S.goalsDone[g.id] && g.test(S)){ S.goalsDone[g.id]=true; walletGrant(g.grant, "goal: "+g.name); beep(880); } });
+  dailyGoals(S.day).forEach(function(g){ if(!S.dailyDone[S.day+":"+g.id] && (S.counters[g.key]||0)>=g.need){ S.dailyDone[S.day+":"+g.id]=true; walletGrant(g.grant, "daily goal: "+g.name); } });
+  weeklyGoals(S.week).forEach(function(g){ if(!S.weeklyDone[S.week+":"+g.id] && (S.counters[g.key]||0)>=g.need){ S.weeklyDone[S.week+":"+g.id]=true; walletGrant(g.grant, "weekly goal: "+g.name); } });
+}
+
+/* ---------- the tick ---------- */
+function tick(){
+  rollDayWeek(); tickCount++;
+  var now=Date.now();
+  /* expeditions coming home */
+  S.residents.forEach(function(r){
+    if(r.awayUntil && r.awayUntil<=now && r.awayUntil>0 && r._away){
+      r._away=false; r.awayUntil=0; S.stats.expeditionsHome++; bump("expeditionsWeek"); bump("expeditionsToday",0);
+      var haul=8+Math.floor(Math.random()*10);
+      S.res.supplies=Math.min(caps(S).supplies, S.res.supplies+haul);
+      var extra="";
+      var roll=Math.random();
+      if(roll<0.3){ var g=GEAR[Math.floor(Math.random()*GEAR.length)]; extra=" They found "+g+"."; }
+      else if(roll<0.45){ walletGrant(2, r.name+" brought home tokens from Up Top"); extra=" They brought home 2 tokens."; }
+      if(Math.random()<0.2){ r.hurt=true; r.roomId=null; extra+=" They came back hurt — the Infirmary will heal them. Nobody dies in The Haven."; }
+      announce("🧭 "+r.name+" is home from Up Top with 🔩 "+haul+" supplies."+extra);
+    }
+  });
+  /* production */
+  var c=caps(S); var schoolStaffed=S.rooms.some(function(rm){return rm.kind==="school" && workersIn(S,rm.id).length>0;});
+  var gained={food:0,water:0,power:0,supplies:0};
+  S.rooms.forEach(function(room){
+    workersIn(S,room.id).forEach(function(w){
+      var def=ROOMS[room.kind];
+      if(def.makes && PROD[def.makes]){ var amt=productionFor(S,room,w); gained[def.makes]+=amt; }
+      /* learn by doing */
+      var xpGain = schoolStaffed?2:1;
+      w.xp[room.kind]=(w.xp[room.kind]||0)+xpGain;
+      if(room.kind==="school"){ Object.keys(w.xp).forEach(function(k){ w.xp[k]+=0; }); S.residents.forEach(function(o){ if(o.roomId && o.id!==w.id) o.xp[o.roomId]=(o.xp[o.roomId]||0)+0; }); }
+    });
+  });
+  ["food","water","power","supplies"].forEach(function(k){ if(gained[k]){ S.res[k]=Math.min(c[k], S.res[k]+gained[k]); } });
+  bump("foodToday", gained.food); bump("waterToday", gained.water);
+  /* infirmary healing */
+  var inf=S.rooms.find(function(r){return r.kind==="infirmary";});
+  if(inf && workersIn(S,inf.id).length>0){ var hurt=S.residents.find(function(r){return r.hurt;}); if(hurt && tickCount%4===0){ hurt.hurt=false; announce("🩹 "+hurt.name+" is healed and back on their feet."); } }
+  /* consumption */
+  var n=S.residents.length;
+  S.res.food=Math.max(0, S.res.food - n*0.2);
+  S.res.water=Math.max(0, S.res.water - n*0.2);
+  S.res.power=Math.max(0, S.res.power - S.rooms.length*0.3);
+  if(S.leak){ S.res.water=Math.max(0, S.res.water-1); if(S.leakFixTicks>0){ S.leakFixTicks--; if(S.leakFixTicks===0){ S.leak=false; announce("💧 The leak is fixed. The floors are dry again."); } } }
+  /* events on timers */
+  if(--knockTimer<=0){ knockTimer=50+Math.floor(Math.random()*50); if(!S.pendingKnock) knock(); }
+  if(--leakTimer<=0){ leakTimer=120+Math.floor(Math.random()*100); if(!S.leak){ S.leak=true; S.leakFixTicks=0; announce("💧 A pipe has sprung a leak! Water is draining until it is fixed."); } }
+  if(--traderTimer<=0){ traderTimer=160+Math.floor(Math.random()*100); openTrader(); }
+  /* festival: contentment high, once a day */
+  var cm=contentment(S);
+  if(cm.pct>=85 && S.festivalDay!==todayKey()){ S.festivalDay=todayKey(); walletGrant(5,"Festival day — the Haven is content"); announce("🎉 Festival day! Contentment is high, and the Haven celebrates. +5 tokens."); }
+  checkGoals(); save(); render();
+}
+function knock(){
+  var free=NAMES.filter(function(x){return S.usedNames.indexOf(x)<0;});
+  var name=free.length?free[Math.floor(Math.random()*free.length)]:("Wanderer "+(S.residents.length+1));
+  var trade=TRADES[Math.floor(Math.random()*TRADES.length)];
+  S.pendingKnock={name:name, trade:trade};
+  announce("🚪 A knock at the door — "+name+", a "+trade+", asks to come in.");
+  refreshBanner();
+}
+function admitKnock(){
+  if(!S.pendingKnock) return;
+  if(S.residents.length>=capacity(S)){ toast("The door is honest: the Haven is full — "+S.residents.length+" of "+capacity(S)+" beds. Build Quarters to make room."); return; }
+  var r=newResident(S.pendingKnock.name, S.pendingKnock.trade); S.residents.push(r); S.usedNames.push(r.name);
+  bump("admittedToday"); S.pendingKnock=null; announce("🚪 "+r.name+" comes in and finds a bed. Welcome to The Haven."); refreshBanner(); checkGoals(); save(); render();
+}
+function turnAwayKnock(){
+  if(!S.pendingKnock) return; var nm=S.pendingKnock.name; S.pendingKnock=null;
+  showBanner("🚪 "+nm+" nods, wishes the Haven well, and walks on. No hard feelings, either way."); refreshBanner(); save(); render();
+}
+function fixLeak(){
+  if(!S.leak) return;
+  var ws=S.rooms.find(function(r){return r.kind==="workshop";});
+  if(ws && workersIn(S,ws.id).length>0){ S.leak=false; announce("💧 Fixed in moments — a Workshop hand was right there."); }
+  else { S.leakFixTicks=3; showBanner("💧 Working on the leak… without a Workshop hand it takes a few ticks.", true); }
+  save(); render();
+}
+
+/* ---------- building ---------- */
+function roomAt(floor,col){ return S.rooms.find(function(r){return r.floor===floor&&r.col===col;}); }
+function buildRoom(kind, floor, col){
+  var def=ROOMS[kind];
+  if(S.res.supplies<def.cost){ toast("Not enough supplies — the "+def.name+" costs 🔩 "+def.cost+" and the Haven has 🔩 "+Math.floor(S.res.supplies)+"."); return; }
+  S.res.supplies-=def.cost;
+  S.rooms.push({ id:"r"+(uid++), kind:kind, floor:floor, col:col, tier:1 });
+  S.stats.roomsBuilt++; bump("roomsBuiltToday"); bump("roomsBuiltWeek");
+  announce("🔨 The "+def.name+" is built on floor "+floor+" for 🔩 "+def.cost+".");
+  closeModal(); checkGoals(); save(); render();
+}
+function upgradeRoom(room){
+  var def=ROOMS[room.kind]; var cost=def.cost;
+  if(room.tier>=2){ toast("The "+def.name+" is already at tier 2 — that is as far as rooms go here."); return; }
+  if(S.res.supplies<cost){ toast("Not enough supplies — upgrading costs 🔩 "+cost+"."); return; }
+  S.res.supplies-=cost; room.tier=2; bump("upgradesToday");
+  announce("⬆️ The "+def.name+" is now tier 2 — double output"+(room.kind==="quarters"?" and 6 beds":"")+".");
+  closeModal(); checkGoals(); save(); render();
+}
+function digFloor(){
+  var next=S.floors+1; if(next>5){ toast("Five floors is as deep as The Haven goes."); return; }
+  var cost=FLOOR_COST[next];
+  if(S.res.supplies<cost){ toast("Not enough supplies — digging floor "+next+" costs 🔩 "+cost+"."); return; }
+  S.res.supplies-=cost; S.floors=next;
+  announce("⛏️ Floor "+next+" is dug. Four new spaces wait in the dark.");
+  checkGoals(); save(); render();
+}
+
+/* ---------- expeditions ---------- */
+function sendExpedition(residentId){
+  var r=S.residents.find(function(x){return x.id===residentId;}); if(!r) return;
+  r._away=true; r.awayUntil=Date.now()+EXPEDITION_MS; r.roomId=null;
+  S.stats.expeditionsSent++; bump("expeditionsToday");
+  announce("🧭 "+r.name+" heads Up Top for 5 minutes. They will come home — nobody dies in The Haven.");
+  closeModal(); save(); render();
+}
+
+/* ---------- trader ---------- */
+function openTrader(){
+  var html="<h2>🧳 A wandering trader</h2><p>The trader spreads a blanket by the door and names fair rates, printed plain:</p><ul>"+
+  "<li>Give 🔩 10 supplies → receive 🍲 15 food</li>"+
+  "<li>Give 🔩 10 supplies → receive 💧 15 water</li>"+
+  "<li>Give 🍲 10 food → receive 🔩 8 supplies</li></ul>"+
+  "<div class='row'><button type='button' id='tr1'>Trade: 10 supplies for 15 food</button>"+
+  "<button type='button' id='tr2'>Trade: 10 supplies for 15 water</button>"+
+  "<button type='button' id='tr3'>Trade: 10 food for 8 supplies</button>"+
+  "<button type='button' id='trClose'>No trade today</button></div>"+
+  "<p class='kv'>The trader waits a moment, then walks on either way.</p>";
+  openModal(html);
+  document.getElementById("tr1").onclick=function(){ if(S.res.supplies<10){toast("Not enough supplies for that trade.");return;} S.res.supplies-=10; S.res.food=Math.min(caps(S).food,S.res.food+15); toast("Traded: −10 supplies, +15 food."); closeModal(); save(); render(); };
+  document.getElementById("tr2").onclick=function(){ if(S.res.supplies<10){toast("Not enough supplies for that trade.");return;} S.res.supplies-=10; S.res.water=Math.min(caps(S).water,S.res.water+15); toast("Traded: −10 supplies, +15 water."); closeModal(); save(); render(); };
+  document.getElementById("tr3").onclick=function(){ if(S.res.food<10){toast("Not enough food for that trade.");return;} S.res.food-=10; S.res.supplies=Math.min(caps(S).supplies,S.res.supplies+8); toast("Traded: −10 food, +8 supplies."); closeModal(); save(); render(); };
+  document.getElementById("trClose").onclick=closeModal;
+  beep(520);
+}
+
+/* ---------- offline gains ---------- */
+function offlineGains(){
+  try{ var raw=localStorage.getItem(SAVE_KEY); if(!raw) return; var old=JSON.parse(raw); if(!old.lastSeen) return;
+    var awayS=Math.floor((Date.now()-old.lastSeen)/1000); if(awayS<60) return;
+    var capped=Math.min(awayS, OFFLINE_CAP_S); var ticks=Math.floor(capped/(TICK_MS/1000));
+    var per={food:0,water:0,power:0,supplies:0};
+    S.rooms.forEach(function(room){ workersIn(S,room.id).forEach(function(w){ var def=ROOMS[room.kind]; if(def.makes&&PROD[def.makes]) per[def.makes]+=productionFor(S,room,w); }); });
+    var c=caps(S); var gained={};
+    ["food","water","power","supplies"].forEach(function(k){ gained[k]=per[k]*ticks; });
+    var n=S.residents.length;
+    gained.food-=n*0.2*ticks; gained.water-=n*0.2*ticks; gained.power-=S.rooms.length*0.3*ticks;
+    var lines=[];
+    ["food","water","power","supplies"].forEach(function(k){ var before=S.res[k]; S.res[k]=Math.max(0,Math.min(c[k],S.res[k]+gained[k])); var v=Math.floor(S.res[k]-before); if(v!==0){ lines.push((v>0?"+":"")+v+" "+k); } });
+    if(lines.length){ var label = awayS>OFFLINE_CAP_S ? "While you were away (capped at 4 hours): " : "While you were away: "; openModal("<h2>🕰️ Welcome back</h2><p>"+label+lines.join(" · ")+".</p><div class='row'><button type='button' class='primary' onclick='closeModal()'>Back to the Haven</button></div>"); }
+  }catch(e){}
+}
+
+/* ---------- rendering ---------- */
+var $=function(id){return document.getElementById(id);};
+function render(){
+  var c=caps(S), cm=contentment(S);
+  $("resources").innerHTML=
+    "<span>🍲 Food "+Math.floor(S.res.food)+" <span class='cap'>/ "+c.food+"</span></span>"+
+    "<span>💧 Water "+Math.floor(S.res.water)+" <span class='cap'>/ "+c.water+"</span></span>"+
+    "<span>⚡ Power "+Math.floor(S.res.power)+" <span class='cap'>/ "+c.power+"</span></span>"+
+    "<span>🔩 Supplies "+Math.floor(S.res.supplies)+" <span class='cap'>/ "+c.supplies+"</span></span>"+
+    "<span>🛏️ Beds "+S.residents.length+" / "+capacity(S)+"</span>"+
+    "<span>😊 Contentment "+cm.pct+"%</span>";
+  $("contentLine").innerHTML="<b>Why "+cm.pct+"%:</b> "+cm.reasons.join(" · ");
+  /* shelter */
+  var html="";
+  for(var f=1;f<=5;f++){
+    if(f<=S.floors){
+      html+="<div class='floor' aria-label='Floor "+f+"'>";
+      for(var col=0;col<4;col++){
+        var room=roomAt(f,col);
+        if(room){
+          var def=ROOMS[room.kind]; var wk=workersIn(S,room.id);
+          var short="";
+          if(S.res.food<=0 && room.kind==="garden") short=" <span class='short'>— hungry</span>";
+          if(S.res.water<=0 && room.kind==="rainworks") short=" <span class='short'>— dry</span>";
+          if(S.res.power<=0 && room.kind!=="lantern") short=" <span class='short'>— dark</span>";
+          var sub = room.kind==="quarters" ? ("Beds: "+(room.tier===2?6:4)) : (def.makes&&PROD[def.makes] ? ("Makes "+def.makes) : def.makes==="beds"?"":def.makes);
+          html+="<button type='button' class='room"+((short)?" dim":"")+"' data-room='"+room.id+"'><span class='rn'>"+def.icon+" "+def.name+(room.tier===2?" ★2":"")+"</span>"+short+"<span class='wk'>"+(wk.length?wk.map(function(w){return w.name;}).join(", "):"No one working")+(room.kind==="quarters"?" · Beds "+(room.tier===2?6:4):"")+"</span></button>";
+        } else {
+          html+="<button type='button' class='room empty' data-empty='"+f+":"+col+"'>＋ Empty<br>tap to build</button>";
+        }
+      }
+      html+="</div>";
+    } else if(f===S.floors+1){
+      html+="<div class='floor locked'><span>🪨 Undug rock — floor "+f+"</span><button type='button' id='digBtn'>⛏️ Dig floor "+f+" — 🔩 "+FLOOR_COST[f]+" supplies</button></div>";
+    } else {
+      html+="<div class='floor locked'><span>🪨 Undug rock — floor "+f+" (dig the floor above first)</span></div>";
+    }
+  }
+  $("shelter").innerHTML=html;
+  var dig=$("digBtn"); if(dig) dig.onclick=digFloor;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-room]"), function(el){ el.onclick=function(){ roomTap(el.getAttribute("data-room")); }; });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-empty]"), function(el){ el.onclick=function(){ var p=el.getAttribute("data-empty").split(":"); openBuild(parseInt(p[0],10), parseInt(p[1],10)); }; });
+  /* people */
+  var now=Date.now();
+  $("people").innerHTML=S.residents.map(function(r){
+    var status = r._away&&r.awayUntil>now ? "Up Top ("+Math.ceil((r.awayUntil-now)/60000)+" min)" : r.hurt ? "hurt" : r.roomId ? "in "+(ROOMS[(S.rooms.find(function(x){return x.id===r.roomId;})||{}).kind]||{}).name : "idle";
+    return "<button type='button' class='chip"+(selectedResident===r.id?" sel":"")+"' data-res='"+r.id+"'>"+r.name+" · "+r.trade+" · skill "+skillLevel(r)+(r.hurt?" · <span class='hurt'>hurt</span>":"")+" <span class='st'>— "+status+"</span></button>";
+  }).join("") || "<span class='kv'>No residents yet.</span>";
+  Array.prototype.forEach.call(document.querySelectorAll("[data-res]"), function(el){ el.onclick=function(){ residentTap(parseInt(el.getAttribute("data-res"),10)); }; });
+  var sel=S.residents.find(function(r){return r.id===selectedResident;});
+  $("selInfo").textContent = sel ? (sel.name+" selected — tap a room to assign, or tap Send Up Top.") : "Tap a resident, then tap a room to assign them.";
+  refreshBanner();
+}
+function residentTap(id){
+  selectedResident = (selectedResident===id? null:id);
+  var r=S.residents.find(function(x){return x.id===id;});
+  if(r && selectedResident!==null) openResident(r);
+  render();
+}
+function roomTap(roomId){
+  var room=S.rooms.find(function(r){return r.id===roomId;}); if(!room) return;
+  if(selectedResident!==null){
+    var r=S.residents.find(function(x){return x.id===selectedResident;});
+    if(r && !r._away){ r.roomId = (r.roomId===roomId? null: roomId); if(r.roomId) toast(r.name+" now works in the "+ROOMS[room.kind].name+(ROOMS[room.kind].trade.indexOf(r.trade)>=0?" — their trade, so they produce more.":"")); selectedResident=null; save(); render(); return; }
+  }
+  openRoom(room);
+}
+
+/* ---------- modals ---------- */
+function openModal(html){ $("modalBox").innerHTML=html; $("modalBack").classList.add("show"); }
+function closeModal(){ $("modalBack").classList.remove("show"); }
+window.closeModal=closeModal;
+$("modalBack").addEventListener("click", function(e){ if(e.target===$("modalBack")) closeModal(); });
+
+function openBuild(floor, col){
+  var rows=ROOM_KEYS.map(function(k){ var d=ROOMS[k]; var afford=S.res.supplies>=d.cost;
+    return "<div class='goal'><span>"+d.icon+" <b>"+d.name+"</b> — "+({food:"grows food",water:"collects water",power:"makes power",beds:"houses residents",supplies:"makes supplies and repairs",healing:"heals the hurt",training:"trains skills faster",storage:"raises all storage caps"})[d.makes]+"</span><span class='prog'>🔩 "+d.cost+" <button type='button' data-build='"+k+"' "+(afford?"":"disabled")+">Build</button></span></div>"; }).join("");
+  openModal("<h2>🔨 Build on floor "+floor+"</h2><p class='kv'>The Haven has 🔩 "+Math.floor(S.res.supplies)+" supplies. Costs are printed before you build — no surprises. Quarters houses 4 residents (6 at tier 2).</p>"+rows+"<div class='row'><button type='button' onclick='closeModal()'>Close</button></div>");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-build]"), function(el){ el.onclick=function(){ buildRoom(el.getAttribute("data-build"), floor, col); }; });
+}
+function openRoom(room){
+  var def=ROOMS[room.kind]; var wk=workersIn(S,room.id);
+  var out = def.makes&&PROD[def.makes] ? wk.map(function(w){return w.name+" ("+w.trade+"): +"+productionFor(S,room,w)+" "+def.makes+" per tick"+(def.trade.indexOf(w.trade)>=0?" — matched trade":"");}).join("<br>") : "";
+  openModal("<h2>"+def.icon+" "+def.name+" — floor "+room.floor+", tier "+room.tier+"</h2>"+
+    (room.kind==="quarters"?"<p>Houses "+(room.tier===2?6:4)+" residents. Haven beds: "+S.residents.length+" of "+capacity(S)+" filled.</p>":"")+
+    (room.kind==="store"?"<p>Raises every storage cap by "+(room.tier===2?80:50)+".</p>":"")+
+    (room.kind==="infirmary"?"<p>A staffed Infirmary heals one hurt resident every few ticks. Nobody dies in The Haven.</p>":"")+
+    (room.kind==="school"?"<p>While the Schoolroom is staffed, everyone working learns twice as fast.</p>":"")+
+    (out?"<p>"+out+"</p>":"<p class='kv'>No one is producing here right now. Tap a resident below the shelter, then tap this room to assign them.</p>")+
+    "<p>Working here now: "+(wk.length?wk.map(function(w){return w.name;}).join(", "):"no one")+"</p>"+
+    "<div class='row'>"+(room.tier<2?"<button type='button' class='primary' id='upBtn'>⬆️ Upgrade to tier 2 — 🔩 "+def.cost+" (double output)</button>":"<span class='kv'>Tier 2 — fully upgraded.</span>")+"<button type='button' onclick='closeModal()'>Close</button></div>");
+  var u=$("upBtn"); if(u) u.onclick=function(){ upgradeRoom(room); };
+}
+function openResident(r){
+  var now=Date.now(); var away=r._away&&r.awayUntil>now;
+  var skills=Object.keys(r.xp||{}).map(function(k){ return ROOMS[k].name+": level "+roomSkill(r,k)+" ("+(r.xp[k])+" practice)"; }).join("<br>") || "No practice yet — assign them to a room and they learn by doing.";
+  openModal("<h2>"+r.name+" — "+r.trade+"</h2>"+
+    "<p>"+(r.hurt?"🩹 Hurt. Resting until the Infirmary heals them. Nobody dies in The Haven.": away?"🧭 Up Top, home in about "+Math.ceil((r.awayUntil-now)/60000)+" minute(s).": r.roomId?"Working in the "+ROOMS[(S.rooms.find(function(x){return x.id===r.roomId;})||{}).kind].name+".":"Idle — tap a room in the shelter to give them work.")+"</p>"+
+    "<h3>Skills (learned by doing)</h3><p>"+skills+"</p>"+
+    "<div class='row'>"+(!away&&!r.hurt?"<button type='button' class='primary' id='resExp'>🧭 Send Up Top — 5 minutes</button>":"")+"<button type='button' onclick='closeModal()'>Close</button></div>"+
+    "<p class='kv'>Close this, then tap a room in the shelter to assign "+r.name+" there. A resident produces more in a room matching their trade ("+r.trade+").</p>");
+  var b=$("resExp"); if(b) b.onclick=function(){ sendExpedition(r.id); };
+}
+function openExpeditionPicker(){
+  var now=Date.now();
+  var avail=S.residents.filter(function(r){return !(r._away&&r.awayUntil>now) && !r.hurt;});
+  var rows=avail.map(function(r){ return "<div class='goal'><span>"+r.name+" · "+r.trade+" · skill "+skillLevel(r)+"</span><span class='prog'><button type='button' data-exp='"+r.id+"'>Send Up Top</button></span></div>"; }).join("");
+  openModal("<h2>🧭 Send a resident Up Top</h2><p>An expedition takes <b>5 real minutes</b>. They come home with supplies — sometimes a found treasure or tokens — and there is a small chance (1 in 5) they come back hurt. Hurt is a state, never a death: <b>nobody dies in The Haven</b>, and the Infirmary heals them.</p>"+(rows||"<p class='kv'>Everyone is away or hurt right now.</p>")+"<div class='row'><button type='button' onclick='closeModal()'>Close</button></div>");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-exp]"), function(el){ el.onclick=function(){ sendExpedition(parseInt(el.getAttribute("data-exp"),10)); }; });
+}
+function openGoals(){
+  var done=STANDING_GOALS.filter(function(g){return S.goalsDone[g.id];}).length;
+  var pct=Math.round(done/STANDING_GOALS.length*100);
+  var sg=STANDING_GOALS.map(function(g){ return "<div class='goal'><span>"+(S.goalsDone[g.id]?"✅ ":"⬜ ")+g.name+"</span><span class='prog'>"+(S.goalsDone[g.id]?"done":"pays "+g.grant+" tokens")+"</span></div>"; }).join("");
+  var dg=dailyGoals(S.day).map(function(g){ var cur=Math.min(S.counters[g.key]||0,g.need); var dn=S.dailyDone[S.day+":"+g.id]; return "<div class='goal'><span>"+(dn?"✅ ":"⬜ ")+g.name+"</span><span class='prog'>"+cur+" / "+g.need+(dn?"":" · pays "+g.grant)+"</span></div>"; }).join("");
+  var wg=weeklyGoals(S.week).map(function(g){ var cur=Math.min(S.counters[g.key]||0,g.need); var dn=S.weeklyDone[S.week+":"+g.id]; return "<div class='goal'><span>"+(dn?"✅ ":"⬜ ")+g.name+"</span><span class='prog'>"+cur+" / "+g.need+(dn?"":" · pays "+g.grant)+"</span></div>"; }).join("");
+  var bal=0; try{ var w=JSON.parse(localStorage.getItem(WALLET_KEY)||"{}"); if(typeof w.balance==="number") bal=w.balance; }catch(e){}
+  openModal("<h2>🏅 Goals</h2><p class='pct'>"+pct+"% <span class='kv'>of the standing sheet — "+done+" of "+STANDING_GOALS.length+"</span></p><h3>Standing goals</h3>"+sg+"<h3>Daily goals (3)</h3>"+dg+"<h3>Weekly goals (2)</h3>"+wg+"<p class='kv'>Goal grants land in the shared token wallet. Wallet balance: "+bal+" tokens. All rewards are earned — nothing here is for sale.</p><div class='row'><button type='button' onclick='closeModal()'>Close</button></div>");
+}
+function openHow(){
+  openModal("<h2>How it works</h2>"+
+  "<p><b>The loop.</b> Every 2 seconds is one tick. Workers produce, everyone eats and drinks, and the lanterns draw power.</p>"+
+  "<table><tr><th>Room</th><th>Per worker, per tick</th></tr>"+
+  "<tr><td>🌱 Garden</td><td>+4 food with a Cook or Gardener · +3 otherwise</td></tr>"+
+  "<tr><td>🚿 Rainworks</td><td>+4 water with a Tender or Scout · +3 otherwise</td></tr>"+
+  "<tr><td>🏮 Lantern Plant</td><td>+4 power with a Smith · +3 otherwise</td></tr>"+
+  "<tr><td>🔧 Workshop</td><td>+3 supplies with a Smith · +2 otherwise</td></tr></table>"+
+  "<p>Skill adds more: each skill level past 1 adds a little output, and a matched trade adds it faster. Tier 2 rooms double output. Working a room earns practice in it — levels run 1 to 5, learned by doing. A staffed Schoolroom doubles everyone's practice.</p>"+
+  "<p><b>Consumption, per tick:</b> each resident eats 0.2 food and drinks 0.2 water; each built room draws 0.3 power. When food runs out the Garden is marked <b>hungry</b>, water out means <b>dry</b>, power out means <b>dark</b> — and with no power, other rooms work at half pace.</p>"+
+  "<p><b>Storage caps</b> start at 100 food / 100 water / 100 power / 200 supplies. Each Storehouse adds +50 (+80 at tier 2). <b>Beds:</b> the Haven starts with 4; each Quarters adds 4 (6 at tier 2). The door never admits past the bed count, and says so plainly.</p>"+
+  "<p><b>Contentment</b> is a gauge, not a punishment: food stocked +15, water stocked +15, lanterns lit +10, everyone housed +20, and each idle resident −5, over a base of 40. Its reasons are always printed under the shelter numbers.</p>"+
+  "<p><b>Up Top:</b> an expedition takes 5 real minutes and brings home 8–17 supplies, sometimes a found treasure or 2 tokens; 1 time in 5 the explorer comes home hurt, and a staffed Infirmary heals them. <b>Nobody dies in The Haven.</b></p>"+
+  "<p><b>Away time:</b> when you reopen the page, the Haven accrues what its workers would have made while you were gone, capped at 4 hours, and prints the amount.</p>"+
+  "<p><b>Events:</b> wanderers knock at the door (admit or turn away — turning away costs nothing); pipes leak and drain water until fixed (a Workshop hand fixes one at once); a trader offers printed rates; and a day of high contentment (85%+) becomes a festival worth 5 tokens, once a day.</p>"+
+  "<p><b>Your save</b> lives on this device only, under The Haven's own key. Goal grants go to the shared token wallet. Free. Always free.</p>"+
+  "<div class='row'><button type='button' class='primary' onclick='closeModal()'>Back to the Haven</button></div>");
+}
+
+/* ---------- settings & doors ---------- */
+function applySettings(){
+  document.body.classList.toggle("high-contrast", !!S.settings.contrast);
+  document.body.classList.toggle("reduce-motion", !!S.settings.motion);
+  [["setContrast","contrast"],["setMotion","motion"],["setSound","sound"],["setVoice","voice"]].forEach(function(p){
+    var el=$(p[0]); var on=!!S.settings[p[1]]; el.classList.toggle("on",on); el.setAttribute("aria-pressed", on?"true":"false");
+  });
+}
+[["setContrast","contrast"],["setMotion","motion"],["setSound","sound"],["setVoice","voice"]].forEach(function(p){
+  $(p[0]).onclick=function(){ S.settings[p[1]]=!S.settings[p[1]]; applySettings(); save(); if(p[1]==="voice"&&S.settings.voice) speak("Voice on."); };
+});
+$("btnBuild").onclick=function(){ /* build starts from an empty cell; if none, say so */
+  var empty=null; for(var f=1;f<=S.floors&&!empty;f++) for(var col=0;col<4;col++) if(!roomAt(f,col)) empty=[f,col];
+  if(empty) openBuild(empty[0],empty[1]); else if(S.floors<5) toast("Every dug space is built. Dig floor "+(S.floors+1)+" for 🔩 "+FLOOR_COST[S.floors+1]+" supplies to make room."); else toast("The Haven is fully built — five floors, every space filled.");
+};
+$("btnExpedition").onclick=openExpeditionPicker;
+$("btnGoals").onclick=openGoals;
+$("btnHow").onclick=openHow;
+$("doorStart").onclick=function(){ closeModal(); window.scrollTo(0,0); toast("You are at the Haven's door — the whole shelter is on this one screen."); };
+$("doorLibrary").onclick=openGoals;
+
+/* ---------- boot ---------- */
+applySettings();
+offlineGains();
+rollDayWeek();
+render();
+setInterval(tick, TICK_MS);
+setInterval(save, 15000);
+window.addEventListener("beforeunload", save);
+/* Handles for the estate's own play-testing: read/steer the live game state. */
+window.HAVEN_STATE = S;
+window.HAVEN_API = { state:S, save:save, tick:tick, knock:knock, fixLeak:fixLeak, buildRoom:buildRoom, sendExpedition:sendExpedition, contentment:function(){return contentment(S);}, caps:function(){return caps(S);}, capacity:function(){return capacity(S);}, productionFor:productionFor };
+</script>
+</body>
+</html>
