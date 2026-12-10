@@ -1,0 +1,1190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Wheel of Phrases</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root {
+        --bg: #eceef6;
+        --panel: #ffffff;
+        --panel2: #f4f5fb;
+        --ink: #1e1c2e;
+        --muted: #5d5a70;
+        --line: #c9cbe0;
+        --accent: #8a5a00;
+        --gold: #d9a441;
+        --gold-ink: #3a2a00;
+        --tile: #175e4c;
+        --tile-ink: #fff6da;
+        --tile-blank: #dde8e2;
+        --good: #1c7a3f;
+        --bad: #b3372c;
+        --btn: #2c2a4a;
+        --btn-ink: #f5f2ff;
+        --chip-on: #2c2a4a;
+        --chip-on-ink: #ffffff;
+        --shadow: 0 2px 10px rgba(30, 28, 46, .14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101019;
+          --panel: #1d1c2c;
+          --panel2: #262438;
+          --ink: #f1eee2;
+          --muted: #a9a5bd;
+          --line: #45415e;
+          --accent: #e8b95a;
+          --gold: #d9a441;
+          --gold-ink: #ffe9b0;
+          --tile: #1d7a5f;
+          --tile-ink: #fff6da;
+          --tile-blank: #2a3040;
+          --good: #5fce85;
+          --bad: #ff8a7a;
+          --btn: #e8b95a;
+          --btn-ink: #241a00;
+          --chip-on: #e8b95a;
+          --chip-on-ink: #241a00;
+          --shadow: 0 2px 12px rgba(0, 0, 0, .5);
+        }
+      }
+      body.hc {
+        --muted: var(--ink);
+        --line: currentColor;
+      }
+      body.hc .tile.blank { border-style: solid; border-width: 3px; }
+      body.hc .lkey { border-width: 2px; }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Atkinson Hyperlegible", Verdana, Geneva, Tahoma, sans-serif;
+        overflow: hidden;
+      }
+      .app {
+        height: 100%;
+        max-width: 560px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        padding: 6px 10px 4px;
+        gap: 5px;
+      }
+      .gamename { margin: 0; font-size: 19px; font-weight: 700; text-align: center; letter-spacing: .02em; line-height: 1.15; }
+      .gamename .star { color: var(--gold); }
+      /* ---------- top bar ---------- */
+      .topbar {
+        display: flex; align-items: stretch; gap: 6px;
+      }
+      .stat {
+        flex: 1; background: var(--panel); border: 1.5px solid var(--line);
+        border-radius: 12px; padding: 3px 10px; box-shadow: var(--shadow);
+        display: flex; flex-direction: column; justify-content: center; min-height: 44px;
+      }
+      .stat .lab { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+      .stat .val { font-size: 20px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+      .stat.timer { flex: 0 0 auto; min-width: 86px; align-items: center; text-align: center; }
+      .stat[hidden] { display: none; }
+      .stat.timer .val { font-size: 17px; }
+      .refline { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.25; margin: 0; }
+      /* ---------- modes ---------- */
+      .modes { display: flex; gap: 6px; }
+      .modechip {
+        flex: 1; min-height: 36px; border-radius: 999px; border: 1.5px solid var(--line);
+        background: var(--panel); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700;
+        cursor: pointer; padding: 4px 6px;
+      }
+      .modechip[aria-pressed="true"] { background: var(--chip-on); color: var(--chip-on-ink); border-color: var(--chip-on); }
+      /* ---------- category + message ---------- */
+      .catline { display: flex; align-items: baseline; gap: 8px; min-height: 22px; }
+      .cat {
+        background: var(--gold); color: var(--gold-ink); font-weight: 700; font-size: 12.5px;
+        border-radius: 999px; padding: 2px 10px; white-space: nowrap;
+      }
+      .msg { font-size: 13.5px; font-weight: 700; line-height: 1.2; flex: 1; }
+      /* ---------- phrase board ---------- */
+      .board {
+        background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px;
+        box-shadow: var(--shadow); padding: 8px 6px;
+        display: flex; flex-wrap: wrap; justify-content: center; align-content: center;
+        gap: 7px 10px; min-height: 84px;
+      }
+      body.look-midnight .board { background: #141433; border-color: #45415e; }
+      .word { display: flex; gap: 3px; }
+      .tile {
+        width: var(--tw, 27px); height: calc(var(--tw, 27px) * 1.3);
+        display: flex; align-items: center; justify-content: center;
+        font-size: calc(var(--tw, 27px) * .78); font-weight: 700; border-radius: 5px;
+        background: var(--tile); color: var(--tile-ink);
+      }
+      .tile.blank { background: var(--tile-blank); border: 2px dashed var(--line); color: transparent; }
+      body.look-midnight .tile { background: #23235c; color: #ffe9b0; }
+      body.look-midnight .tile.blank { background: #1b1b45; }
+      /* ---------- wheel + controls ---------- */
+      .mid { display: flex; gap: 8px; align-items: center; }
+      .wheelwrap { position: relative; flex: 0 0 auto; width: min(47vw, 196px); height: min(47vw, 196px); margin: 0 auto; }
+      .wheelwrap svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 6px rgba(0,0,0,.25)); }
+      .pointer {
+        position: absolute; top: -4px; left: 50%; transform: translateX(-50%);
+        width: 0; height: 0; border-left: 11px solid transparent; border-right: 11px solid transparent;
+        border-top: 18px solid var(--bad); z-index: 2;
+        filter: drop-shadow(0 1px 1px rgba(0,0,0,.4));
+      }
+      .controls { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 118px; }
+      .bigbtn {
+        font: inherit; font-weight: 700; border-radius: 14px; border: none; cursor: pointer;
+        background: var(--btn); color: var(--btn-ink); box-shadow: var(--shadow);
+      }
+      #spinBtn { min-height: 58px; font-size: 21px; letter-spacing: .04em; }
+      .rowbtns { display: flex; gap: 6px; }
+      .rowbtns button {
+        flex: 1; font: inherit; font-size: 13.5px; font-weight: 700; min-height: 44px;
+        border-radius: 12px; border: 1.5px solid var(--line); background: var(--panel);
+        color: var(--ink); cursor: pointer; padding: 4px 2px;
+      }
+      .rowbtns button .sub { display: block; font-size: 10.5px; font-weight: 400; color: var(--muted); }
+      button:disabled { opacity: .42; cursor: default; }
+      button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+      .lastspin { font-size: 12px; color: var(--muted); text-align: center; min-height: 15px; font-weight: 700; }
+      /* ---------- letter board ---------- */
+      .letters {
+        display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px;
+      }
+      .lkey {
+        font: inherit; font-weight: 700; font-size: 17px; min-height: 40px;
+        border-radius: 10px; border: 1.5px solid var(--line); background: var(--panel);
+        color: var(--ink); cursor: pointer; padding: 1px 0 2px; line-height: 1;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+      }
+      .lkey .cost { font-size: 8.5px; font-weight: 700; color: var(--accent); letter-spacing: .02em; }
+      .lkey.vowel { border-color: var(--gold); background: var(--panel2); }
+      .lkey.hit { background: var(--tile); color: var(--tile-ink); border-color: var(--tile); }
+      .lkey.miss { opacity: .4; text-decoration: line-through; }
+      .lkey:disabled { cursor: default; }
+      /* ---------- footer ---------- */
+      .foot { display: flex; flex-direction: column; gap: 5px; margin-top: auto; }
+      .footrow { display: flex; gap: 6px; }
+      .footrow > button {
+        flex: 1; font: inherit; font-size: 13px; font-weight: 700; min-height: 38px;
+        border-radius: 11px; border: 1.5px solid var(--line); background: var(--panel);
+        color: var(--ink); cursor: pointer; padding: 4px 4px;
+      }
+      .settings { display: flex; gap: 5px; }
+      .setbtn {
+        flex: 1; font: inherit; font-size: 11.5px; font-weight: 700; min-height: 36px;
+        border-radius: 10px; border: 1.5px solid var(--line); background: var(--panel2);
+        color: var(--ink); cursor: pointer; padding: 3px 2px;
+      }
+      .setbtn .st { display: block; font-size: 10px; color: var(--muted); font-weight: 700; }
+      .setbtn[aria-pressed="true"] { border-color: var(--gold); }
+      .setbtn[aria-pressed="true"] .st { color: var(--accent); }
+      .freeprint { font-size: 10.5px; color: var(--muted); text-align: center; margin: 0; line-height: 1.3; }
+      /* ---------- modals ---------- */
+      .overlay {
+        position: fixed; inset: 0; background: rgba(8, 8, 18, .55);
+        display: none; align-items: center; justify-content: center; padding: 12px; z-index: 20;
+      }
+      .overlay.open { display: flex; }
+      .panel {
+        background: var(--panel); color: var(--ink); border-radius: 18px; border: 1.5px solid var(--line);
+        width: min(94vw, 520px); max-height: 93dvh; overflow-y: auto; padding: 14px 16px;
+        box-shadow: var(--shadow);
+      }
+      .panel h2 { margin: 0 0 6px; font-size: 20px; }
+      .panel h3 { margin: 14px 0 4px; font-size: 15px; }
+      .panel p { margin: 6px 0; font-size: 14px; line-height: 1.4; }
+      .panel .closeRow { display: flex; gap: 8px; margin-top: 14px; position: sticky; bottom: 0; background: var(--panel); padding: 8px 0 2px; }
+      .rtabs { display: flex; gap: 6px; margin-bottom: 4px; }
+      .rtab {
+        flex: 1; font: inherit; font-size: 13.5px; font-weight: 700; min-height: 38px;
+        border-radius: 999px; border: 1.5px solid var(--line); background: var(--panel);
+        color: var(--ink); cursor: pointer; padding: 4px 6px;
+      }
+      .rtab[aria-pressed="true"] { background: var(--chip-on); color: var(--chip-on-ink); border-color: var(--chip-on); }
+      #tabDaily[hidden] { display: none; }
+      .panel .closeRow button, .panel .primary {
+        flex: 1; font: inherit; font-weight: 700; font-size: 15px; min-height: 46px;
+        border-radius: 12px; border: none; background: var(--btn); color: var(--btn-ink); cursor: pointer; padding: 8px;
+      }
+      .panel .ghost {
+        flex: 1; font: inherit; font-weight: 700; font-size: 15px; min-height: 46px;
+        border-radius: 12px; border: 1.5px solid var(--line); background: var(--panel);
+        color: var(--ink); cursor: pointer; padding: 8px;
+      }
+      /* rewards */
+      .pcthead { text-align: center; padding: 2px 0 0; }
+      .pctbig { font-size: 26px; font-weight: 700; line-height: 1; }
+      .pctrow { display: flex; align-items: center; gap: 12px; }
+      .pctbar { flex: 1; height: 11px; border-radius: 999px; background: var(--panel2); border: 1.5px solid var(--line); overflow: hidden; margin: 0; }
+      .pctfill { height: 100%; background: var(--gold); width: 0%; }
+      .pctcomp { font-size: 12px; color: var(--muted); }
+      .ritem {
+        display: flex; align-items: center; gap: 8px; padding: 3px 2px;
+        border-bottom: 1px solid var(--line); font-size: 13px;
+      }
+      .ritem:last-child { border-bottom: none; }
+      .ritem .mark { flex: 0 0 19px; height: 19px; border-radius: 50%; border: 2px solid var(--line);
+        display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+      .ritem.done .mark { background: var(--good); border-color: var(--good); color: #fff; }
+      .ritem .rname { font-weight: 700; }
+      .ritem .rcond { color: var(--muted); font-size: 12.5px; }
+      .ritem .rprog { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 12.5px; }
+      .ritem .apply {
+        font: inherit; font-size: 12px; font-weight: 700; min-height: 36px; border-radius: 9px;
+        border: 1.5px solid var(--gold); background: var(--panel); color: var(--ink); cursor: pointer; padding: 4px 10px;
+      }
+      .rsect { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 7px 0 1px; }
+      /* solve composer */
+      .solvedisp {
+        min-height: 52px; border: 2px solid var(--line); border-radius: 12px; background: var(--panel2);
+        display: flex; align-items: center; justify-content: center; padding: 8px; text-align: center;
+        font-size: 19px; font-weight: 700; letter-spacing: .12em; word-break: break-all;
+      }
+      .solvekeys { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 10px; }
+      .solvekeys button {
+        font: inherit; font-weight: 700; font-size: 16px; min-height: 42px; border-radius: 10px;
+        border: 1.5px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer;
+      }
+      .solveutil { display: flex; gap: 5px; margin-top: 5px; }
+      .solveutil button {
+        flex: 1; font: inherit; font-weight: 700; font-size: 14px; min-height: 42px; border-radius: 10px;
+        border: 1.5px solid var(--line); background: var(--panel2); color: var(--ink); cursor: pointer;
+      }
+      .winphrase { font-size: 21px; font-weight: 700; text-align: center; letter-spacing: .06em; margin: 8px 0; }
+      .winstats { text-align: center; font-size: 14.5px; line-height: 1.5; }
+      .newgoals { margin: 8px 0 0; padding: 0; list-style: none; }
+      .newgoals li { font-size: 13.5px; padding: 3px 0; }
+      /* toast */
+      .toast {
+        position: fixed; top: 10px; left: 50%; transform: translateX(-50%) translateY(-8px);
+        background: var(--btn); color: var(--btn-ink); font-size: 13.5px; font-weight: 700;
+        border-radius: 999px; padding: 9px 16px; opacity: 0; pointer-events: none;
+        transition: opacity .25s, transform .25s; z-index: 40; max-width: 92vw; text-align: center;
+        box-shadow: var(--shadow);
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      @media (max-height: 760px) {
+        .wheelwrap { width: min(44vw, 168px); height: min(44vw, 168px); }
+        #spinBtn { min-height: 50px; font-size: 19px; }
+        .lkey { min-height: 36px; font-size: 16px; }
+        .board { min-height: 74px; }
+        .refline { font-size: 11px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app" id="app">
+      <h1 class="gamename"><span class="star">★</span> Wheel of Phrases</h1>
+      <div class="topbar">
+        <div class="stat"><span class="lab">Round score</span><span class="val" id="roundScore">0</span></div>
+        <div class="stat"><span class="lab">Banked</span><span class="val" id="bankedScore">0</span></div>
+        <div class="stat timer" id="timerBox" hidden><span class="lab" id="timerLab">Time</span><span class="val" id="timerVal">0:00</span></div>
+      </div>
+
+      <p class="refline">Spin the wheel, guess letters, solve the phrase — a word game like Wheel of Fortune, in our own words.</p>
+
+      <div class="modes" role="group" aria-label="Game mode">
+        <button class="modechip" data-mode="calm" aria-pressed="true">Calm</button>
+        <button class="modechip" data-mode="clock" aria-pressed="false">Against the Clock</button>
+        <button class="modechip" data-mode="beat" aria-pressed="false">Beat Your Time</button>
+      </div>
+
+      <div class="catline">
+        <span class="cat" id="catLabel">Sayings</span>
+        <span class="msg" id="msg" aria-live="polite">Tap SPIN to start.</span>
+      </div>
+
+      <div class="board" id="board" aria-label="Phrase board"></div>
+
+      <div class="mid">
+        <div class="wheelwrap">
+          <div class="pointer" aria-hidden="true"></div>
+          <div id="wheelHolder"></div>
+        </div>
+        <div class="controls">
+          <button class="bigbtn" id="spinBtn">SPIN</button>
+          <div class="rowbtns">
+            <button id="solveBtn">Solve<span class="sub">say the phrase</span></button>
+            <button id="freeBtn">Free Letter<span class="sub" id="freeCount">0 banked</span></button>
+          </div>
+          <div class="lastspin" id="lastSpin" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="letters" id="letters" aria-label="Letter board"></div>
+
+      <div class="foot">
+        <div class="footrow">
+          <button id="rewardsBtn">★ Rewards · <span id="pctBadge">0%</span></button>
+          <button id="howBtn">How it works</button>
+          <button id="newBtn">New phrase</button>
+        </div>
+        <div class="settings" role="group" aria-label="Settings">
+          <button class="setbtn" id="setContrast" aria-pressed="false">Contrast<span class="st">Off</span></button>
+          <button class="setbtn" id="setMotion" aria-pressed="true">Motion<span class="st">On</span></button>
+          <button class="setbtn" id="setSound" aria-pressed="true">Sound<span class="st">On</span></button>
+          <button class="setbtn" id="setVoice" aria-pressed="false">Voice<span class="st">Off</span></button>
+        </div>
+        <p class="freeprint">Free always — points are just points. Nothing here costs money, and nothing can be bought.</p>
+      </div>
+    </div>
+
+    <!-- Solve modal -->
+    <div class="overlay" id="solveModal" role="dialog" aria-modal="true" aria-label="Solve the phrase">
+      <div class="panel">
+        <h2>Solve the phrase</h2>
+        <p>Tap letters to spell your answer. Spaces are already placed for you.</p>
+        <div class="solvedisp" id="solveDisp">&nbsp;</div>
+        <div class="solvekeys" id="solveKeys"></div>
+        <div class="solveutil">
+          <button id="solveSpace">Space</button>
+          <button id="solveBack">⌫ Delete</button>
+          <button id="solveClear">Clear</button>
+        </div>
+        <div class="closeRow">
+          <button class="ghost" id="solveCancel">Back to game</button>
+          <button class="primary" id="solveSubmit">Solve it</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Win / round-over modal -->
+    <div class="overlay" id="winModal" role="dialog" aria-modal="true" aria-label="Round result">
+      <div class="panel">
+        <h2 id="winTitle">Solved!</h2>
+        <div class="winphrase" id="winPhrase"></div>
+        <div class="winstats" id="winStats"></div>
+        <ul class="newgoals" id="winGoals"></ul>
+        <div class="closeRow">
+          <button class="primary" id="nextBtn">Next phrase</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rewards modal -->
+    <div class="overlay" id="rewardsModal" role="dialog" aria-modal="true" aria-label="Rewards">
+      <div class="panel">
+        <div class="rtabs" role="group" aria-label="Rewards pages">
+          <button class="rtab" id="tabBtnSheet" aria-pressed="true">The Sheet</button>
+          <button class="rtab" id="tabBtnDaily" aria-pressed="false">Today · Week</button>
+        </div>
+        <div id="tabSheet">
+          <div class="pcthead">
+            <div class="pctrow">
+              <div class="pctbig" id="pctBig">0%</div>
+              <div class="pctbar"><div class="pctfill" id="pctFill"></div></div>
+            </div>
+            <div class="pctcomp" id="pctComp"></div>
+          </div>
+          <div id="rewardsBody"></div>
+        </div>
+        <div id="tabDaily" hidden>
+          <div class="pctcomp" id="dailyLine" style="text-align:center; padding-top:4px;"></div>
+          <div id="dailyBody"></div>
+        </div>
+        <div class="closeRow">
+          <button class="primary" id="rewardsClose">Back to game</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- How modal -->
+    <div class="overlay" id="howModal" role="dialog" aria-modal="true" aria-label="How it works">
+      <div class="panel">
+        <h2>How it works</h2>
+        <p>Tap <strong>SPIN</strong>. The wheel lands on a points value, then tap a consonant. If the letter is in the phrase, you score the wheel value for every one that shows. If it isn't, nothing is lost but the spin — spin again. No lives, no elimination.</p>
+        <p><strong>Vowels</strong> (A, E, I, O, U) cost a flat 250 points from your round score, hit or miss. You need at least 250 banked in the round to buy one.</p>
+        <p><strong>Bankrupt</strong> empties the round score back to zero — the phrase stays, and play goes on. <strong>Lose a Turn</strong> just passes you back to the wheel.</p>
+        <p>Tap <strong>Solve</strong> when you know the phrase and spell it out. A right solve banks your round score. A wrong solve costs nothing but a tally mark, and you keep playing.</p>
+        <p><strong>Free Letters</strong> are earned by finishing goals — never bought. Bank up to five, and spend one any time to have a letter in the phrase revealed for free.</p>
+        <p><strong>Modes:</strong> Calm has no clock. Against the Clock gives you two minutes. Beat Your Time races your own fastest solve.</p>
+        <h3>What it practices</h3>
+        <p>Letter patterns, word recognition, and spelling — noticing which letters tend to travel together, and holding a half-seen phrase in mind while you test it.</p>
+        <h3>How it could help</h3>
+        <p>Regular short rounds practice reading fluency: scanning letter groups, predicting words from partial spellings, checking a guess against the board. Practice, offered as practice — a game, not a treatment. Best scores stay on this device.</p>
+        <div class="closeRow">
+          <button class="primary" id="howClose">Back to game</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+    "use strict";
+    /* ================= data ================= */
+    var PHRASES = [
+      ["ACTIONS SPEAK LOUDER THAN WORDS","Sayings"],["BETTER LATE THAN NEVER","Sayings"],
+      ["THE EARLY BIRD GETS THE WORM","Sayings"],["PRACTICE MAKES PERFECT","Sayings"],
+      ["HONESTY IS THE BEST POLICY","Sayings"],["GOOD THINGS COME TO THOSE WHO WAIT","Sayings"],
+      ["LOOK BEFORE YOU LEAP","Sayings"],["EVERY CLOUD HAS A SILVER LINING","Sayings"],
+      ["HOME IS WHERE THE HEART IS","Sayings"],
+      ["KEYS ON THE KITCHEN COUNTER","Around the House"],["LAUNDRY FRESH FROM THE DRYER","Around the House"],
+      ["A COZY READING CHAIR","Around the House"],["SUNLIGHT THROUGH THE WINDOW","Around the House"],
+      ["DINNER ON THE TABLE","Around the House"],["SHOES BY THE FRONT DOOR","Around the House"],
+      ["A FIRE IN THE FIREPLACE","Around the House"],["PLANTS ON THE WINDOWSILL","Around the House"],
+      ["THE SMELL OF FRESH COFFEE","Around the House"],
+      ["FRESH BREAD FROM THE OVEN","Food"],["A SLICE OF APPLE PIE","Food"],
+      ["BUTTER MELTING ON TOAST","Food"],["SOUP SIMMERING ON THE STOVE","Food"],
+      ["LEMONADE ON A HOT DAY","Food"],["PANCAKES WITH MAPLE SYRUP","Food"],
+      ["GARDEN TOMATOES IN SUMMER","Food"],["CHEESE AND CRACKERS","Food"],
+      ["A BOWL OF CHICKEN SOUP","Food"],
+      ["MORNING DEW ON THE GRASS","Nature"],["A WALK IN THE WOODS","Nature"],
+      ["STARS OVER THE MOUNTAINS","Nature"],["RAIN ON A TIN ROOF","Nature"],
+      ["THE SOUND OF THE RIVER","Nature"],["BIRDS SINGING AT DAWN","Nature"],
+      ["LEAVES TURNING IN AUTUMN","Nature"],["WAVES ON THE SHORE","Nature"],
+      ["SNOW FALLING SOFTLY","Nature"],
+      ["WINDOWS DOWN ON THE HIGHWAY","On the Road"],["A FULL TANK OF GAS","On the Road"],
+      ["MAPS IN THE GLOVE BOX","On the Road"],["SINGING ALONG TO THE RADIO","On the Road"],
+      ["COFFEE FOR THE DRIVE","On the Road"],["SUNSET ON THE HORIZON","On the Road"],
+      ["GRAVEL ROADS AND TALL PINES","On the Road"],["A PICNIC AT THE REST STOP","On the Road"],
+      ["HEADLIGHTS IN THE DUSK","On the Road"]
+    ];
+    var CATEGORIES = ["Sayings","Around the House","Food","Nature","On the Road"];
+    var VOWELS = {A:1,E:1,I:1,O:1,U:1};
+    var VOWEL_COST = 250, CLOCK_SECONDS = 120, FREE_CAP = 5;
+
+    /* wedges: 16, clockwise from the top */
+    var PALETTE_DEFAULT = ["#e4572e","#f2a03d","#e9c33b","#7bc950","#3fa7a3","#4a7fd4","#8a5fc0","#d4507a",
+                           "#e4703a","#eebd4e","#5cb85c","#3d9db5","#5b83d6","#9a6bd0","#d45d8a","#c9920e"];
+    var PALETTE_SUNSET  = ["#b83a1f","#d95d28","#e8862e","#f0a832","#c94f38","#a83250","#8a3a63","#e07b39",
+                           "#c2451e","#eda93c","#d96a2c","#b03a5e","#96406e","#e58f35","#cd5830","#d9930d"];
+    var WEDGES = [
+      {t:"pts", v:500},{t:"pts", v:300},{t:"pts", v:800},{t:"pts", v:450},
+      {t:"bankrupt"},{t:"pts", v:650},{t:"pts", v:400},{t:"pts", v:900},
+      {t:"lose"},{t:"pts", v:550},{t:"pts", v:350},{t:"pts", v:750},
+      {t:"free"},{t:"pts", v:600},{t:"pts", v:1000},{t:"pts", v:2500}
+    ];
+    function wedgeLabel(w){
+      if(w.t==="pts") return String(w.v);
+      if(w.t==="bankrupt") return "BANKRUPT";
+      if(w.t==="lose") return "LOSE A TURN";
+      return "FREE LETTER";
+    }
+    function wedgeFill(i){
+      var w = WEDGES[i];
+      if(w.t==="bankrupt") return "#2b2b30";
+      if(w.t==="lose") return "#6b6f76";
+      if(w.t==="free") return "#1f8a70";
+      var pal = (S.look==="sunset") ? PALETTE_SUNSET : PALETTE_DEFAULT;
+      return pal[i];
+    }
+    function wedgeInk(i){
+      var w = WEDGES[i];
+      if(w.t==="pts" && w.v===2500) return "#2a1c00";
+      return "#ffffff";
+    }
+
+    /* ================= save ================= */
+    var SAVE_KEY = "wheelOfPhrases.save.v1";
+    function defaultSave(){
+      return {
+        bestScore: 0, fastestMs: 0, fastestSet: false, solves: 0, lifetimeBanked: 0,
+        flawless: 0, drySolves: 0, bestStreak: 0, curStreak: 0,
+        clockSolves: 0, timesBeatBest: 0, comebacks: 0, freeUsedTotal: 0,
+        freeHeld: 0, freeEarned: 0,
+        cats: {}, sayings: 0,
+        goalsDone: {},
+        daily: null, weekly: null,
+        settings: { contrast:false, motion:true, sound:true, voice:false },
+        look: "default", lastPhrase: -1
+      };
+    }
+    var S = defaultSave();
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (raw) { var parsed = JSON.parse(raw); for (var k in parsed) S[k] = parsed[k];
+        var ds = defaultSave(); for (var k2 in ds.settings) if (S.settings[k2] === undefined) S.settings[k2] = ds.settings[k2];
+        if (S.fastestMs > 0) S.fastestSet = true; }
+      else if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) S.settings.motion = false;
+    } catch(e){}
+    function persist(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch(e){} }
+
+    function todayKey(){ var d = new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+    function weekKey(){ var d = new Date(); var day = (d.getDay()+6)%7; d.setDate(d.getDate()-day); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+    function blankCounters(){ return { spins:0, solves:0, banked:0, letters:0, vowels:0, clean:0, freeUsed:0, cats:{} }; }
+    function rollPeriods(){
+      var tk = todayKey(), wk = weekKey(), changed = false;
+      if (!S.daily || S.daily.key !== tk) { S.daily = { key: tk, c: blankCounters(), done: {} }; changed = true; }
+      if (!S.weekly || S.weekly.key !== wk) { S.weekly = { key: wk, c: blankCounters(), done: {} }; changed = true; }
+      if (changed) persist();
+    }
+    rollPeriods();
+
+    /* ================= goals ================= */
+    var GOALS = [
+      { id:"first",    sect:"Goals",   name:"First Solve",        cond:"Solve 1 phrase",                    prog:function(){ return [Math.min(S.solves,1),1]; } },
+      { id:"ten",      sect:"Goals",   name:"Ten Phrases",        cond:"Solve 10 phrases",                  prog:function(){ return [Math.min(S.solves,10),10]; } },
+      { id:"twentyfive",sect:"Goals",  name:"Twenty-Five Phrases",cond:"Solve 25 phrases",                  prog:function(){ return [Math.min(S.solves,25),25]; } },
+      { id:"clean1",   sect:"Goals",   name:"Clean Solve",        cond:"Solve a round with no misses",      prog:function(){ return [Math.min(S.flawless,1),1]; } },
+      { id:"clean5",   sect:"Goals",   name:"Five Clean Solves",  cond:"5 solves with no misses",           prog:function(){ return [Math.min(S.flawless,5),5]; } },
+      { id:"dry",      sect:"Goals",   name:"Dry Solve",          cond:"Solve without buying a vowel",      prog:function(){ return [Math.min(S.drySolves,1),1]; } },
+      { id:"biground", sect:"Goals",   name:"Big Round",          cond:"Bank 5,000 in one round",           prog:function(){ return [Math.min(S.bestScore,5000),5000]; } },
+      { id:"grandround",sect:"Goals",  name:"Grand Round",        cond:"Bank 10,000 in one round",          prog:function(){ return [Math.min(S.bestScore,10000),10000]; } },
+      { id:"everycat", sect:"Goals",   name:"Every Category",     cond:"Solve a phrase in all 5 categories",prog:function(){ var n=0; for(var c in S.cats) if(S.cats[c]>0) n++; return [n,5]; } },
+      { id:"sayings5", sect:"Goals",   name:"Sayings Keeper",     cond:"Solve 5 Sayings phrases",           prog:function(){ return [Math.min(S.sayings,5),5]; } },
+      { id:"streak3",  sect:"Goals",   name:"Three in a Row",     cond:"Solve 3 rounds in a row",           prog:function(){ return [Math.min(S.bestStreak,3),3]; } },
+      { id:"vclock",   sect:"Variants",name:"Beat the Clock",     cond:"Solve in Against the Clock mode",   prog:function(){ return [Math.min(S.clockSolves,1),1]; } },
+      { id:"vbeat",    sect:"Variants",name:"Faster Than Before",cond:"Beat your best time in Beat Your Time",prog:function(){ return [Math.min(S.timesBeatBest,1),1]; } },
+      { id:"vcomeback",sect:"Variants",name:"Comeback",          cond:"Solve a round after a Bankrupt",    prog:function(){ return [Math.min(S.comebacks,1),1]; } },
+      { id:"looksunset",sect:"Looks",  name:"Sunset Wheel",       cond:"Solve 5 phrases",                   prog:function(){ return [Math.min(S.solves,5),5]; }, look:"sunset" },
+      { id:"lookmidnight",sect:"Looks",name:"Midnight Board",     cond:"Bank 25,000 points in all",         prog:function(){ return [Math.min(S.lifetimeBanked,25000),25000]; }, look:"midnight" },
+      { id:"stocked",  sect:"Usable",  name:"Well Stocked",       cond:"Earn 8 Free Letters in all",        prog:function(){ return [Math.min(S.freeEarned,8),8]; } }
+    ];
+    var DAILY_POOL = [
+      { id:"d-solve2",  name:"Two Solves",        cond:"Solve 2 phrases today",        metric:"solves",  target:2 },
+      { id:"d-bank3000",name:"Bank 3,000",        cond:"Bank 3,000 points today",      metric:"banked",  target:3000 },
+      { id:"d-letters20",name:"Letter Hunter",    cond:"Find 20 letters today",        metric:"letters", target:20 },
+      { id:"d-vowels2", name:"Vowel Buyer",       cond:"Buy 2 vowels today",           metric:"vowels",  target:2 },
+      { id:"d-spins12", name:"Wheel Turner",      cond:"Spin 12 times today",          metric:"spins",   target:12 },
+      { id:"d-clean1",  name:"Clean Day",         cond:"Solve with no misses today",   metric:"clean",   target:1 },
+      { id:"d-free1",   name:"Spend a Letter",    cond:"Use a Free Letter today",      metric:"freeUsed",target:1 },
+      { id:"d-solve3",  name:"Triple Round",      cond:"Solve 3 phrases today",        metric:"solves",  target:3 }
+    ];
+    var WEEKLY_POOL = [
+      { id:"w-solve10", name:"Ten This Week",     cond:"Solve 10 phrases this week",   metric:"solves",  target:10 },
+      { id:"w-bank25k", name:"Big Week",          cond:"Bank 25,000 points this week", metric:"banked",  target:25000 },
+      { id:"w-clean3",  name:"Three Clean",       cond:"3 solves with no misses this week", metric:"clean", target:3 },
+      { id:"w-cats4",   name:"Four Corners",      cond:"Solve in 4 different categories this week", metric:"cats", target:4 }
+    ];
+    function dayIndex(){ return Math.floor(Date.now()/86400000); }
+    function dailyGoals(){ var out=[], di=dayIndex(); for(var k=0;k<3;k++) out.push(DAILY_POOL[(di + k*3) % DAILY_POOL.length]); return out; }
+    function weeklyGoals(){ var out=[], wi=Math.floor(dayIndex()/7); for(var k=0;k<2;k++) out.push(WEEKLY_POOL[(wi + k*2) % WEEKLY_POOL.length]); return out; }
+    function metricVal(c, m){ if(m==="cats"){ var n=0; for(var x in c.cats) if(c.cats[x]>0) n++; return n; } return c[m]||0; }
+
+    var newlyDone = [];
+    function grantFreeLetter(){
+      S.freeEarned++;
+      if (S.freeHeld < FREE_CAP) S.freeHeld++;
+    }
+    function checkGoals(){
+      rollPeriods();
+      GOALS.forEach(function(g){
+        if (S.goalsDone[g.id]) return;
+        var p = g.prog();
+        if (p[0] >= p[1]) { S.goalsDone[g.id] = 1; grantFreeLetter(); newlyDone.push(g.name); }
+      });
+      dailyGoals().forEach(function(g){
+        if (S.daily.done[g.id]) return;
+        if (metricVal(S.daily.c, g.metric) >= g.target) { S.daily.done[g.id] = 1; grantFreeLetter(); newlyDone.push(g.name + " (today)"); }
+      });
+      weeklyGoals().forEach(function(g){
+        if (S.weekly.done[g.id]) return;
+        if (metricVal(S.weekly.c, g.metric) >= g.target) { S.weekly.done[g.id] = 1; grantFreeLetter(); newlyDone.push(g.name + " (this week)"); }
+      });
+      persist(); renderChrome();
+      if (newlyDone.length && G.state !== "over") { showToast("Goal done: " + newlyDone.join(" · ") + " — Free Letter banked"); newlyDone = []; }
+    }
+    function bump(metric, n){
+      n = n || 1;
+      if (metric === "cats") return;
+      S.daily.c[metric] = (S.daily.c[metric]||0) + n;
+      S.weekly.c[metric] = (S.weekly.c[metric]||0) + n;
+    }
+    function bumpCat(cat){
+      S.daily.c.cats[cat] = (S.daily.c.cats[cat]||0) + 1;
+      S.weekly.c.cats[cat] = (S.weekly.c.cats[cat]||0) + 1;
+    }
+
+    /* ================= audio / voice ================= */
+    var AC = null;
+    function ac(){ if (!AC) { try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} } if (AC && AC.state === "suspended") AC.resume(); return AC; }
+    function beep(freq, dur, type, vol, when){
+      if (!S.settings.sound) return;
+      var ctx = ac(); if (!ctx) return;
+      var t = ctx.currentTime + (when||0);
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type||"sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol||0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+dur+0.02);
+    }
+    function sndClick(){ beep(660, .05, "triangle", .06); }
+    function sndHit(){ beep(740, .09, "sine", .12); beep(1108, .12, "sine", .12, .07); }
+    function sndMiss(){ beep(196, .18, "sawtooth", .05); }
+    function sndBankrupt(){ beep(392, .15, "sine", .1); beep(311, .15, "sine", .1, .13); beep(233, .25, "sine", .1, .26); }
+    function sndWin(){ [523,659,784,1046].forEach(function(f,i){ beep(f, .16, "sine", .12, i*.1); }); }
+    function speak(text){
+      if (!S.settings.voice || !("speechSynthesis" in window)) return;
+      try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(text); u.rate = 1.02; speechSynthesis.speak(u); } catch(e){}
+    }
+    function numWords(n){ return n.toLocaleString("en-US"); }
+
+    /* ================= dom helpers ================= */
+    function $(id){ return document.getElementById(id); }
+    var toastTimer = null;
+    function showToast(text){
+      var t = $("toast"); t.textContent = text; t.classList.add("show");
+      clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 3400);
+    }
+    function setMsg(text){ $("msg").textContent = text; }
+    function fmtTime(ms){
+      var s = Math.max(0, Math.round(ms/1000));
+      return Math.floor(s/60) + ":" + ("0" + (s%60)).slice(-2);
+    }
+</script>
+
+    <script>
+    "use strict";
+    /* ================= wheel ================= */
+    var wheelG = null, rotation = 0;
+    function polar(cx, cy, r, deg){ var rad = deg * Math.PI/180; return [cx + r*Math.sin(rad), cy - r*Math.cos(rad)]; }
+    function buildWheel(){
+      var NS = "http://www.w3.org/2000/svg";
+      var svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("viewBox", "0 0 200 200");
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", "Prize wheel with point values, Bankrupt, Lose a Turn, and a Free Letter wedge");
+      var rim = document.createElementNS(NS, "circle");
+      rim.setAttribute("cx",100); rim.setAttribute("cy",100); rim.setAttribute("r",99);
+      rim.setAttribute("fill", "#2c2a4a"); svg.appendChild(rim);
+      wheelG = document.createElementNS(NS, "g");
+      wheelG.style.transformOrigin = "100px 100px";
+      wheelG.style.transformBox = "view-box";
+      var step = 360 / WEDGES.length;
+      WEDGES.forEach(function(w, i){
+        var a0 = i*step, a1 = (i+1)*step, mid = a0 + step/2;
+        var p1 = polar(100,100,96,a0), p2 = polar(100,100,96,a1);
+        var path = document.createElementNS(NS, "path");
+        path.setAttribute("d", "M100 100 L"+p1[0].toFixed(2)+" "+p1[1].toFixed(2)+" A96 96 0 0 1 "+p2[0].toFixed(2)+" "+p2[1].toFixed(2)+" Z");
+        path.setAttribute("fill", wedgeFill(i));
+        path.setAttribute("stroke", "#ffffff"); path.setAttribute("stroke-width", "1.2");
+        wheelG.appendChild(path);
+        var tp = polar(100,100,64,mid);
+        var txt = document.createElementNS(NS, "text");
+        txt.setAttribute("x", tp[0]); txt.setAttribute("y", tp[1]);
+        txt.setAttribute("text-anchor", "middle"); txt.setAttribute("dominant-baseline", "central");
+        txt.setAttribute("fill", wedgeInk(i)); txt.setAttribute("font-weight", "700");
+        txt.setAttribute("font-size", w.t==="pts" ? "13" : (w.t==="bankrupt" ? "9.5" : "8.5"));
+        txt.setAttribute("font-family", "inherit");
+        var rot = (mid <= 180) ? mid - 90 : mid + 90;
+        txt.setAttribute("transform", "rotate("+rot+" "+tp[0]+" "+tp[1]+")");
+        txt.textContent = wedgeLabel(w);
+        wheelG.appendChild(txt);
+      });
+      svg.appendChild(wheelG);
+      var hub = document.createElementNS(NS, "circle");
+      hub.setAttribute("cx",100); hub.setAttribute("cy",100); hub.setAttribute("r",25);
+      hub.setAttribute("fill", "#2c2a4a"); hub.setAttribute("stroke", "#d9a441"); hub.setAttribute("stroke-width", "3");
+      svg.appendChild(hub);
+      var star = document.createElementNS(NS, "text");
+      star.setAttribute("x",100); star.setAttribute("y",101); star.setAttribute("text-anchor","middle");
+      star.setAttribute("dominant-baseline","central"); star.setAttribute("fill","#d9a441");
+      star.setAttribute("font-size","19"); star.textContent = "★";
+      svg.appendChild(star);
+      var holder = $("wheelHolder"); holder.innerHTML = ""; holder.appendChild(svg);
+      wheelG.style.transform = "rotate(" + rotation + "deg)";
+    }
+
+    /* ================= game state ================= */
+    var G = {
+      state: "spin", mode: "calm", phrase: "", category: "",
+      revealed: {}, used: {}, roundScore: 0, curWedge: 0,
+      misses: 0, vowelsBought: 0, bankrupt: false,
+      startAt: 0, timerInt: null, deadline: 0, spinning: false
+    };
+
+    function pickPhrase(){
+      var idx;
+      do { idx = Math.floor(Math.random() * PHRASES.length); } while (idx === S.lastPhrase && PHRASES.length > 1);
+      S.lastPhrase = idx; persist();
+      return PHRASES[idx];
+    }
+    function newRound(){
+      stopTimer();
+      var p = pickPhrase();
+      G.phrase = p[0]; G.category = p[1];
+      G.revealed = {}; G.used = {}; G.roundScore = 0; G.curWedge = 0;
+      G.misses = 0; G.vowelsBought = 0; G.bankrupt = false;
+      G.state = "spin"; G.spinning = false; G.startAt = Date.now();
+      $("catLabel").textContent = G.category;
+      $("lastSpin").textContent = "";
+      setMsg("Tap SPIN to start.");
+      renderBoard(); renderLetters(); renderChrome();
+      if (G.mode === "clock") { G.deadline = Date.now() + CLOCK_SECONDS*1000; startTimer(); }
+      else if (G.mode === "beat") { startTimer(); }
+      updateTimer();
+    }
+    function startTimer(){
+      stopTimer();
+      G.timerInt = setInterval(function(){
+        updateTimer();
+        if (G.mode === "clock" && G.state !== "over" && Date.now() >= G.deadline) timeUp();
+      }, 250);
+    }
+    function stopTimer(){ if (G.timerInt) { clearInterval(G.timerInt); G.timerInt = null; } }
+    function updateTimer(){
+      var box = $("timerBox");
+      if (G.mode === "calm") { box.hidden = true; return; }
+      box.hidden = false;
+      if (G.mode === "clock") {
+        $("timerLab").textContent = "Time left";
+        $("timerVal").textContent = fmtTime(Math.max(0, G.deadline - Date.now()));
+      } else {
+        $("timerLab").textContent = S.fastestSet ? "Best " + fmtTime(S.fastestMs) : "Your time";
+        $("timerVal").textContent = fmtTime(Date.now() - G.startAt);
+      }
+    }
+    function timeUp(){
+      stopTimer();
+      G.state = "over";
+      S.curStreak = 0; persist();
+      sndMiss();
+      $("winTitle").textContent = "Time's up";
+      $("winPhrase").textContent = G.phrase;
+      $("winStats").innerHTML = "The phrase was the one above.<br>Nothing banked this round — a fresh phrase is one tap away.";
+      $("winGoals").innerHTML = "";
+      $("nextBtn").textContent = "New phrase";
+      openModal("winModal");
+      renderChrome();
+    }
+
+    /* ================= rendering ================= */
+    function renderBoard(){
+      var board = $("board"); board.innerHTML = "";
+      var words = G.phrase.split(" ");
+      var maxWord = 0; words.forEach(function(w){ if (w.length > maxWord) maxWord = w.length; });
+      var tw = maxWord <= 5 ? 30 : maxWord <= 7 ? 27 : maxWord <= 9 ? 23 : 20;
+      if (window.innerWidth < 400 && maxWord >= 7) tw -= 2;
+      board.style.setProperty("--tw", tw + "px");
+      words.forEach(function(word){
+        var wdiv = document.createElement("div"); wdiv.className = "word";
+        for (var i = 0; i < word.length; i++){
+          var ch = word[i];
+          var t = document.createElement("div");
+          if (G.revealed[ch]) { t.className = "tile"; t.textContent = ch; }
+          else { t.className = "tile blank"; t.textContent = ch; t.setAttribute("aria-hidden","true"); }
+          wdiv.appendChild(t);
+        }
+        board.appendChild(wdiv);
+      });
+    }
+    function renderLetters(){
+      var wrap = $("letters"); wrap.innerHTML = "";
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(function(ch){
+        var b = document.createElement("button");
+        b.className = "lkey" + (VOWELS[ch] ? " vowel" : "");
+        b.dataset.letter = ch;
+        var used = !!G.used[ch];
+        if (used) b.classList.add(G.revealed[ch] ? "hit" : "miss");
+        var canAct = !used && !G.spinning && G.state !== "over" &&
+          (VOWELS[ch] ? (G.roundScore >= VOWEL_COST && (G.state === "spin" || G.state === "guess"))
+                      : (G.state === "guess"));
+        b.disabled = !canAct;
+        b.innerHTML = "";
+        var s1 = document.createElement("span"); s1.textContent = ch; b.appendChild(s1);
+        if (VOWELS[ch]) { var s2 = document.createElement("span"); s2.className = "cost"; s2.textContent = "250"; b.appendChild(s2); }
+        b.setAttribute("aria-label", VOWELS[ch] ? ("Buy vowel " + ch + " for 250 points") : ("Guess consonant " + ch));
+        b.addEventListener("click", function(){ onLetter(ch); });
+        wrap.appendChild(b);
+      });
+    }
+    function standingPct(){
+      var done = 0; GOALS.forEach(function(g){ if (S.goalsDone[g.id]) done++; });
+      return { done: done, total: GOALS.length, pct: Math.round(done / GOALS.length * 100) };
+    }
+    function renderChrome(){
+      $("roundScore").textContent = numWords(G.roundScore);
+      $("bankedScore").textContent = numWords(S.lifetimeBanked);
+      $("freeCount").textContent = S.freeHeld + " banked";
+      $("freeBtn").disabled = !(S.freeHeld > 0 && !G.spinning && (G.state === "spin" || G.state === "guess"));
+      $("spinBtn").disabled = G.spinning || G.state !== "spin";
+      $("solveBtn").disabled = G.spinning || G.state === "over";
+      var p = standingPct();
+      $("pctBadge").textContent = p.pct + "%";
+    }
+    function renderAll(){ renderBoard(); renderLetters(); renderChrome(); updateTimer(); }
+
+    /* ================= play ================= */
+    function onLetter(ch){
+      if (G.used[ch]) return;
+      if (VOWELS[ch]) buyVowel(ch); else guessConsonant(ch);
+    }
+    function countInPhrase(ch){
+      var n = 0; for (var i = 0; i < G.phrase.length; i++) if (G.phrase[i] === ch) n++;
+      return n;
+    }
+    function guessConsonant(ch){
+      if (G.state !== "guess") return;
+      G.used[ch] = 1;
+      var n = countInPhrase(ch);
+      if (n > 0) {
+        G.revealed[ch] = 1;
+        var gain = G.curWedge * n;
+        G.roundScore += gain;
+        bump("letters", n);
+        sndHit();
+        setMsg(ch + " × " + n + " — +" + numWords(gain) + " points!");
+        speak(ch + ". " + n + (n === 1 ? " in the phrase." : " in the phrase."));
+        checkGoals();
+        if (allRevealed()) { renderAll(); return winRound(); }
+      } else {
+        G.misses++;
+        sndMiss();
+        setMsg("No " + ch + " — spin again.");
+        speak("No " + ch + ".");
+      }
+      G.state = "spin"; G.curWedge = 0;
+      renderAll();
+    }
+    function buyVowel(ch){
+      if (G.roundScore < VOWEL_COST) { setMsg("Vowels cost 250 — spin and score first."); return; }
+      G.used[ch] = 1; G.vowelsBought++;
+      G.roundScore -= VOWEL_COST;
+      bump("vowels", 1);
+      var n = countInPhrase(ch);
+      if (n > 0) {
+        G.revealed[ch] = 1;
+        bump("letters", n);
+        sndHit();
+        setMsg(ch + " × " + n + " — vowel bought for 250.");
+        speak(ch + ". " + n + " in the phrase.");
+        checkGoals();
+        if (allRevealed()) { renderAll(); return winRound(); }
+      } else {
+        G.misses++;
+        sndMiss();
+        setMsg("No " + ch + " — that vowel cost 250.");
+        speak("No " + ch + ".");
+      }
+      renderAll();
+    }
+    function useFreeLetter(){
+      if (S.freeHeld <= 0 || G.spinning || G.state === "over") return;
+      var hidden = [];
+      for (var i = 0; i < G.phrase.length; i++){
+        var ch = G.phrase[i];
+        if (ch !== " " && !G.revealed[ch] && hidden.indexOf(ch) === -1) hidden.push(ch);
+      }
+      if (!hidden.length) return;
+      var pick = hidden[Math.floor(Math.random() * hidden.length)];
+      S.freeHeld--; S.freeUsedTotal++;
+      bump("freeUsed", 1);
+      G.used[pick] = 1; G.revealed[pick] = 1;
+      var n = countInPhrase(pick);
+      bump("letters", n);
+      persist();
+      sndHit();
+      setMsg("Free Letter: " + pick + " × " + n + " revealed.");
+      speak("Free letter. " + pick + ". " + n + " in the phrase.");
+      checkGoals();
+      if (allRevealed()) { renderAll(); return winRound(); }
+      renderAll();
+    }
+    function allRevealed(){
+      for (var i = 0; i < G.phrase.length; i++){
+        var ch = G.phrase[i];
+        if (ch !== " " && !G.revealed[ch]) return false;
+      }
+      return true;
+    }
+    function spin(){
+      if (G.spinning || G.state !== "spin") return;
+      G.spinning = true;
+      bump("spins", 1); persist();
+      renderLetters(); renderChrome();
+      var extra = 360*5 + Math.floor(Math.random()*360) + Math.floor(Math.random()*22);
+      var target = rotation + extra;
+      var tickInt = null;
+      if (S.settings.motion) {
+        wheelG.style.transition = "transform 4.2s cubic-bezier(.12,.72,.08,1)";
+        if (S.settings.sound) tickInt = setInterval(function(){ beep(1500, .02, "square", .03); }, 115);
+        requestAnimationFrame(function(){ wheelG.style.transform = "rotate(" + target + "deg)"; });
+      } else {
+        wheelG.style.transition = "none";
+        wheelG.style.transform = "rotate(" + target + "deg)";
+      }
+      var wait = S.settings.motion ? 4350 : 60;
+      setTimeout(function(){
+        if (tickInt) clearInterval(tickInt);
+        rotation = target;
+        resolveSpin();
+      }, wait);
+    }
+    function resolveSpin(){
+      G.spinning = false;
+      var step = 360 / WEDGES.length;
+      var local = ((360 - (rotation % 360)) % 360);
+      var idx = Math.floor(local / step) % WEDGES.length;
+      var w = WEDGES[idx];
+      checkGoals();
+      if (w.t === "pts") {
+        G.curWedge = w.v; G.state = "guess";
+        $("lastSpin").textContent = "Wheel: " + numWords(w.v);
+        setMsg("Wheel: " + numWords(w.v) + " — tap a consonant.");
+        speak(numWords(w.v) + " points. Pick a consonant.");
+        sndClick();
+      } else if (w.t === "bankrupt") {
+        G.roundScore = 0; G.bankrupt = true; G.state = "spin";
+        $("lastSpin").textContent = "Wheel: BANKRUPT";
+        setMsg("Bankrupt — round score back to zero. The phrase stays. Spin again.");
+        speak("Bankrupt. Round score is zero. Spin again.");
+        sndBankrupt();
+      } else if (w.t === "lose") {
+        G.state = "spin";
+        $("lastSpin").textContent = "Wheel: LOSE A TURN";
+        setMsg("Lose a Turn — no harm done. Spin again.");
+        speak("Lose a turn. Spin again.");
+        sndMiss();
+      } else {
+        G.state = "spin";
+        var got = S.freeHeld < FREE_CAP;
+        if (got) { S.freeHeld++; S.freeEarned++; }
+        persist();
+        $("lastSpin").textContent = "Wheel: FREE LETTER";
+        setMsg(got ? "Free Letter wedge — one banked for later." : "Free Letter wedge — your pocket is full (5).");
+        speak("Free letter.");
+        sndHit();
+        checkGoals();
+      }
+      renderAll();
+    }
+    function winRound(){
+      G.state = "over";
+      stopTimer();
+      var elapsed = Date.now() - G.startAt;
+      var banked = G.roundScore;
+      S.solves++; S.lifetimeBanked += banked;
+      if (banked > S.bestScore) S.bestScore = banked;
+      S.curStreak++; if (S.curStreak > S.bestStreak) S.bestStreak = S.curStreak;
+      if (G.misses === 0) { S.flawless++; bump("clean", 1); }
+      if (G.vowelsBought === 0) S.drySolves++;
+      if (G.mode === "clock") S.clockSolves++;
+      if (G.bankrupt) S.comebacks++;
+      var hadBest = !!S.fastestSet;
+      var beatIt = false;
+      if (!hadBest || elapsed < S.fastestMs) {
+        if (hadBest && G.mode === "beat") { S.timesBeatBest++; beatIt = true; }
+        S.fastestMs = elapsed; S.fastestSet = true;
+      }
+      S.cats[G.category] = (S.cats[G.category]||0) + 1;
+      if (G.category === "Sayings") S.sayings++;
+      bump("solves", 1); bump("banked", banked); bumpCat(G.category);
+      persist();
+      newlyDone = [];
+      checkGoals();
+      var earned = newlyDone.slice(); newlyDone = [];
+      sndWin();
+      speak("Solved! " + G.phrase + ". " + numWords(banked) + " points banked.");
+      $("winTitle").textContent = "Solved!";
+      $("winPhrase").textContent = G.phrase;
+      var lines = "Banked <strong>" + numWords(banked) + "</strong> points · " + fmtTime(elapsed) +
+        "<br>Misses this round: " + G.misses + " · Solves in all: " + S.solves;
+      if (beatIt) lines += "<br>New best time — faster than before!";
+      if (S.fastestSet) lines += "<br>Fastest solve: " + fmtTime(S.fastestMs) + " · Best round: " + numWords(S.bestScore);
+      $("winStats").innerHTML = lines;
+      var ul = $("winGoals"); ul.innerHTML = "";
+      earned.forEach(function(name){
+        var li = document.createElement("li");
+        li.textContent = "★ Goal done: " + name + " — Free Letter banked";
+        ul.appendChild(li);
+      });
+      $("nextBtn").textContent = "Next phrase";
+      openModal("winModal");
+      renderAll();
+    }
+</script>
+
+    <script>
+    "use strict";
+    /* ================= modals ================= */
+    function openModal(id){ $(id).classList.add("open"); }
+    function closeModal(id){ $(id).classList.remove("open"); }
+    document.querySelectorAll(".overlay").forEach(function(ov){
+      ov.addEventListener("click", function(e){ if (e.target === ov) ov.classList.remove("open"); });
+    });
+
+    /* ================= solve composer ================= */
+    var solveText = "";
+    function renderSolveDisp(){
+      $("solveDisp").textContent = solveText.length ? solveText : " ";
+    }
+    function buildSolveKeys(){
+      var wrap = $("solveKeys"); wrap.innerHTML = "";
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(function(ch){
+        var b = document.createElement("button");
+        b.textContent = ch;
+        b.addEventListener("click", function(){ solveText += ch; sndClick(); renderSolveDisp(); });
+        wrap.appendChild(b);
+      });
+    }
+    function openSolve(){
+      if (G.state === "over" || G.spinning) return;
+      solveText = "";
+      renderSolveDisp();
+      openModal("solveModal");
+    }
+    function submitSolve(){
+      var guess = solveText.replace(/[^A-Z]/g, "");
+      var answer = G.phrase.replace(/[^A-Z]/g, "");
+      closeModal("solveModal");
+      if (!guess) { setMsg("Nothing spelled yet — spin on, or open Solve again."); renderAll(); return; }
+      if (guess === answer) {
+        for (var i = 0; i < G.phrase.length; i++) if (G.phrase[i] !== " ") G.revealed[G.phrase[i]] = 1;
+        renderAll();
+        winRound();
+      } else {
+        G.misses++;
+        sndMiss();
+        setMsg("Not quite — that's a tally mark, nothing more. Play on.");
+        speak("Not quite. Play on.");
+        renderAll();
+      }
+    }
+
+    /* ================= rewards ================= */
+    function ritem(name, cond, cur, target, done, extra){
+      var row = document.createElement("div");
+      row.className = "ritem" + (done ? " done" : "");
+      var mark = document.createElement("span"); mark.className = "mark"; mark.textContent = done ? "✓" : "";
+      var mid = document.createElement("span");
+      var nm = document.createElement("span"); nm.className = "rname"; nm.textContent = name;
+      var cd = document.createElement("span"); cd.className = "rcond"; cd.textContent = " — " + cond;
+      mid.appendChild(nm); mid.appendChild(cd);
+      row.appendChild(mark); row.appendChild(mid);
+      if (extra) row.appendChild(extra);
+      else { var pr = document.createElement("span"); pr.className = "rprog"; pr.textContent = numWords(cur) + " / " + numWords(target); row.appendChild(pr); }
+      return row;
+    }
+    function renderRewards(){
+      var p = standingPct();
+      $("pctBig").textContent = p.pct + "%";
+      $("pctFill").style.width = p.pct + "%";
+      $("pctComp").textContent = p.done + " of " + p.total + " standing items: 11 goals · 3 variants · 2 looks · 1 usable";
+      var dDone = dailyGoals().filter(function(g){ return S.daily.done[g.id]; }).length;
+      var wDone = weeklyGoals().filter(function(g){ return S.weekly.done[g.id]; }).length;
+      $("dailyLine").textContent = "Today: " + dDone + " of 3 · This week: " + wDone + " of 2 · Free Letters banked: " + S.freeHeld + " of " + FREE_CAP;
+      var body = $("rewardsBody"); body.innerHTML = "";
+      var sects = ["Goals","Variants","Looks","Usable"];
+      sects.forEach(function(sect){
+        var h = document.createElement("div"); h.className = "rsect"; h.textContent = sect;
+        body.appendChild(h);
+        GOALS.filter(function(g){ return g.sect === sect; }).forEach(function(g){
+          var pr = g.prog(); var done = !!S.goalsDone[g.id];
+          var extra = null;
+          if (g.look) {
+            extra = document.createElement("span");
+            if (!done) { var pr2 = document.createElement("span"); pr2.className = "rprog"; pr2.textContent = numWords(pr[0]) + " / " + numWords(pr[1]); extra = pr2; }
+            else if (S.look === g.look) { var on = document.createElement("span"); on.className = "rprog"; on.textContent = "On"; extra = on; }
+            else {
+              var btn = document.createElement("button"); btn.className = "apply"; btn.textContent = "Wear it";
+              btn.addEventListener("click", function(){
+                S.look = g.look; persist(); applyLook(); renderRewards();
+                showToast(g.name + " on");
+              });
+              extra = btn;
+            }
+          }
+          body.appendChild(ritem(g.name, g.cond, pr[0], pr[1], done, extra));
+        });
+      });
+      var dbody = $("dailyBody"); dbody.innerHTML = "";
+      var hd = document.createElement("div"); hd.className = "rsect"; hd.textContent = "Today";
+      dbody.appendChild(hd);
+      dailyGoals().forEach(function(g){
+        var cur = Math.min(metricVal(S.daily.c, g.metric), g.target);
+        dbody.appendChild(ritem(g.name, g.cond, cur, g.target, !!S.daily.done[g.id], null));
+      });
+      var hw = document.createElement("div"); hw.className = "rsect"; hw.textContent = "This week";
+      dbody.appendChild(hw);
+      weeklyGoals().forEach(function(g){
+        var cur = Math.min(metricVal(S.weekly.c, g.metric), g.target);
+        dbody.appendChild(ritem(g.name, g.cond, cur, g.target, !!S.weekly.done[g.id], null));
+      });
+      var hb = document.createElement("div"); hb.className = "rsect"; hb.textContent = "Bests on this device";
+      dbody.appendChild(hb);
+      var best = document.createElement("p");
+      best.style.fontSize = "13.5px";
+      best.textContent = "Best round: " + numWords(S.bestScore) + " · Fastest solve: " + (S.fastestSet ? fmtTime(S.fastestMs) : "—") + " · Solves: " + S.solves + " · Best streak: " + S.bestStreak;
+      dbody.appendChild(best);
+    }
+    function showRewardsTab(which){
+      var sheet = which === "sheet";
+      $("tabSheet").hidden = !sheet;
+      $("tabDaily").hidden = sheet;
+      $("tabBtnSheet").setAttribute("aria-pressed", sheet ? "true" : "false");
+      $("tabBtnDaily").setAttribute("aria-pressed", sheet ? "false" : "true");
+      var panel = $("rewardsModal").querySelector(".panel");
+      if (panel) panel.scrollTop = 0;
+    }
+
+    /* ================= looks & settings ================= */
+    function applyLook(){
+      document.body.classList.toggle("look-midnight", S.look === "midnight");
+      if (S.look === "default" || S.look === "sunset") document.body.classList.remove("look-midnight");
+      buildWheel();
+    }
+    function setBtn(id, on){
+      var b = $(id);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.querySelector(".st").textContent = on ? "On" : "Off";
+    }
+    function applySettings(){
+      document.body.classList.toggle("hc", !!S.settings.contrast);
+      setBtn("setContrast", !!S.settings.contrast);
+      setBtn("setMotion", !!S.settings.motion);
+      setBtn("setSound", !!S.settings.sound);
+      setBtn("setVoice", !!S.settings.voice);
+    }
+    function wireSetting(id, key, after){
+      $(id).addEventListener("click", function(){
+        S.settings[key] = !S.settings[key];
+        persist(); applySettings();
+        if (S.settings[key]) sndClick();
+        if (after) after();
+      });
+    }
+
+    /* ================= wiring ================= */
+    $("spinBtn").addEventListener("click", function(){ ac(); spin(); });
+    $("solveBtn").addEventListener("click", openSolve);
+    $("freeBtn").addEventListener("click", useFreeLetter);
+    $("solveCancel").addEventListener("click", function(){ closeModal("solveModal"); });
+    $("solveSubmit").addEventListener("click", submitSolve);
+    $("solveBack").addEventListener("click", function(){ solveText = solveText.slice(0, -1); renderSolveDisp(); });
+    $("solveClear").addEventListener("click", function(){ solveText = ""; renderSolveDisp(); });
+    $("solveSpace").addEventListener("click", function(){ solveText += " "; renderSolveDisp(); });
+    $("nextBtn").addEventListener("click", function(){ closeModal("winModal"); newRound(); });
+    $("newBtn").addEventListener("click", function(){
+      if (G.state !== "over" && (G.misses > 0 || Object.keys(G.used).length > 0)) { S.curStreak = 0; persist(); }
+      closeModal("winModal"); newRound();
+    });
+    $("rewardsBtn").addEventListener("click", function(){ renderRewards(); showRewardsTab("sheet"); openModal("rewardsModal"); });
+    $("tabBtnSheet").addEventListener("click", function(){ showRewardsTab("sheet"); });
+    $("tabBtnDaily").addEventListener("click", function(){ showRewardsTab("daily"); });
+    $("rewardsClose").addEventListener("click", function(){ closeModal("rewardsModal"); });
+    $("howBtn").addEventListener("click", function(){ openModal("howModal"); });
+    $("howClose").addEventListener("click", function(){ closeModal("howModal"); });
+    document.querySelectorAll(".modechip").forEach(function(chip){
+      chip.addEventListener("click", function(){
+        if (G.mode === chip.dataset.mode) return;
+        G.mode = chip.dataset.mode;
+        document.querySelectorAll(".modechip").forEach(function(c){ c.setAttribute("aria-pressed", c === chip ? "true" : "false"); });
+        if (G.state !== "over" && Object.keys(G.used).length > 0) { S.curStreak = 0; persist(); }
+        newRound();
+      });
+    });
+    wireSetting("setContrast", "contrast");
+    wireSetting("setMotion", "motion");
+    wireSetting("setSound", "sound");
+    wireSetting("setVoice", "voice", function(){ if (S.settings.voice) speak("Voice on."); });
+
+    /* ================= init ================= */
+    buildSolveKeys();
+    applySettings();
+    applyLook();
+    newRound();
+    </script>
+  </body>
+</html>
