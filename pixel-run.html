@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pixel Run — an 8-bit running game</title>
+<style>
+  :root{
+    --ink:#f4f1de; --panel:#16283f; --panel2:#1e3a5c; --accent:#ffd23f; --accent2:#7bd88f;
+    --danger:#ff6b6b; --line:#3d5a80; --btn:#274b73;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif; background:#0b1626; color:var(--ink);
+    height:100dvh; display:flex; flex-direction:column; overflow:hidden;
+    padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+  }
+  header{display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;}
+  h1{font-size:22px; margin:0; letter-spacing:1px; color:var(--accent);
+     font-family:"Courier New",monospace; text-shadow:2px 2px 0 #7a4b00;}
+  .whatitis{font-size:12.5px; opacity:.92; margin:1px 0 4px;}
+  .freeline{font-size:11px; opacity:.75;}
+  #hud{display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:2px 0 4px;}
+  .chip{background:var(--panel); border:2px solid var(--line); border-radius:8px;
+        padding:2px 8px; font-size:13px; font-weight:700; min-height:26px; display:flex; align-items:center; gap:4px;}
+  .chip .lab{font-weight:400; opacity:.8; font-size:11px;}
+  #stagewrap{flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center;
+             background:#081020; border:2px solid var(--line); border-radius:10px; position:relative; overflow:hidden;}
+  canvas{image-rendering:pixelated; image-rendering:crisp-edges; display:block; touch-action:none;}
+  #bignote{position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+           text-align:center; padding:12px; pointer-events:none;}
+  #bignote .card{background:rgba(10,22,40,.92); border:2px solid var(--accent); border-radius:12px;
+           padding:12px 16px; max-width:92%;}
+  #bignote h2{margin:0 0 4px; font-size:20px; color:var(--accent); font-family:"Courier New",monospace;}
+  #bignote p{margin:2px 0; font-size:14px;}
+  .controls{display:flex; gap:6px; margin-top:6px; align-items:stretch; flex-wrap:wrap;}
+  button{font-family:inherit; color:var(--ink); background:var(--btn); border:2px solid var(--line);
+         border-radius:10px; padding:8px 10px; font-size:14px; font-weight:700; cursor:pointer; min-height:44px;}
+  button:active{transform:translateY(1px);}
+  button.on{background:var(--accent); color:#241a00; border-color:#a97b00;}
+  #jumpbtn{flex:1 1 130px; font-size:19px; background:#8a5a00; border-color:var(--accent); color:#fff3c4; letter-spacing:1px;}
+  #jumpbtn:active{background:#a86e0d;}
+  .setrow{display:flex; gap:6px; margin-top:6px; flex-wrap:wrap; align-items:center;}
+  .setrow .slab{font-size:11px; opacity:.8; margin-right:-2px;}
+  .setrow button{min-height:38px; padding:5px 9px; font-size:12.5px;}
+  .doors{display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;}
+  .doors button{flex:1 1 100px;}
+  .veil{position:fixed; inset:0; background:rgba(4,10,20,.72); display:none; z-index:40;
+        align-items:center; justify-content:center; padding:10px;}
+  .veil.open{display:flex;}
+  .win{background:var(--panel); border:2px solid var(--accent); border-radius:14px; width:100%;
+       max-width:520px; max-height:100%; display:flex; flex-direction:column; overflow:hidden;}
+  .win header{display:flex; justify-content:space-between; align-items:center; padding:10px 12px 6px;}
+  .win h2{margin:0; font-size:18px; color:var(--accent); font-family:"Courier New",monospace;}
+  .win .body{overflow-y:auto; padding:4px 12px 12px; font-size:14px; line-height:1.45;}
+  .win .body h3{margin:12px 0 4px; font-size:15px; color:var(--accent2);}
+  .win .body p{margin:4px 0;}
+  .xbtn{background:#8a2c2c; border-color:#c05757; min-height:38px; padding:4px 12px;}
+  .sheet{background:var(--panel2); border:2px solid var(--line); border-radius:10px; padding:8px 10px; margin:6px 0 2px;}
+  .sheet .big{font-size:17px; font-weight:800;}
+  .bar{height:12px; background:#0b1626; border:1px solid var(--line); border-radius:6px; overflow:hidden; margin-top:5px;}
+  .bar i{display:block; height:100%; background:var(--accent2); width:0%;}
+  ul.goals{list-style:none; margin:4px 0; padding:0;}
+  ul.goals li{padding:5px 8px; border:1px solid var(--line); border-radius:8px; margin:4px 0;
+              display:flex; gap:8px; align-items:baseline; background:rgba(255,255,255,.03);}
+  ul.goals li.done{border-color:var(--accent2);}
+  ul.goals li .tick{font-weight:900; color:var(--accent2); min-width:18px;}
+  ul.goals li .tick.no{color:#8fa8c8;}
+  ul.goals li .gname{font-weight:700;}
+  ul.goals li .gcond{display:block; font-weight:400; font-size:12.5px; opacity:.88;}
+  ul.goals li .grant{margin-left:auto; font-weight:800; color:var(--accent); white-space:nowrap; font-size:12.5px;}
+  ul.goals li .prog{margin-left:auto; white-space:nowrap; font-size:12.5px; opacity:.9;}
+  .toast{position:fixed; left:50%; bottom:14px; transform:translateX(-50%) translateY(80px); z-index:60;
+         background:#123524; border:2px solid var(--accent2); color:var(--ink); border-radius:10px;
+         padding:8px 14px; font-size:14px; font-weight:700; transition:transform .25s; max-width:92vw; text-align:center;}
+  .toast.show{transform:translateX(-50%) translateY(0);}
+  .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;}
+  @media (max-height:560px){ h1{font-size:18px;} .whatitis{display:none;} }
+</style>
+</head>
+<body>
+<header>
+  <h1>PIXEL RUN</h1>
+  <span class="freeline">Free. Always free.</span>
+</header>
+<p class="whatitis">An 8-bit running game — like the old handheld scrollers, in our own pixels. Your runner runs on their own: tap to jump, tap again in the air to double jump. Dodge the gaps and critters, gather the stars.</p>
+
+<div id="hud" aria-label="Run status">
+  <span class="chip" id="hudhearts" aria-label="Hearts">❤❤❤</span>
+  <span class="chip"><span class="lab">DIST</span> <span id="huddist">0 m</span></span>
+  <span class="chip"><span class="lab">★</span> <span id="hudstars">0</span></span>
+  <span class="chip"><span class="lab">MODE</span> <span id="hudmode">Endless</span></span>
+  <span class="chip" id="hudclock" style="display:none"><span class="lab">TIME</span> <span id="hudtime">60</span></span>
+  <span class="chip"><span class="lab">BEST</span> <span id="hudbest">0 m</span></span>
+  <span class="chip"><span class="lab">TOKENS</span> <span id="hudtokens">0</span></span>
+</div>
+
+<div id="stagewrap">
+  <canvas id="game" width="240" height="135" aria-label="Pixel Run play field"></canvas>
+  <div id="bignote"><div class="card"><h2 id="bignote-h">Ready?</h2><p id="bignote-p"></p><p id="bignote-p2"></p></div></div>
+</div>
+<div class="sr" aria-live="polite" id="live"></div>
+
+<div class="controls">
+  <button id="jumpbtn" aria-label="Jump — tap again in the air to double jump">▲ JUMP</button>
+  <button id="startbtn">▶ Start run</button>
+  <button id="modebtn" aria-label="Switch mode">Mode: Endless</button>
+  <button id="calmbtn" aria-pressed="false">🐢 Calm: Off</button>
+</div>
+
+<div class="doors">
+  <button id="rewardsbtn">🏆 Rewards</button>
+  <button id="howbtn">❓ How it works</button>
+</div>
+
+<div class="setrow" role="group" aria-label="Settings">
+  <span class="slab">Settings:</span>
+  <button id="set-contrast" aria-pressed="false">Contrast</button>
+  <button id="set-motion" aria-pressed="true">Motion</button>
+  <button id="set-sound" aria-pressed="true">Sound</button>
+  <button id="set-voice" aria-pressed="false">Voice</button>
+</div>
+
+<!-- REWARDS WINDOW -->
+<div class="veil" id="rewardsveil" role="dialog" aria-modal="true" aria-label="Rewards">
+  <div class="win">
+    <header><h2>🏆 Rewards</h2><button class="xbtn" data-close="rewardsveil">Close ✕</button></header>
+    <div class="body">
+      <div class="sheet">
+        <div class="big" id="sheetline">0 of 13 — 0%</div>
+        <div class="bar"><i id="sheetbar"></i></div>
+        <p id="sheetcomp" style="margin:5px 0 0; font-size:12.5px; opacity:.9;"></p>
+        <p id="sheettokens" style="margin:3px 0 0; font-size:12.5px; opacity:.9;"></p>
+      </div>
+      <h3>Goals</h3>
+      <ul class="goals" id="standinglist"></ul>
+      <h3>Today</h3>
+      <ul class="goals" id="dailylist"></ul>
+      <h3>This week</h3>
+      <ul class="goals" id="weeklylist"></ul>
+      <h3>Looks</h3>
+      <ul class="goals" id="lookslist"></ul>
+    </div>
+  </div>
+</div>
+
+<!-- HOW IT WORKS WINDOW -->
+<div class="veil" id="howveil" role="dialog" aria-modal="true" aria-label="How it works">
+  <div class="win">
+    <header><h2>How it works</h2><button class="xbtn" data-close="howveil">Close ✕</button></header>
+    <div class="body">
+      <p><strong>What it is:</strong> an 8-bit running game — like the old handheld scrollers, in our own pixels. Your runner runs on their own. You just jump.</p>
+      <h3>Playing</h3>
+      <p>Tap anywhere on the field, or tap the big JUMP button, to jump. Tap again while you're in the air to double jump — handy over wide gaps and tall critters.</p>
+      <p>You have <strong>three hearts</strong>. Bumping a critter costs one heart. Falling in a gap ends the run. Stars are worth gathering: they count on your sheet.</p>
+      <p><strong>Endless:</strong> run as far as you can — beat your own distance. <strong>60-Second Dash:</strong> against the clock — how far and how many stars in one minute. The world speeds up slowly as you go; the climb is not too quick.</p>
+      <p><strong>Calm</strong> slows the world down and stills the drifting hills. <strong>Motion off</strong> also stills the background.</p>
+      <h3>Tokens</h3>
+      <p>Some goals pay <strong>tokens</strong> into the shared estate wallet (the same tokens the casino games use). Tokens are earned by playing — never bought, never sold, never cashed out. Pixel Run itself has no wagering; it just pays a few out when you finish a goal.</p>
+      <h3>What it practices</h3>
+      <p>Timing, anticipation, and rhythm — judging when a jump starts so it lands where you want, and reading what's coming next. That's practice, stated as practice; this game makes no medical claims.</p>
+      <h3>The doors</h3>
+      <p><strong>Rewards</strong> holds your goals, your daily and weekly sets, and your percentage sheet. <strong>Settings:</strong> Contrast raises the palette apart; Sound plays the little chip tune; Voice speaks hearts, milestones, and the end of a run aloud.</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ============================== PIXEL RUN ============================== */
+/* An original 8-bit auto-runner. All art drawn in code. No assets.      */
+
+var W = 240, H = 135, GROUND_Y = 112;
+var cv = document.getElementById('game'), ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+/* ---------- settings ---------- */
+var SETKEY = 'pixel-run-settings';
+var settings = {contrast:false, motion:true, sound:true, voice:false};
+try{ var s0 = JSON.parse(localStorage.getItem(SETKEY)); if(s0) settings = Object.assign(settings, s0); }catch(e){}
+function saveSettings(){ try{ localStorage.setItem(SETKEY, JSON.stringify(settings)); }catch(e){} }
+
+/* ---------- shared token wallet (same key/shape as Slots) ---------- */
+var TOKKEY = 'ttp-tokens';
+function readWallet(){
+  try{ var w = JSON.parse(localStorage.getItem(TOKKEY)); if(w && typeof w.balance === 'number') return w; }catch(e){}
+  return {balance:0};
+}
+function grantTokens(n){
+  var w = readWallet(); w.balance += n;
+  try{ localStorage.setItem(TOKKEY, JSON.stringify(w)); }catch(e){}
+  hudTokens();
+  return w.balance;
+}
+function walletBalance(){ return readWallet().balance; }
+
+/* ---------- save: stats, bests, rewards ---------- */
+var SAVEKEY = 'pixel-run-save';
+function blankStats(){ return {runs:0, distance:0, stars:0, djumps:0, noHitRuns:0,
+  bestRun:0, bestStarsRun:0, bestNoDjRun:0, bestDjRun:0, bestDashDist:0, cleanLong:false}; }
+function blankPeriod(){ return {runs:0, distance:0, stars:0, djumps:0, bestRun:0, noHitRuns:0}; }
+var save = null;
+function blankSave(){ return {stats:blankStats(), goals:{}, unlockEquip:false,
+  dayId:'', day:blankPeriod(), dayDone:{}, weekId:'', week:blankPeriod(), weekDone:{}}; }
+try{ save = JSON.parse(localStorage.getItem(SAVEKEY)); }catch(e){}
+if(!save || !save.stats) save = blankSave();
+save.goals = save.goals || {};
+function persist(){ try{ localStorage.setItem(SAVEKEY, JSON.stringify(save)); }catch(e){} }
+
+function dayIdOf(d){ return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+function weekIdOf(d){ var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  var day = (x.getDay()+6)%7; x.setDate(x.getDate()-day); return dayIdOf(x); }
+function rollPeriods(){
+  var now = new Date(), d = dayIdOf(now), w = weekIdOf(now), changed = false;
+  if(save.dayId !== d){ save.dayId = d; save.day = blankPeriod(); save.dayDone = {}; changed = true; }
+  if(save.weekId !== w){ save.weekId = w; save.week = blankPeriod(); save.weekDone = {}; changed = true; }
+  if(changed) persist();
+}
+rollPeriods();
+
+/* ---------- goals ---------- */
+var STANDING = [
+ {id:'first',  name:'First Steps',    cond:'Finish a run, any run',            grant:5,  prog:function(s){return [Math.min(s.runs,1),1];}},
+ {id:'r500',   name:'500 Metres',     cond:'Run 500 m in a single run',        grant:10, prog:function(s){return [Math.min(s.bestRun,500),500];}},
+ {id:'r1000',  name:'The Long Road',  cond:'Run 1,000 m in a single run',      grant:25, prog:function(s){return [Math.min(s.bestRun,1000),1000];}},
+ {id:'stars100',name:'Star Collector',cond:'Gather 100 stars, all-time',       grant:10, prog:function(s){return [Math.min(s.stars,100),100];}},
+ {id:'stars300',name:'Star Hoarder',  cond:'Gather 300 stars, all-time',       grant:25, prog:function(s){return [Math.min(s.stars,300),300];}},
+ {id:'clean',  name:'Clean Run',      cond:'Finish a run of 300 m or more with no hits', grant:10, prog:function(s){return [s.cleanLong?1:0,1];}},
+ {id:'dt10',   name:'Double Trouble', cond:'Double jump 10 times in one run',  grant:5,  prog:function(s){return [Math.min(s.bestDjRun,10),10];}},
+ {id:'air50',  name:'Air Time',       cond:'Double jump 50 times, all-time',   grant:10, prog:function(s){return [Math.min(s.djumps,50),50];}},
+ {id:'runs10', name:'Survivor',       cond:'Finish 10 runs, all-time',         grant:5,  prog:function(s){return [Math.min(s.runs,10),10];}},
+ {id:'dash',   name:'Dash Star',      cond:'Cover 400 m in a 60-Second Dash',  grant:10, prog:function(s){return [Math.min(s.bestDashDist,400),400];}},
+ {id:'vstars', name:'Star Chase (Variant)', cond:'Gather 20 stars in a single run — distance does not matter', grant:10, prog:function(s){return [Math.min(s.bestStarsRun,20),20];}},
+ {id:'vground',name:'Grounded (Variant)',   cond:'Run 300 m in a single run with no double jump', grant:10, prog:function(s){return [Math.min(s.bestNoDjRun,300),300];}}
+];
+var UNLOCK = {id:'sunset', name:'Sunset Runner + Golden Trail', cond:'Gather 150 stars, all-time',
+  prog:function(s){return [Math.min(s.stars,150),150];}};
+
+var DAILY_POOL = [
+ {id:'d_runs',  name:'Three Runs',     cond:'Finish 3 runs today',        prog:function(p){return [Math.min(p.runs,3),3];}},
+ {id:'d_stars', name:'Star Pocket',    cond:'Gather 30 stars today',      prog:function(p){return [Math.min(p.stars,30),30];}},
+ {id:'d_dist',  name:'Out the Door',   cond:'Travel 800 m today',         prog:function(p){return [Math.min(p.distance,800),800];}},
+ {id:'d_dj',    name:'Hop Twice',      cond:'Double jump 5 times today',  prog:function(p){return [Math.min(p.djumps,5),5];}},
+ {id:'d_clean', name:'Careful Feet',   cond:'Finish a run of 150 m or more with no hits today', prog:function(p){return [Math.min(p.noHitRuns,1),1];}}
+];
+var WEEKLY_POOL = [
+ {id:'w_runs',  name:'Ten Runs',       cond:'Finish 10 runs this week',   prog:function(p){return [Math.min(p.runs,10),10];}},
+ {id:'w_stars', name:'Star Basket',    cond:'Gather 150 stars this week', prog:function(p){return [Math.min(p.stars,150),150];}},
+ {id:'w_dist',  name:'The Long Week',  cond:'Travel 4,000 m this week',   prog:function(p){return [Math.min(p.distance,4000),4000];}},
+ {id:'w_best',  name:'Best Foot',      cond:'Best run of 800 m or more this week', prog:function(p){return [Math.min(p.bestRun,800),800];}}
+];
+function pickN(pool, n, seedNum){
+  var idx = pool.map(function(_,i){return i;}), out = [], s = seedNum;
+  function rnd(){ s = (s*1103515245 + 12345) % 2147483648; return s/2147483648; }
+  while(out.length < n && idx.length){ out.push(pool[idx.splice(Math.floor(rnd()*idx.length),1)[0]]); }
+  return out;
+}
+function todaysGoals(){
+  var d = new Date(), doy = Math.floor((d - new Date(d.getFullYear(),0,0))/864e5);
+  return pickN(DAILY_POOL, 3, doy*7+3);
+}
+function thisWeeksGoals(){
+  var d = new Date(), wk = Math.floor((d - new Date(d.getFullYear(),0,0))/6048e5);
+  return pickN(WEEKLY_POOL, 2, wk*13+5);
+}
+
+/* ---------- audio (all synthesized) ---------- */
+var AC = null, musicTimer = null, noteIx = 0;
+var MELODY = [262,330,392,523,392,330,262,330, 294,370,440,587,440,370,294,370];
+function audioOn(){
+  if(!settings.sound) return null;
+  if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; } }
+  if(AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function blip(f0, f1, dur, type, vol){
+  var ac = audioOn(); if(!ac) return;
+  var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = type||'square'; o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(f1,1), t+dur);
+  g.gain.setValueAtTime(vol||0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+0.02);
+}
+function startMusic(){
+  stopMusic(); if(!settings.sound) return;
+  noteIx = 0;
+  musicTimer = setInterval(function(){
+    if(!settings.sound || !running){ return; }
+    blip(MELODY[noteIx % MELODY.length], MELODY[noteIx % MELODY.length], 0.16, 'triangle', 0.03);
+    if(noteIx % 2 === 0) blip(131, 131, 0.14, 'square', 0.015);
+    noteIx++;
+  }, 210);
+}
+function stopMusic(){ if(musicTimer){ clearInterval(musicTimer); musicTimer = null; } }
+
+/* ---------- voice ---------- */
+function speak(text){
+  var live = document.getElementById('live'); live.textContent = text;
+  if(settings.voice && 'speechSynthesis' in window){
+    try{ var u = new SpeechSynthesisUtterance(text); u.rate = 1.05; speechSynthesis.speak(u); }catch(e){}
+  }
+}
+
+/* ---------- toast ---------- */
+var toastTimer = null;
+function toast(msg){
+  var t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 3400);
+}
+
+/* ============================== THE GAME ============================== */
+var PAL = {
+  normal:{sky:'#5c94fc', sky2:'#3d6fd1', hill:'#2e7d32', hill2:'#43a047', cloud:'#f8f8f8',
+    ground:'#c84c0c', dirt:'#7c2d08', grass:'#00a800', runner:['#e52521','#ffffff','#0030a8','#f8b800'],
+    critter:'#5b2d8e', critter2:'#9c6ade', star:'#ffd23f', heart:'#ff3b30'},
+  contrast:{sky:'#0b2a6b', sky2:'#071c47', hill:'#0d4d12', hill2:'#12731a', cloud:'#ffffff',
+    ground:'#ff7b00', dirt:'#8a3c00', grass:'#00e676', runner:['#ff1744','#ffffff','#0026ff','#ffee00'],
+    critter:'#b388ff', critter2:'#e1bee7', star:'#ffee00', heart:'#ff1744'},
+  sunset:{sky:'#ff9a3d', sky2:'#d1495b', hill:'#7a3b2e', hill2:'#9c4a2f', cloud:'#ffe8c9',
+    ground:'#8a4b1f', dirt:'#5e3013', grass:'#d18f00', runner:['#7b1fa2','#ffffff','#1a237e','#ffd23f'],
+    critter:'#263238', critter2:'#546e7a', star:'#fff59d', heart:'#ff3b30'}
+};
+function pal(){ if(save.unlockEquip) return PAL.sunset; return settings.contrast ? PAL.contrast : PAL.normal; }
+
+var running = false, mode = 'endless', calm = false;
+var px = 36, py = 0, vy = 0, jumps = 0, onGround = false;
+var hearts = 3, distPx = 0, runStars = 0, runDj = 0, runHits = 0, runTime = 0, dashLeft = 60;
+var speed = 0, nextSpawnX = 0, worldX = 0, invulnUntil = 0, lastMile = 0, animT = 0;
+var grounds = [], critters = [], starsArr = [], trail = [];
+var PX_PER_M = 10;
+
+function speedNow(){
+  var base = 55 + Math.min(75, runTime * 0.9); /* 55 -> 130 px/s over ~83 s */
+  return calm ? base * 0.55 : base;
+}
+function resetWorld(){
+  grounds = [{x:-40, w:300}]; critters = []; starsArr = []; trail = [];
+  nextSpawnX = 240; worldX = 0;
+}
+function spawnChunk(atX){
+  var r = Math.random();
+  if(r < 0.30){ /* gap: no ground for gw px, then a segment that ends exactly at the next chunk */
+    var gw = 26 + Math.random()*20, glen = 150 + Math.random()*120;
+    grounds.push({x: atX + gw, w: glen});
+    return atX + gw + glen;
+  }
+  var kind = r < 0.58 ? 'critter' : (r < 0.82 ? 'stars' : 'mix');
+  var len = 190 + Math.random()*80;
+  grounds.push({x: atX, w: len});
+  if(kind === 'critter' || kind === 'mix'){
+    var fly = Math.random() < 0.3;
+    critters.push({x: atX + 60 + Math.random()*50, y: fly ? GROUND_Y-26 : GROUND_Y-11, fly:fly, ph: Math.random()*6.28, hit:false});
+  }
+  if(kind === 'stars' || kind === 'mix'){
+    var n = 3 + Math.floor(Math.random()*3), baseY = GROUND_Y - 12 - Math.random()*30;
+    for(var i=0;i<n;i++) starsArr.push({x: atX + 30 + i*13, y: baseY + Math.abs(i-(n-1)/2)*3, got:false});
+  }
+  return atX + len;
+}
+function groundAt(x){
+  for(var i=0;i<grounds.length;i++){ var g = grounds[i]; if(x >= g.x && x <= g.x + g.w) return true; }
+  return false;
+}
+
+function startRun(){
+  rollPeriods();
+  running = true; hearts = 3; distPx = 0; runStars = 0; runDj = 0; runHits = 0;
+  runTime = 0; dashLeft = 60; lastMile = 0; px = 36; py = GROUND_Y - 14; vy = 0; jumps = 0;
+  resetWorld();
+  document.getElementById('startbtn').textContent = '↻ Restart run';
+  hideNote(); startMusic(); hudAll();
+  speak(mode === 'dash' ? 'Dash started. Sixty seconds.' : 'Run started.');
+}
+function endRun(why){
+  if(!running) return;
+  running = false; stopMusic();
+  var m = Math.floor(distPx / PX_PER_M), s = save.stats;
+  s.runs += 1; s.distance += m; s.stars += runStars; s.djumps += runDj;
+  if(m > s.bestRun) s.bestRun = m;
+  if(runStars > s.bestStarsRun) s.bestStarsRun = runStars;
+  if(runDj > s.bestDjRun) s.bestDjRun = runDj;
+  if(runDj === 0 && m > s.bestNoDjRun) s.bestNoDjRun = m;
+  if(mode === 'dash' && m > s.bestDashDist) s.bestDashDist = m;
+  var clean = runHits === 0;
+  if(clean){ s.noHitRuns += 1; if(m >= 300) s.cleanLong = true; }
+  var d = save.day, w = save.week;
+  [d,w].forEach(function(p){ p.runs += 1; p.distance += m; p.stars += runStars; p.djumps += runDj;
+    if(m > p.bestRun) p.bestRun = m; if(clean && m >= 150) p.noHitRuns += 1; });
+  persist();
+  var newGoals = checkGoals();
+  showNote(why === 'time' ? '⏰ Time!' : 'Run over',
+    'You covered ' + m + ' m and gathered ' + runStars + ' ★.',
+    'Best run: ' + s.bestRun + ' m · All-time stars: ' + s.stars + ' ★');
+  speak('Run over. ' + m + ' metres, ' + runStars + ' stars.' +
+    (newGoals.length ? ' Goal finished: ' + newGoals.join(', ') + '.' : ''));
+  hudAll();
+}
+function doJump(){
+  if(!running) return;
+  audioOn();
+  if(onGround){ vy = -268; jumps = 1; blip(300, 620, 0.12, 'square', 0.05); }
+  else if(jumps === 1){ vy = -245; jumps = 2; runDj++; blip(420, 840, 0.12, 'square', 0.05); spawnPuff(); }
+}
+function spawnPuff(){ trail.push({x:px+3, y:py+13, life:0.35, star:false}); }
+
+function step(dt){
+  if(!running) return;
+  runTime += dt;
+  if(mode === 'dash'){ dashLeft -= dt; if(dashLeft <= 0){ dashLeft = 0; endRun('time'); return; } }
+  speed = speedNow();
+  var dx = speed * dt;
+  worldX += dx; distPx += dx;
+  /* spawn ahead */
+  while(nextSpawnX < worldX + W + 160){ nextSpawnX = spawnChunk(nextSpawnX); }
+  /* physics */
+  vy += 640 * dt; py += vy * dt;
+  var footX = px + 4;
+  var standing = groundAt(worldX + footX);
+  if(standing && py + 14 >= GROUND_Y && vy >= 0){ py = GROUND_Y - 14; vy = 0; onGround = true; jumps = 0; }
+  else onGround = false;
+  if(py > H + 10){ endRun('fell'); return; }
+  /* critters */
+  var now = performance.now();
+  for(var i=critters.length-1;i>=0;i--){
+    var c = critters[i], cx = c.x - worldX;
+    if(cx < -24){ critters.splice(i,1); continue; }
+    if(!c.hit && invulnUntil < now && cx > px-9 && cx < px+11 && py+14 > c.y && py < c.y+11){
+      c.hit = true; hearts--; runHits++;
+      invulnUntil = now + 1200;
+      blip(160, 60, 0.25, 'sawtooth', 0.06);
+      speak('Ouch. ' + hearts + (hearts === 1 ? ' heart' : ' hearts') + ' left.');
+      hudHearts();
+      if(hearts <= 0){ endRun('hearts'); return; }
+    }
+  }
+  /* stars */
+  for(var j=starsArr.length-1;j>=0;j--){
+    var st = starsArr[j], sx = st.x - worldX;
+    if(sx < -12){ starsArr.splice(j,1); continue; }
+    if(!st.got && sx > px-6 && sx < px+13 && st.y > py-8 && st.y < py+18){
+      st.got = true; runStars++; blip(880, 1320, 0.09, 'square', 0.045); hudStars();
+    }
+  }
+  /* trail (golden trail cosmetic) */
+  if(save.unlockEquip && onGround && Math.random() < 0.5) trail.push({x:px+1, y:py+12, life:0.4, star:true});
+  for(var k=trail.length-1;k>=0;k--){ trail[k].life -= dt; if(trail[k].life <= 0) trail.splice(k,1); }
+  /* milestones */
+  var mNow = Math.floor(distPx / PX_PER_M);
+  if(mNow >= lastMile + 250){ lastMile += 250; speak(lastMile + ' metres.'); }
+  hudDist();
+  if(mode === 'dash') hudTime();
+}
+
+/* ---------- pixel drawing ---------- */
+function R(x,y,w,h,c){ ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+var RUNNER_MAP = [
+  "..hhhh..",
+  ".hhhhhh.",
+  "..ffff..",
+  ".tttttt.",
+  "tattttat",
+  "..tttt..",
+  "..l..l..",
+  ".l....l."];
+function drawRunner(x, y, frame, P){
+  var cols = {'h':P.runner[3], 'f':'#f8c890', 't':P.runner[0], 'a':'#f8c890', 'l':P.runner[2]};
+  for(var r=0;r<RUNNER_MAP.length;r++) for(var c=0;c<8;c++){
+    var ch = RUNNER_MAP[r][c]; if(ch === '.') continue;
+    if(r >= 6){ /* legs animate */
+      if(frame === 0 && ((r===6&&c<4)||(r===7&&c>=4))) continue;
+      if(frame === 1 && ((r===6&&c>=4)||(r===7&&c<4))) continue;
+    }
+    R(x+c, y+r*1.75, 1, 1.75, cols[ch]);
+  }
+  R(x+2, y+14, 6, 1, P.runner[1]); /* shoe line */
+}
+function drawStar(x, y, c){
+  R(x+2,y,2,6,c); R(x,y+2,6,2,c); R(x+1,y+1,4,4,c);
+}
+function drawCritter(c, sx, P){
+  var bob = c.fly ? Math.sin(animT*6 + c.ph)*2 : 0, y = c.y + bob;
+  if(c.fly){ /* bat — wings out, unmistakably not a star */
+    R(sx-3, y+2, 4, 2, P.critter2); R(sx+7, y+2, 4, 2, P.critter2);
+    R(sx+1, y, 6, 8, P.critter); R(sx+2, y+2, 1, 1, '#fff'); R(sx+5, y+2, 1, 1, '#fff');
+    R(sx+3, y+6, 1, 2, '#fff'); R(sx+5, y+6, 1, 2, '#fff');
+  } else { /* spiky walker — round with spikes and feet */
+    R(sx+1, y, 8, 8, P.critter); R(sx, y+3, 10, 4, P.critter);
+    R(sx+1, y-2, 1, 2, P.critter2); R(sx+4, y-2, 1, 2, P.critter2); R(sx+7, y-2, 1, 2, P.critter2);
+    R(sx+3, y+3, 1, 1, '#fff'); R(sx+6, y+3, 1, 1, '#fff');
+    R(sx+1, y+8, 2, 2, P.critter2); R(sx+7, y+8, 2, 2, P.critter2);
+  }
+  if(c.hit){ R(sx, y-4, 10, 1, '#ffffff'); }
+}
+function draw(){
+  var P = pal();
+  R(0,0,W,54,P.sky); R(0,54,W,58,P.sky2);
+  R(196,10,14,14,'#ffe45e'); R(193,13,20,8,'#ffe45e'); /* blocky sun */
+  var par = (settings.motion && !calm) ? 1 : 0;
+  var cx1 = 240 - ((worldX*0.15*par) % 300), cx2 = 240 - ((worldX*0.15*par + 150) % 300);
+  R(cx1, 18, 22, 5, P.cloud); R(cx1+5, 14, 12, 4, P.cloud);
+  R(cx2, 30, 16, 4, P.cloud);
+  var hx = -((worldX*0.35*par) % 120);
+  for(var i=-1;i<4;i++){ var bx = hx + i*120;
+    R(bx, 88, 60, 24, P.hill); R(bx+14, 78, 34, 10, P.hill); R(bx+70, 94, 44, 18, P.hill2); }
+  /* ground segments */
+  for(var g=0; g<grounds.length; g++){
+    var gr = grounds[g], sx = gr.x - worldX;
+    if(sx + gr.w < 0 || sx > W) continue;
+    R(sx, GROUND_Y, gr.w, 4, P.grass); R(sx, GROUND_Y+4, gr.w, H-GROUND_Y-4, P.ground);
+    R(sx, GROUND_Y+10, gr.w, 3, P.dirt); R(sx+8, GROUND_Y+17, 12, 2, P.dirt);
+  }
+  /* trail + puffs */
+  for(var t=0;t<trail.length;t++){ var tr = trail[t];
+    if(tr.star) drawStar(tr.x-2, tr.y-2, P.star); else R(tr.x, tr.y, 3, 2, '#ffffff'); }
+  /* stars */
+  for(var s=0;s<starsArr.length;s++){ var st2 = starsArr[s]; if(st2.got) continue;
+    var sx2 = st2.x - worldX; if(sx2 < -8 || sx2 > W+8) continue; drawStar(sx2, st2.y, P.star); }
+  /* critters */
+  for(var c=0;c<critters.length;c++){ var cr = critters[c], sx3 = cr.x - worldX;
+    if(sx3 < -16 || sx3 > W+16) continue; drawCritter(cr, sx3, P); }
+  /* runner (blink while invulnerable) */
+  var blink = running && performance.now() < invulnUntil && Math.floor(performance.now()/120) % 2 === 0;
+  if(!blink) drawRunner(px, py, Math.floor(animT*8) % 2, P);
+  if(!running && !started){ /* idle attract: runner stands on grass */
+    drawRunner(px, GROUND_Y-14, 0, P);
+  }
+}
+
+var started = false, lastTs = 0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  var dt = Math.min(0.05, (ts - lastTs)/1000 || 0.016); lastTs = ts;
+  animT += dt;
+  if(running) step(dt);
+  draw();
+}
+
+/* ---------- HUD ---------- */
+function el(id){ return document.getElementById(id); }
+function hudHearts(){ el('hudhearts').textContent = hearts > 0 ? '❤'.repeat(hearts) + '🖤'.repeat(3-hearts) : '🖤🖤🖤';
+  el('hudhearts').setAttribute('aria-label', hearts + ' hearts left'); }
+function hudDist(){ el('huddist').textContent = Math.floor(distPx / PX_PER_M) + ' m'; }
+function hudStars(){ el('hudstars').textContent = runStars; }
+function hudTime(){ el('hudtime').textContent = Math.ceil(dashLeft); }
+function hudTokens(){ el('hudtokens').textContent = walletBalance(); }
+function hudBest(){ el('hudbest').textContent = (mode === 'dash' ? save.stats.bestDashDist : save.stats.bestRun) + ' m'; }
+function hudAll(){ hudHearts(); hudDist(); hudStars(); hudTime(); hudTokens(); hudBest();
+  el('hudmode').textContent = mode === 'dash' ? '60s Dash' : 'Endless';
+  el('hudclock').style.display = mode === 'dash' ? '' : 'none'; }
+function showNote(h, p, p2){
+  el('bignote-h').textContent = h; el('bignote-p').textContent = p; el('bignote-p2').textContent = p2 || '';
+  el('bignote').style.display = 'flex';
+}
+function hideNote(){ el('bignote').style.display = 'none'; }
+
+/* ---------- goals checking ---------- */
+function checkGoals(){
+  var s = save.stats, newly = [];
+  STANDING.forEach(function(g){
+    if(save.goals[g.id]) return;
+    var pr = g.prog(s);
+    if(pr[0] >= pr[1]){
+      save.goals[g.id] = true;
+      var bal = grantTokens(g.grant);
+      newly.push(g.name);
+      toast('🏆 Goal finished: ' + g.name + ' — +' + g.grant + ' tokens (wallet: ' + bal + ')');
+    }
+  });
+  /* daily / weekly completion flags (no tokens; counted in their own lists) */
+  todaysGoals().forEach(function(g){ var pr = g.prog(save.day);
+    if(pr[0] >= pr[1] && !save.dayDone[g.id]){ save.dayDone[g.id] = true; toast('☀️ Today: ' + g.name + ' done ✓'); } });
+  thisWeeksGoals().forEach(function(g){ var pr = g.prog(save.week);
+    if(pr[0] >= pr[1] && !save.weekDone[g.id]){ save.weekDone[g.id] = true; toast('🗓️ This week: ' + g.name + ' done ✓'); } });
+  persist(); renderRewards();
+  return newly;
+}
+
+/* ---------- rewards window ---------- */
+function goalRow(g, done, prog, grant){
+  var li = document.createElement('li'); if(done) li.className = 'done';
+  var right = grant ? '<span class="grant">+' + grant + ' tokens</span>'
+                    : '<span class="prog">' + prog[0] + ' / ' + prog[1] + '</span>';
+  if(done) right = grant ? '<span class="grant">+' + grant + ' tokens ✓</span>' : '<span class="prog">done ✓</span>';
+  li.innerHTML = '<span class="tick' + (done ? '' : ' no') + '">' + (done ? '✓' : '·') + '</span>' +
+    '<span><span class="gname"></span><span class="gcond"></span></span>' + right;
+  li.querySelector('.gname').textContent = g.name;
+  li.querySelector('.gcond').textContent = g.cond;
+  return li;
+}
+function renderRewards(){
+  var s = save.stats;
+  var sl = el('standinglist'); sl.innerHTML = '';
+  var doneCount = 0;
+  STANDING.forEach(function(g){ var d = !!save.goals[g.id]; if(d) doneCount++;
+    sl.appendChild(goalRow(g, d, g.prog(s), g.grant)); });
+  var dl = el('dailylist'); dl.innerHTML = '';
+  todaysGoals().forEach(function(g){ var pr = g.prog(save.day);
+    dl.appendChild(goalRow(g, pr[0] >= pr[1], pr, 0)); });
+  var wl = el('weeklylist'); wl.innerHTML = '';
+  thisWeeksGoals().forEach(function(g){ var pr = g.prog(save.week);
+    wl.appendChild(goalRow(g, pr[0] >= pr[1], pr, 0)); });
+  var up = UNLOCK.prog(s), unlocked = up[0] >= up[1];
+  var ll = el('lookslist'); ll.innerHTML = '';
+  var li = goalRow(UNLOCK, unlocked, up, 0);
+  if(unlocked){
+    var b = document.createElement('button'); b.style.minHeight = '34px'; b.style.padding = '3px 10px'; b.style.fontSize = '12.5px';
+    b.textContent = save.unlockEquip ? 'Equipped ✓ (tap to take off)' : 'Equip';
+    if(save.unlockEquip) b.className = 'on';
+    b.addEventListener('click', function(){ save.unlockEquip = !save.unlockEquip; persist(); renderRewards(); draw(); });
+    li.appendChild(b);
+  }
+  ll.appendChild(li);
+  var total = STANDING.length + 1, done = doneCount + (unlocked ? 1 : 0);
+  var pct = Math.round(done / total * 100);
+  el('sheetline').textContent = done + ' of ' + total + ' — ' + pct + '%';
+  el('sheetbar').style.width = pct + '%';
+  el('sheetcomp').textContent = 'This sheet counts ' + STANDING.length + ' goals + 1 look = ' + total +
+    ' standing items. Today and This week have their own lists and never enter this count.';
+  el('sheettokens').textContent = 'Tokens in the shared wallet: ' + walletBalance() +
+    '. Goal grants are printed on each goal above.';
+}
+
+/* ---------- controls ---------- */
+el('jumpbtn').addEventListener('pointerdown', function(e){ e.preventDefault(); if(!running){ startRun(); } doJump(); });
+cv.addEventListener('pointerdown', function(e){ e.preventDefault(); if(!running){ return; } doJump(); });
+document.addEventListener('keydown', function(e){
+  if(e.code === 'Space' || e.code === 'ArrowUp'){ e.preventDefault(); if(!running) startRun(); else doJump(); }
+});
+el('startbtn').addEventListener('click', function(){ started = true; startRun(); });
+el('modebtn').addEventListener('click', function(){
+  mode = mode === 'endless' ? 'dash' : 'endless';
+  el('modebtn').textContent = 'Mode: ' + (mode === 'dash' ? '60s Dash' : 'Endless');
+  if(running) endRunSilent();
+  hudAll();
+});
+function endRunSilent(){ running = false; stopMusic(); resetWorld(); py = GROUND_Y-14; hideNote(); }
+el('calmbtn').addEventListener('click', function(){
+  calm = !calm;
+  el('calmbtn').textContent = '🐢 Calm: ' + (calm ? 'On' : 'Off');
+  el('calmbtn').setAttribute('aria-pressed', calm);
+  el('calmbtn').classList.toggle('on', calm);
+});
+el('rewardsbtn').addEventListener('click', function(){ rollPeriods(); renderRewards(); el('rewardsveil').classList.add('open'); });
+el('howbtn').addEventListener('click', function(){ el('howveil').classList.add('open'); });
+document.querySelectorAll('[data-close]').forEach(function(b){
+  b.addEventListener('click', function(){ el(b.getAttribute('data-close')).classList.remove('open'); });
+});
+document.querySelectorAll('.veil').forEach(function(v){
+  v.addEventListener('click', function(e){ if(e.target === v) v.classList.remove('open'); });
+});
+
+/* settings row */
+function bindSetting(id, key, after){
+  var b = el(id);
+  function paint(){ b.setAttribute('aria-pressed', settings[key]); b.classList.toggle('on', !!settings[key]); }
+  b.addEventListener('click', function(){ settings[key] = !settings[key]; saveSettings(); paint(); if(after) after(); });
+  paint();
+}
+bindSetting('set-contrast', 'contrast', draw);
+bindSetting('set-motion', 'motion', draw);
+bindSetting('set-sound', 'sound', function(){ if(!settings.sound) stopMusic(); else if(running) startMusic(); });
+bindSetting('set-voice', 'voice', null);
+
+/* canvas fit: largest 16:9-ish box inside the stage */
+function fitCanvas(){
+  var wrap = el('stagewrap'), r = wrap.getBoundingClientRect();
+  var scale = Math.min((r.width-8)/W, (r.height-8)/H);
+  scale = Math.max(1, Math.floor(scale * 2) / 2);
+  cv.style.width = (W*scale) + 'px'; cv.style.height = (H*scale) + 'px';
+}
+window.addEventListener('resize', fitCanvas);
+
+/* boot */
+resetWorld(); py = GROUND_Y - 14;
+hudAll(); renderRewards(); fitCanvas();
+showNote('Ready?', 'Tap ▶ Start run, then tap to jump — twice in the air for a double jump.', 'Best run: ' + save.stats.bestRun + ' m');
+requestAnimationFrame(function(ts){ lastTs = ts; requestAnimationFrame(loop); setTimeout(fitCanvas, 60); });
+
+/* test handle */
+window.__pr = {
+  get running(){ return running; }, get hearts(){ return hearts; },
+  get distM(){ return Math.floor(distPx / PX_PER_M); }, get runStars(){ return runStars; },
+  get speed(){ return speed; }, get mode(){ return mode; },
+  save: save, settings: settings, wallet: walletBalance,
+  start: startRun, jump: doJump, end: endRun,
+  setMode: function(m){ mode = m; hudAll(); },
+  setCalm: function(v){ calm = v; },
+  step: step
+};
+</script>
+</body>
+</html>
