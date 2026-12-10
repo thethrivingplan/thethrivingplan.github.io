@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="A fresh-record debate room: nothing said before the debate can be used in it. The live transcript is the only record.">
+<link rel="icon" href="data:,">
+<title>Fresh-Record Debate</title>
+<style>
+:root{
+  --bg:#eef1f4;--panel:#ffffff;--panel2:#f2f5f8;--ink:#17212b;--muted:#465665;
+  --line:#b9c6d2;--accent:#14532d;--accent-ink:#ffffff;--gold:#7a5200;--gold-bg:#fff3cf;
+  --bad:#8b1e1e;--bad-bg:#fde8e8;--shadow:0 10px 28px rgba(15,30,45,.15);--radius:15px;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#0e141a;--panel:#18222c;--panel2:#202d39;--ink:#edf3f8;--muted:#b8c7d4;
+  --line:#415466;--accent:#7cc78d;--accent-ink:#0b1a10;--gold:#f0c969;--gold-bg:#332a12;
+  --bad:#ffb0b0;--bad-bg:#3a1717;--shadow:0 10px 28px rgba(0,0,0,.5);
+}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Iowan Old Style","Times New Roman",serif;height:100dvh;overflow:hidden}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;min-height:2.5rem}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding:8px 13px calc(8px + env(safe-area-inset-bottom,0px));gap:7px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
+h1{font-size:1.45rem;line-height:1.05;margin:0}
+.free{font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-size:.68rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;background:var(--gold-bg);color:var(--gold);border:1.5px solid var(--gold);padding:5px 9px;border-radius:999px;white-space:nowrap}
+.start{color:var(--ink);text-decoration:none;font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-size:.82rem;font-weight:800;background:var(--panel);border:1.5px solid var(--line);border-radius:999px;padding:7px 11px;white-space:nowrap}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+.screen{display:none;flex:1;min-height:0;flex-direction:column;gap:8px}
+.screen.on{display:flex}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:11px 12px;box-shadow:var(--shadow)}
+.rule{font-size:.98rem;line-height:1.42}
+.rule b{font-size:1.05rem}
+.small{font-size:.83rem;color:var(--muted);line-height:1.4}
+label{display:block;font-weight:700;margin:0 0 5px}
+textarea,input,select{width:100%;color:var(--ink);background:var(--panel2);border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;font-size:1rem}
+textarea{resize:none;line-height:1.35}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.choice,.btn{border:1.5px solid var(--line);background:var(--panel);color:var(--ink);border-radius:12px;padding:9px 8px;font-weight:700}
+.choice{text-align:left;line-height:1.25}
+.choice span{display:block;font-size:.78rem;color:var(--muted);font-weight:400;margin-top:3px}
+.choice[aria-pressed="true"]{border-color:var(--accent);background:var(--gold-bg)}
+.primary{width:100%;border:none;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-size:1rem;font-weight:850;padding:12px;min-height:3rem}
+.danger{color:var(--bad);border-color:var(--bad)}
+.msg{min-height:1.2rem;color:var(--bad);font-weight:700;font-size:.88rem}
+.spacer{flex:1}
+h2{margin:0;font-size:1.25rem}
+.person{display:grid;grid-template-columns:1fr 112px 42px;gap:6px;align-items:center}
+.person select{padding:9px 5px;font-size:.9rem}
+.icon{padding:6px;font-size:1.1rem}
+.phasebar{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.eyebrow{font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-size:.68rem;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#phaseName{font-size:1.25rem;font-weight:800;line-height:1.1}
+#timer{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:2rem;font-weight:800;line-height:1}
+#timer.out{color:var(--bad)}
+.timerbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:7px}
+.timerbtns button,.tools button{font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-size:.82rem;padding:7px 4px}
+.topicline{font-size:.92rem;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.record{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.record h2{font-size:1rem}
+#latest{min-height:0;overflow:hidden;margin-top:5px}
+.entry{border-top:1px solid var(--line);padding:6px 0;font-size:.9rem;line-height:1.35}
+.entry:first-child{border-top:none}
+.entry .meta{font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-size:.72rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.entry p{margin:2px 0 0}
+.entry.struck p{text-decoration:line-through}
+.tag{display:inline-block;background:var(--gold-bg);color:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:1px 7px;font-size:.7rem;font-weight:800}
+.tag.bad{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+blockquote{margin:5px 0;padding:6px 9px;border-left:4px solid var(--accent);background:var(--panel2);font-style:italic}
+#quoteChip{display:none;margin-bottom:6px}
+#quoteChip.on{display:block}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.nav{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.nav button{font-size:.86rem;padding:8px 4px}
+.overlay{position:fixed;inset:0;background:rgba(5,12,18,.62);z-index:50;display:none;align-items:center;justify-content:center;padding:12px}
+.overlay.open{display:flex}
+.sheet{background:var(--panel);color:var(--ink);border-radius:18px;width:100%;max-width:560px;max-height:calc(100dvh - 24px);display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.sheet header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px 9px;border-bottom:1px solid var(--line);flex:none}
+.sheet .body{overflow-y:auto;padding:12px 14px 15px;line-height:1.48}
+.sheet .body p{margin:0 0 10px}
+.sheet footer{padding:10px 14px;border-top:1px solid var(--line);display:grid;gap:7px;flex:none}
+.close{border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:999px;width:2.5rem;height:2.5rem;flex:none}
+.pick{width:100%;text-align:left;margin-bottom:7px;line-height:1.35}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.check{display:flex;gap:9px;align-items:flex-start;font-weight:700;line-height:1.35}
+.check input{width:22px;height:22px;flex:none;margin:0}
+#printArea{display:none}
+@media(max-height:760px){h1{font-size:1.2rem}.card{padding:8px 10px}.rule{font-size:.9rem}#timer{font-size:1.6rem}.entry{font-size:.84rem;padding:4px 0}}
+@media print{body{height:auto;overflow:visible;background:#fff;color:#000}.wrap,.overlay{display:none!important}#printArea{display:block;font-family:Georgia,serif;white-space:pre-wrap;line-height:1.5;padding:24px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><h1>Fresh-Record Debate</h1><span class="free">Free · Always free</span></div>
+    <a class="start" href="https://thethrivingplan.github.io/" aria-label="Start — back to the start page">🏠 Start</a>
+  </div>
+  <main>
+    <section class="screen" id="screen-setup" aria-labelledby="setupH">
+      <div class="card rule">
+        <b id="setupH">It is a debate, not a trial of somebody's history.</b><br>
+        Nothing anyone said before this debate can be used for or against them in it. Anything said <em>in this debate, and only in this debate,</em> can be. Nobody is assumed to think anything — each person is asked exactly what they think.
+      </div>
+      <div class="card">
+        <label for="topic">The exact topic or question</label>
+        <textarea id="topic" rows="3" placeholder="Example: Should our town keep the library open on Sundays?"></textarea>
+      </div>
+      <div class="grid2" role="group" aria-label="Debate format">
+        <button type="button" class="choice" id="fmtOpinion" aria-pressed="true">Opinion Debate<span>Each person says what they really think.</span></button>
+        <button type="button" class="choice" id="fmtAssigned" aria-pressed="false">Assigned-Side Debate<span>A side is a role, not a belief. Personal views may stay unstated.</span></button>
+      </div>
+      <div class="grid2">
+        <div><label for="turnMinutes">Time per turn</label>
+          <select id="turnMinutes"><option value="2">2 minutes</option><option value="3" selected>3 minutes</option><option value="5">5 minutes</option><option value="7">7 minutes</option></select></div>
+        <div><label for="moderator">Moderator (optional)</label><input id="moderator" autocomplete="off" placeholder="Chosen name"></div>
+      </div>
+      <p class="small" style="margin:0">Honest seam: this build works with people together on <b>one device</b>. Joining from separate devices is the next layer — it is not pretending to exist yet. No accounts, no profiles, no reputations. The current debate saves on this device only.</p>
+      <div class="msg" id="setupMsg" role="alert"></div>
+      <div class="spacer"></div>
+      <button type="button" class="btn" id="rulesBtn">Read the one rule in full</button>
+      <button type="button" class="primary" id="toPeople">Next: the debaters</button>
+    </section>
+
+    <section class="screen" id="screen-people" aria-labelledby="peopleH">
+      <div><h2 id="peopleH">Who is debating?</h2>
+      <p class="small">Chosen display names only. No profiles, parties, histories, reputations, or past debates come into the room. Teams are welcome: put people on Side A and Side B.</p></div>
+      <div class="card" id="peopleList" style="display:grid;gap:8px"></div>
+      <button type="button" class="btn" id="addPerson">+ Add a debater</button>
+      <p class="small" id="peopleHint" style="margin:0"></p>
+      <div class="msg" id="peopleMsg" role="alert"></div>
+      <div class="spacer"></div>
+      <div class="grid2"><button type="button" class="btn" id="backSetup">Back</button>
+      <button type="button" class="primary" id="toPositions">Ask each person</button></div>
+    </section>
+
+    <section class="screen" id="screen-positions" aria-labelledby="posH">
+      <div><div class="eyebrow" id="posCount"></div><h2 id="posH"></h2></div>
+      <div class="card"><div class="eyebrow">The exact question</div><p id="posTopic" style="margin:5px 0 0;line-height:1.4"></p></div>
+      <div class="card" id="roleCard" style="display:none"></div>
+      <div class="card">
+        <label for="positionText" id="positionLabel">Exactly what do you think?</label>
+        <textarea id="positionText" rows="6" placeholder="In your own words. This becomes the first line of your record in this debate."></textarea>
+        <div id="unstatedWrap" style="display:none;margin-top:10px">
+          <label class="check"><input type="checkbox" id="unstated"> Leave my personal view unstated. I am speaking for my assigned side only.</label>
+        </div>
+      </div>
+      <p class="small" style="margin:0">A person may clarify or change position during the debate. The transcript will show the movement — and only words said in this debate may be questioned.</p>
+      <div class="msg" id="posMsg" role="alert"></div>
+      <div class="spacer"></div>
+      <div class="grid2"><button type="button" class="btn" id="posBack">Back</button>
+      <button type="button" class="primary" id="posNext">Put it on the record</button></div>
+    </section>
+
+    <section class="screen" id="screen-debate" aria-labelledby="phaseName">
+      <div class="card" style="padding:9px 11px">
+        <div class="phasebar">
+          <div><div class="eyebrow" id="phaseCount"></div><div id="phaseName"></div><div class="small" id="turnLine"></div></div>
+          <div id="timer" role="timer" aria-label="Turn timer">3:00</div>
+        </div>
+        <div class="timerbtns">
+          <button type="button" class="btn" id="timerToggle">▶ Start</button>
+          <button type="button" class="btn" id="timerReset">Reset time</button>
+          <button type="button" class="btn" id="nextSpeaker">Next speaker</button>
+        </div>
+      </div>
+      <div class="topicline"><b>Question:</b> <span id="debateTopic"></span></div>
+      <div class="card record">
+        <h2>The record <span class="small">— this transcript is the only record</span></h2>
+        <div id="latest" aria-live="polite"></div>
+      </div>
+      <div class="card" style="padding:9px 11px">
+        <div id="quoteChip"></div>
+        <div style="display:grid;grid-template-columns:128px 1fr;gap:6px">
+          <div><label class="sr" for="speaker">Speaker</label><select id="speaker"></select></div>
+          <div><label class="sr" for="composer">Statement for the transcript</label>
+          <textarea id="composer" rows="2" placeholder="Say it, then put the exact words on the record…"></textarea></div>
+        </div>
+        <button type="button" class="primary" id="addLine" style="margin-top:7px;min-height:2.7rem;padding:9px">Add to the record</button>
+      </div>
+      <div class="tools">
+        <button type="button" class="btn" id="quoteBtn">❝ Quote</button>
+        <button type="button" class="btn" id="evidenceBtn">Evidence</button>
+        <button type="button" class="btn" id="objectBtn">Object</button>
+        <button type="button" class="btn" id="clarifyBtn">Clarify / change</button>
+      </div>
+      <div class="nav">
+        <button type="button" class="btn" id="transcriptBtn">Full transcript</button>
+        <button type="button" class="btn" id="nextPhase">Next phase →</button>
+        <button type="button" class="btn" id="finishBtn">Finish &amp; judge</button>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-judging" aria-labelledby="judgeH">
+      <div><h2 id="judgeH">Judging — this debate only</h2>
+      <p class="small">Judge the arguments actually made in this room: Did they answer the exact question? Was evidence introduced live, with its source? Did they answer the other side's actual words? History, identity, reputation, and assumed beliefs count for nothing here.</p></div>
+      <div class="card">
+        <label for="winner">Decision</label><select id="winner"></select>
+        <label for="judgeNotes" style="margin-top:10px">Notes, tied to lines in the transcript</label>
+        <textarea id="judgeNotes" rows="5" placeholder="Example: Line 7 answered the question directly; line 11 never answered line 9."></textarea>
+        <button type="button" class="primary" id="saveJudging" style="margin-top:9px">Save the decision to the record</button>
+      </div>
+      <div class="grid3">
+        <button type="button" class="btn" id="copyBtn">Copy transcript</button>
+        <button type="button" class="btn" id="downloadBtn">Download</button>
+        <button type="button" class="btn" id="printBtn">Print</button>
+      </div>
+      <button type="button" class="btn" id="judgeTranscript">Read the full transcript</button>
+      <div class="msg" id="judgeMsg" role="status" style="color:var(--accent)"></div>
+      <div class="spacer"></div>
+      <div class="grid2"><button type="button" class="btn" id="backDebate">Back to debate</button>
+      <button type="button" class="btn danger" id="freshBtn">Start completely fresh</button></div>
+    </section>
+  </main>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet">
+    <header><h2 id="sheetTitle"></h2><button type="button" class="close" id="sheetClose" aria-label="Close window">✕</button></header>
+    <div class="body" id="sheetBody"></div>
+    <footer id="sheetFoot"></footer>
+  </div>
+</div>
+<div class="sr" aria-live="polite" id="live"></div>
+<pre id="printArea"></pre>
+
+<script>
+(function(){
+"use strict";
+var KEY="fresh-record-debate-v1";
+var PHASES=[
+ {name:"Opening",help:"Each person makes their case."},
+ {name:"Questions",help:"Cross-examination. Ask about words said in this debate."},
+ {name:"Rebuttal",help:"Answer the other side's actual words."},
+ {name:"Closing",help:"Last words. Nothing new needs to be assumed."}
+];
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function uid(){return "e"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function fresh(){return{screen:"setup",topic:"",format:"opinion",turnMinutes:3,moderator:"",
+ people:[{id:uid(),name:"",side:""},{id:uid(),name:"",side:""}],
+ positionIndex:0,phase:0,speaker:0,seconds:180,entries:[],quoteId:null,winner:"",judgeNotes:"",judged:false}}
+var S;
+try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
+if(!S.people||!S.entries)S=fresh();
+var running=false,tick=null,lastFocus=null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function say(t){$("live").textContent=t}
+function sideName(s){return s==="A"?"Side A":s==="B"?"Side B":""}
+function who(p){return p?p.name+(p.side?" ("+sideName(p.side)+")":""):"Moderator"}
+function addEntry(e){e.id=e.id||uid();e.n=S.entries.length+1;if(!e.phase)e.phase=PHASES[S.phase]?PHASES[S.phase].name:"";e.at=new Date().toISOString();S.entries.push(e);save();return e}
+function show(screen){S.screen=screen;save();
+ ["setup","people","positions","debate","judging"].forEach(function(x){$("screen-"+x).classList.toggle("on",x===screen)});
+ if(screen==="setup")renderSetup(); if(screen==="people")renderPeople();
+ if(screen==="positions")renderPosition(); if(screen==="debate")renderDebate();
+ if(screen==="judging")renderJudging();
+ window.scrollTo(0,0);
+}
+function renderSetup(){
+ $("topic").value=S.topic;$("turnMinutes").value=String(S.turnMinutes);$("moderator").value=S.moderator;
+ $("fmtOpinion").setAttribute("aria-pressed",S.format==="opinion");
+ $("fmtAssigned").setAttribute("aria-pressed",S.format==="assigned");
+}
+function setFormat(f){S.format=f;
+ if(f==="assigned")S.people.forEach(function(p,i){if(!p.side)p.side=i%2?"B":"A"});
+ save();renderSetup()}
+$("fmtOpinion").onclick=function(){setFormat("opinion")};
+$("fmtAssigned").onclick=function(){setFormat("assigned")};
+["topic","moderator"].forEach(function(id){$(id).addEventListener("input",function(){S[id]=$(id).value;save()})});
+$("turnMinutes").onchange=function(){S.turnMinutes=+this.value;S.seconds=S.turnMinutes*60;save()};
+$("toPeople").onclick=function(){
+ S.topic=$("topic").value.trim();S.moderator=$("moderator").value.trim();S.turnMinutes=+$("turnMinutes").value;
+ if(!S.topic){$("setupMsg").textContent="Write the exact topic or question first.";$("topic").focus();return}
+ $("setupMsg").textContent="";S.seconds=S.turnMinutes*60;show("people")};
+$("rulesBtn").onclick=function(){openSheet("The one rule",
+ "<p><b>Nothing a person has ever said in the past can be used against them in this debate.</b></p>"+
+ "<p>Anything said in this debate — and only in this debate — can and will be used for or against them in this debate.</p>"+
+ "<p>Nobody may be assumed to think one way or the other. Each person is asked exactly what they think about the topic, and the debate starts fresh from what is actually said in the room.</p>"+
+ "<p><b>Evidence about the topic</b> may be introduced live, with its source. A participant's history, reputation, identity, and assumed beliefs stay outside the record.</p>"+
+ "<p>If outside material is brought in, anyone may raise an <b>“Outside the record”</b> objection. The moderator sustains or overrules it. Sustained material is visibly struck; the ruling itself stays.</p>"+
+ "<p>Changing your mind is allowed. The transcript shows the movement.</p>"+
+ "<p class='small'>These are just on paper for now. What we could turn them into — who knows. This build is one device; separate devices are the next layer.</p>",[])};
+function renderPeople(){
+ var box=$("peopleList");box.innerHTML="";
+ S.people.forEach(function(p,i){
+  var row=document.createElement("div");row.className="person";
+  var opts=(S.format==="assigned"?"":'<option value="">No team</option>')+
+   '<option value="A">Side A</option><option value="B">Side B</option>';
+  row.innerHTML='<div><label class="sr" for="name'+i+'">Debater '+(i+1)+' chosen name</label>'+
+   '<input id="name'+i+'" autocomplete="off" placeholder="Chosen name '+(i+1)+'" value="'+esc(p.name)+'"></div>'+
+   '<div><label class="sr" for="side'+i+'">Debater '+(i+1)+' side</label><select id="side'+i+'">'+opts+'</select></div>'+
+   '<button type="button" class="btn icon" aria-label="Remove debater '+(i+1)+'" '+(S.people.length<=2?"disabled":"")+'>✕</button>';
+  box.appendChild(row);
+  row.querySelector("select").value=p.side||(S.format==="assigned"?(i%2?"B":"A"):"");
+  p.side=row.querySelector("select").value;
+  row.querySelector("input").addEventListener("input",function(){p.name=this.value;save()});
+  row.querySelector("select").addEventListener("change",function(){p.side=this.value;save()});
+  row.querySelector("button").onclick=function(){S.people.splice(i,1);save();renderPeople()};
+ });
+ $("addPerson").disabled=S.people.length>=4;
+ $("peopleHint").textContent=S.format==="assigned"
+  ?"Assigned sides are roles, not beliefs. At least one person belongs on each side. Up to four debaters on one device."
+  :"Teams are optional in an opinion debate. Up to four debaters on one device.";
+}
+$("addPerson").onclick=function(){if(S.people.length<4){S.people.push({id:uid(),name:"",side:S.format==="assigned"?(S.people.length%2?"B":"A"):""});save();renderPeople()}};
+$("backSetup").onclick=function(){show("setup")};
+$("toPositions").onclick=function(){
+ S.people.forEach(function(p){p.name=p.name.trim()});
+ if(S.people.some(function(p){return !p.name})){$("peopleMsg").textContent="Every debater needs a chosen name.";return}
+ var names=S.people.map(function(p){return p.name.toLowerCase()});
+ if(new Set(names).size!==names.length){$("peopleMsg").textContent="Chosen names need to be different, so the transcript stays clear.";return}
+ if(S.format==="assigned"&&(!S.people.some(function(p){return p.side==="A"})||!S.people.some(function(p){return p.side==="B"}))){
+  $("peopleMsg").textContent="An assigned-side debate needs at least one person on each side.";return}
+ $("peopleMsg").textContent="";S.positionIndex=0;show("positions")};
+function renderPosition(){
+ var p=S.people[S.positionIndex];if(!p){show("debate");return}
+ $("posCount").textContent="Asked fresh · person "+(S.positionIndex+1)+" of "+S.people.length;
+ $("posH").textContent=p.name+", exactly what do you think?";
+ $("posTopic").textContent=S.topic;
+ var assigned=S.format==="assigned";
+ $("roleCard").style.display=assigned?"block":"none";
+ $("unstatedWrap").style.display=assigned?"block":"none";
+ if(assigned)$("roleCard").innerHTML="<b>Assigned role: "+esc(sideName(p.side))+".</b><br><span class='small'>The role is not your personal belief, and nobody may treat it as one.</span>";
+ $("positionLabel").textContent=assigned?"Your personal view — only if you want it on the record":"Exactly what do you think?";
+ var old=S.entries.filter(function(e){return e.type==="position"&&e.speakerId===p.id})[0];
+ $("positionText").value=old&&!old.unstated?old.text:"";
+ $("unstated").checked=!!(old&&old.unstated);
+ $("positionText").disabled=$("unstated").checked;
+ $("posNext").textContent=S.positionIndex===S.people.length-1?"Open the debate":"Put it on the record";
+}
+$("unstated").onchange=function(){$("positionText").disabled=this.checked};
+$("posBack").onclick=function(){if(S.positionIndex>0){S.positionIndex--;save();renderPosition()}else show("people")};
+$("posNext").onclick=function(){
+ var p=S.people[S.positionIndex],unstated=S.format==="assigned"&&$("unstated").checked;
+ var text=unstated?"Personal view unstated. Speaking for the assigned side only.":$("positionText").value.trim();
+ if(!text){$("posMsg").textContent=S.format==="assigned"?"Say your personal view, or choose to leave it unstated.":"Say exactly what you think — even “I don't know yet” is an honest position.";return}
+ $("posMsg").textContent="";
+ S.entries=S.entries.filter(function(e){return !(e.type==="position"&&e.speakerId===p.id)});
+ S.entries.forEach(function(e,i){e.n=i+1});
+ addEntry({type:"position",speakerId:p.id,speakerName:who(p),text:text,unstated:unstated,phase:"Asked fresh"});
+ p.currentView=text;
+ if(S.positionIndex<S.people.length-1){S.positionIndex++;save();renderPosition()}
+ else{S.phase=0;S.speaker=0;S.seconds=S.turnMinutes*60;
+  if(!S.entries.some(function(e){return e.type==="phase"&&e.text==="Opening"}))addEntry({type:"phase",speakerName:S.moderator||"Moderator",text:"Opening"});
+  show("debate")}
+};
+function fmtTime(s){s=Math.max(0,s);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function renderTimer(){$("timer").textContent=fmtTime(S.seconds);$("timer").classList.toggle("out",S.seconds<=0);
+ $("timerToggle").textContent=running?"⏸ Pause":"▶ Start"}
+function stopTimer(){running=false;if(tick)clearInterval(tick);tick=null;renderTimer();save()}
+$("timerToggle").onclick=function(){
+ if(running){stopTimer();return}
+ if(S.seconds<=0)S.seconds=S.turnMinutes*60;
+ running=true;renderTimer();
+ tick=setInterval(function(){S.seconds--;if(S.seconds<=0){S.seconds=0;stopTimer();say("Time. The turn timer has finished.")}renderTimer();save()},1000);
+};
+$("timerReset").onclick=function(){stopTimer();S.seconds=S.turnMinutes*60;save();renderTimer()};
+function entryHTML(e){
+ var labels={position:"Asked fresh",statement:"Statement",evidence:"Evidence",objection:"Objection",ruling:"Ruling",clarification:"Clarifies / changes",phase:"Phase",judging:"Decision"};
+ var h='<div class="entry'+(e.struck?" struck":"")+'"><div class="meta">Line '+e.n+" · "+esc(labels[e.type]||e.type)+" · "+esc(e.speakerName||"")+
+  (e.struck?' <span class="tag bad">Struck — outside the record</span>':"")+"</div>";
+ if(e.quote)h+="<blockquote>Line "+e.quote.n+" — "+esc(e.quote.speakerName)+": “"+esc(e.quote.text)+"”</blockquote>";
+ h+="<p>"+esc(e.text)+"</p>";
+ if(e.source)h+='<p class="small"><b>Source:</b> '+esc(e.source)+"</p>";
+ return h+"</div>";
+}
+function renderDebate(){
+ $("phaseCount").textContent="Phase "+(S.phase+1)+" of "+PHASES.length;
+ $("phaseName").textContent=PHASES[S.phase].name;
+ $("turnLine").textContent=PHASES[S.phase].help+" Turn: "+who(S.people[S.speaker]);
+ $("debateTopic").textContent=S.topic;
+ var sel=$("speaker");sel.innerHTML=S.people.map(function(p,i){return '<option value="'+i+'">'+esc(who(p))+"</option>"}).join("");
+ sel.value=String(S.speaker);
+ $("latest").innerHTML=S.entries.slice(-4).map(entryHTML).join("")||'<p class="small">Nothing yet.</p>';
+ var q=S.entries.filter(function(e){return e.id===S.quoteId})[0];
+ $("quoteChip").className=q?"on":"";
+ $("quoteChip").innerHTML=q?'<blockquote>Answering line '+q.n+" — "+esc(q.speakerName)+": “"+esc(q.text)+'” <button type="button" class="btn" id="clearQuote" style="min-height:2rem;padding:3px 9px">Clear</button></blockquote>':"";
+ if(q)$("clearQuote").onclick=function(){S.quoteId=null;save();renderDebate()};
+ $("nextPhase").disabled=S.phase>=PHASES.length-1;
+ $("nextPhase").textContent=S.phase>=PHASES.length-1?"Last phase":"Next phase →";
+ renderTimer();
+}
+$("speaker").onchange=function(){S.speaker=+this.value;save();renderDebate()};
+$("nextSpeaker").onclick=function(){stopTimer();S.speaker=(S.speaker+1)%S.people.length;S.seconds=S.turnMinutes*60;save();renderDebate();say("Turn: "+who(S.people[S.speaker]))};
+$("nextPhase").onclick=function(){if(S.phase>=PHASES.length-1)return;stopTimer();S.phase++;S.speaker=0;S.seconds=S.turnMinutes*60;
+ addEntry({type:"phase",speakerName:S.moderator||"Moderator",text:PHASES[S.phase].name});renderDebate();say(PHASES[S.phase].name)};
+$("addLine").onclick=function(){
+ var text=$("composer").value.trim();if(!text){$("composer").focus();return}
+ var p=S.people[S.speaker],q=S.entries.filter(function(e){return e.id===S.quoteId})[0];
+ addEntry({type:"statement",speakerId:p.id,speakerName:who(p),text:text,
+  quote:q?{id:q.id,n:q.n,speakerName:q.speakerName,text:q.text}:null});
+ S.quoteId=null;$("composer").value="";save();renderDebate();say("Added to the record.")};
+$("finishBtn").onclick=function(){stopTimer();show("judging")};
+function openSheet(title,body,buttons){
+ lastFocus=document.activeElement;
+ $("sheetTitle").textContent=title;$("sheetBody").innerHTML=body;
+ var foot=$("sheetFoot");foot.innerHTML="";
+ (buttons||[]).forEach(function(b){
+  var btn=document.createElement("button");btn.type="button";btn.className=b.primary?"primary":"btn"+(b.danger?" danger":"");
+  btn.textContent=b.label;if(b.id)btn.id=b.id;btn.onclick=b.fn;foot.appendChild(btn)});
+ $("overlay").classList.add("open");
+ var f=$("sheetBody").querySelector("textarea,input,select,button")||$("sheetClose");f.focus();
+}
+function closeSheet(){$("overlay").classList.remove("open");if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+$("sheetClose").onclick=closeSheet;
+$("overlay").addEventListener("click",function(e){if(e.target===this)closeSheet()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&$("overlay").classList.contains("open"))closeSheet()});
+$("quoteBtn").onclick=function(){
+ var usable=S.entries.filter(function(e){return ["position","statement","evidence","clarification"].indexOf(e.type)>=0&&!e.struck});
+ openSheet("Quote the record","<p class='small'>Only exact lines from this debate can be quoted. Struck material cannot.</p>"+
+  (usable.map(function(e){return '<button type="button" class="btn pick" data-quote="'+e.id+'"><b>Line '+e.n+" · "+esc(e.speakerName)+"</b><br>“"+esc(e.text)+"”</button>"}).join("")||"<p>Nothing quotable yet.</p>"),[]);
+ Array.prototype.forEach.call(document.querySelectorAll("[data-quote]"),function(b){
+  b.onclick=function(){S.quoteId=b.getAttribute("data-quote");save();closeSheet();renderDebate();$("composer").focus()}});
+};
+$("evidenceBtn").onclick=function(){
+ var p=S.people[S.speaker];
+ openSheet("Introduce evidence live",
+  "<p class='small'>Evidence is about the <b>topic</b>, introduced now, with its source. A participant's past, reputation, or assumed beliefs are not evidence here.</p>"+
+  "<p><b>"+esc(who(p))+"</b> introduces:</p>"+
+  "<label for='evText'>What the evidence says</label><textarea id='evText' rows='4'></textarea>"+
+  "<label for='evSource' style='margin-top:10px'>Source</label><input id='evSource' placeholder='Book, study, document, direct observation…'>"+
+  "<div class='msg' id='evMsg' role='alert'></div>",
+  [{label:"Put evidence on the record",primary:true,id:"evSave",fn:function(){
+    var t=$("evText").value.trim(),s=$("evSource").value.trim();
+    if(!t||!s){$("evMsg").textContent="Evidence needs both what it says and its source.";return}
+    addEntry({type:"evidence",speakerId:p.id,speakerName:who(p),text:t,source:s});
+    closeSheet();renderDebate();say("Evidence added with its source.")}}]);
+};
+$("clarifyBtn").onclick=function(){
+ var p=S.people[S.speaker];
+ openSheet("Clarify or change position",
+  "<p class='small'>Movement is allowed. The transcript keeps the old words and the new ones, so the change itself can be discussed — nothing before this debate can.</p>"+
+  "<p><b>"+esc(who(p))+"</b></p><label for='clText'>What do you think now?</label><textarea id='clText' rows='5'></textarea><div class='msg' id='clMsg' role='alert'></div>",
+  [{label:"Put the change on the record",primary:true,id:"clSave",fn:function(){
+    var t=$("clText").value.trim();if(!t){$("clMsg").textContent="Say what you think now.";return}
+    addEntry({type:"clarification",speakerId:p.id,speakerName:who(p),text:t});p.currentView=t;save();
+    closeSheet();renderDebate();say("Position change added.")}}]);
+};
+$("objectBtn").onclick=function(){
+ var targets=S.entries.filter(function(e){return ["statement","evidence","clarification"].indexOf(e.type)>=0&&!e.struck});
+ if(!targets.length){openSheet("Outside the record","<p>There is no statement to object to yet.</p>",[]);return}
+ openSheet("Objection: outside the record",
+  "<p class='small'>Use this when past statements, reputation, identity, or assumed beliefs are brought into the debate.</p>"+
+  "<label for='obTarget'>Line objected to</label><select id='obTarget'>"+
+  targets.map(function(e){return '<option value="'+e.id+'">Line '+e.n+" · "+esc(e.speakerName)+" — "+esc(e.text.slice(0,70))+"</option>"}).join("")+"</select>"+
+  "<label for='obReason' style='margin-top:10px'>Why is it outside the record?</label><select id='obReason'>"+
+  "<option>Past statement</option><option>Reputation</option><option>Identity</option><option>Assumed belief</option><option>Other outside material</option></select>"+
+  "<label for='obNote' style='margin-top:10px'>Short note (optional)</label><textarea id='obNote' rows='3'></textarea>",
+  [{label:"Raise the objection",primary:true,id:"obSave",fn:function(){
+    var t=S.entries.filter(function(e){return e.id===$("obTarget").value})[0];
+    var reason=$("obReason").value,note=$("obNote").value.trim();
+    var ob=addEntry({type:"objection",speakerName:who(S.people[S.speaker]),
+      text:"Outside the record — line "+t.n+". Reason: "+reason+(note?". "+note:""),targetId:t.id});
+    rulingSheet(t,ob)}}]);
+ $("obTarget").value=targets[targets.length-1].id;
+};
+function rulingSheet(t,ob){
+ openSheet("Moderator ruling",
+  "<p><b>Line "+t.n+" · "+esc(t.speakerName)+"</b></p><blockquote>“"+esc(t.text)+"”</blockquote>"+
+  "<p>"+esc(ob.text)+"</p><p class='small'>Sustaining visibly strikes the line. The objection and ruling stay on the record either way.</p>",
+  [{label:"Sustain — strike it",primary:true,id:"sustainBtn",fn:function(){
+      t.struck=true;
+      addEntry({type:"ruling",speakerName:S.moderator||"Moderator",text:"Sustained. Line "+t.n+" is struck as outside the record.",targetId:t.id});
+      save();closeSheet();renderDebate();say("Objection sustained. Line struck.")}},
+   {label:"Overrule — it stands",id:"overruleBtn",fn:function(){
+      addEntry({type:"ruling",speakerName:S.moderator||"Moderator",text:"Overruled. Line "+t.n+" stands in this debate.",targetId:t.id});
+      closeSheet();renderDebate();say("Objection overruled.")}}]);
+}
+function transcriptSheet(){
+ openSheet("Full transcript","<p class='small'><b>Question:</b> "+esc(S.topic)+"</p>"+
+  (S.entries.map(entryHTML).join("")||"<p>Nothing yet.</p>"),[]);
+}
+$("transcriptBtn").onclick=transcriptSheet;
+$("judgeTranscript").onclick=transcriptSheet;
+function renderJudging(){
+ var opts=['<option value="">No winner named</option>','<option value="Side A">Side A</option>','<option value="Side B">Side B</option>']
+  .concat(S.people.map(function(p){return '<option value="'+esc(who(p))+'">'+esc(who(p))+"</option>"}));
+ $("winner").innerHTML=opts.join("");$("winner").value=S.winner||"";
+ $("judgeNotes").value=S.judgeNotes||"";
+}
+$("saveJudging").onclick=function(){
+ S.winner=$("winner").value;S.judgeNotes=$("judgeNotes").value.trim();
+ var text=(S.winner?"Decision: "+S.winner+".":"No winner named.")+(S.judgeNotes?" "+S.judgeNotes:"")+
+  " Judged only on arguments made in this debate.";
+ var old=S.entries.filter(function(e){return e.type==="judging"})[0];
+ if(old){old.text=text;save()}else addEntry({type:"judging",speakerName:S.moderator||"Moderator",text:text});
+ S.judged=true;save();$("judgeMsg").textContent="Decision saved to the record.";say("Decision saved.")};
+function exportText(){
+ var lines=["FRESH-RECORD DEBATE","","Exact question: "+S.topic,
+  "Format: "+(S.format==="assigned"?"Assigned-Side Debate (a side is a role, not a belief)":"Opinion Debate"),
+  "Debaters: "+S.people.map(who).join(", "),
+  S.moderator?"Moderator: "+S.moderator:"Moderator: not named","",
+  "THE ONE RULE","Nothing said before this debate was admissible in it. This transcript is the only record.",""];
+ S.entries.forEach(function(e){
+  lines.push("Line "+e.n+" · "+e.type.toUpperCase()+" · "+(e.speakerName||"")+(e.phase?" · "+e.phase:"")+(e.struck?" · STRUCK — OUTSIDE THE RECORD":""));
+  if(e.quote)lines.push("  Answering line "+e.quote.n+" — "+e.quote.speakerName+": “"+e.quote.text+"”");
+  lines.push("  "+e.text);
+  if(e.source)lines.push("  Source: "+e.source);
+  lines.push("");
+ });
+ lines.push("One-device build. Separate devices are the next layer.");
+ return lines.join("\n");
+}
+$("copyBtn").onclick=function(){
+ var t=exportText();
+ function done(){$("judgeMsg").textContent="Transcript copied."}
+ function fallback(){openSheet("Copy the transcript","<label for='copyBox'>Transcript</label><textarea id='copyBox' rows='14'>"+esc(t)+"</textarea>",[]);
+  $("copyBox").select()}
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,function(){fallback()});
+ else fallback();
+};
+$("downloadBtn").onclick=function(){
+ var a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([exportText()],{type:"text/plain;charset=utf-8"}));
+ a.download="fresh-record-debate.txt";document.body.appendChild(a);a.click();a.remove();
+ setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
+ $("judgeMsg").textContent="Transcript downloaded."};
+$("printBtn").onclick=function(){$("printArea").textContent=exportText();window.print()};
+$("backDebate").onclick=function(){show("debate")};
+$("freshBtn").onclick=function(){
+ openSheet("Start completely fresh?",
+  "<p>This clears the topic, names, positions, transcript, timer, and decision from this device. Nothing carries into the next debate.</p><p class='small'>Copy or download the transcript first if you want to keep it.</p>",
+  [{label:"Yes — clear everything",danger:true,id:"freshConfirm",fn:function(){
+      stopTimer();localStorage.removeItem(KEY);S=fresh();save();closeSheet();show("setup");say("A completely fresh debate.")}},
+   {label:"Keep this debate",fn:closeSheet}]);
+};
+show(S.screen||"setup");
+})();
+</script>
+</body>
+</html>
