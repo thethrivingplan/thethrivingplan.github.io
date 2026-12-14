@@ -1367,34 +1367,81 @@ body{overflow:hidden;}
 })();
 </script>
 <!-- ===== /TTP SHARE DOOR ===== -->
-<!-- TTP LIBRARY DOORS (Dec 14, 2026): Add in place + My Library door. On-device only, ttp-library-v1. -->
+<!-- TTP LIBRARY DOORS v2 (Dec 14, 2026): Add to library + Go to library, one line. On-device only, ttp-library-v1. -->
 <style id="ttp-library-doors-css">
-/* Tristan, Dec 14, 2026: short labels, in the one bottom row with the others. */
-body{padding-bottom:4.75rem}
 .ttp-libdoors{position:fixed;z-index:59;left:calc(.4rem + env(safe-area-inset-left));right:calc(.4rem + env(safe-area-inset-right));bottom:calc(.55rem + env(safe-area-inset-bottom));display:flex;gap:.3rem;flex-wrap:nowrap;justify-content:center;align-items:center}
-.ttp-sharedoor.ttp-bottom-row,.cornerdock.ttp-bottom-row{left:calc(.4rem + env(safe-area-inset-left));right:calc(.4rem + env(safe-area-inset-right));bottom:calc(.55rem + env(safe-area-inset-bottom));display:flex;gap:.3rem;flex-wrap:nowrap;justify-content:center;align-items:center}
-.ttp-lib-btn,.ttp-sharedoor.ttp-bottom-row .ttp-sd-btn,.cornerdock.ttp-bottom-row .dockbtn{font-family:inherit;font-size:min(.84rem,3.3vw);font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap;min-height:2.5rem;display:inline-flex;align-items:center;justify-content:center;padding:.48rem .55rem;border-radius:999px;border:2px solid var(--accent,#2f5fb3);background:var(--panel,#ffffff);color:var(--ink,#0a1120);box-shadow:0 6px 14px -4px rgba(2,4,16,.55);line-height:1.15}
+.ttp-libdoors.ttp-lib-top{position:static;display:flex;gap:.3rem;flex-wrap:nowrap;justify-content:flex-start;align-items:center;margin:.5rem 0}
+.ttp-bottom-row{left:calc(.4rem + env(safe-area-inset-left))!important;right:calc(.4rem + env(safe-area-inset-right))!important;display:flex!important;gap:.3rem!important;flex-wrap:nowrap!important;justify-content:center!important;align-items:center!important;transform:none!important;max-width:none!important}
+.ttp-bottom-row.ttp-row-tight .ttp-lib-btn,.ttp-bottom-row.ttp-row-tight>a,.ttp-bottom-row.ttp-row-tight>button{font-size:min(.72rem,2.75vw);padding:.4rem .38rem}
+.ttp-lib-btn,.ttp-bottom-row .ttp-sd-btn,.ttp-bottom-row .dockbtn,.ttp-bottom-row .ttp-dockbtn,.ttp-bottom-row>a,.ttp-bottom-row>button{font-family:inherit;font-size:min(.84rem,3.3vw);font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap;min-height:2.5rem;display:inline-flex;align-items:center;justify-content:center;padding:.48rem .55rem;border-radius:999px;border:2px solid var(--accent,#2f5fb3);background:var(--panel,#ffffff);color:var(--ink,#0a1120);box-shadow:0 6px 14px -4px rgba(2,4,16,.55);line-height:1.15}
 .ttp-lib-btn[aria-pressed="true"]{border-color:#1d9e5f}
+body.ttp-lib-pad{padding-bottom:4.75rem}
+.ttp-topbar.ttp-lib-line{display:flex;gap:.3rem;flex-wrap:nowrap;align-items:center}
+.ttp-topbar.ttp-lib-line>a:first-child{white-space:nowrap;font-size:min(.9rem,3.5vw)}
 </style>
 <div class="ttp-libdoors" id="ttp-library-doors"><button type="button" class="ttp-lib-btn" id="ttp-lib-add" aria-pressed="false">Add to library</button><a class="ttp-lib-btn" id="ttp-lib-door" href="my-library.html">Go to library</a></div>
 <script id="ttp-library-doors-js">
-(function(){var K="ttp-library-v1",btn=document.getElementById("ttp-lib-add"),door=document.getElementById("ttp-lib-door");
-var path=location.pathname,url;
-if(/\/$/.test(path)){var seg=path.replace(/\/+$/,"").split("/");url=seg[seg.length-1]?seg[seg.length-1]+"/":"index.html";if(url==="thethrivingplan.github.io/")url="index.html";}
-else url=path.split("/").pop()||"index.html";
-/* baked canonical url wins (file/subdir safe) */ url="backgammon.html";
+(function(){
+var CFG={"page": "backgammon.html", "url": "backgammon.html", "shelf": "Kept", "title": null, "library": false},K="ttp-library-v1";
+function rm(e){if(e&&e.parentNode)e.parentNode.removeChild(e)}
+function all(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
+/* Narrow cleanup of old controls (DOM only; page prose/templates untouched). */
+all("#libadd,#addLib,#addLibBtn,a.libpill").forEach(rm);
+all(".ttp-topbar a,.cornerdock a,.ttp-cornerdock a,.freebar a,.dock a").forEach(function(a){
+  if(/(^|\/)my-library\.html([?#].*)?$/.test(a.getAttribute("href")||""))rm(a)});
+if(CFG.page==="never-locked.html")all("#libPill,#libOverlay").forEach(rm);
+if(CFG.page==="page-creator-studio.html")all("#myLibBtn,#libLayer").forEach(rm);
+if(CFG.page==="the-idea-door.html"){var mb=document.getElementById("myLibBtn");
+  if(mb)mb.textContent="\uD83C\uDFA8 Colors";
+  var lh=document.querySelector("#libLayer h2");if(lh)lh.textContent="Colors";}
+all("p.librow").forEach(function(p){if(!p.textContent.trim()&&!p.querySelector("button,a"))rm(p)});
+if(CFG.library){
+  /* The library itself: no Add/Go (Go to library here is nonsense).
+     Back fix, Start, Share, colors stay exactly as they are. */
+  document.body.innerHTML=document.body.innerHTML; return;}
+var btn=document.getElementById("ttp-lib-add"),door=document.getElementById("ttp-lib-door"),
+    wrap=document.getElementById("ttp-library-doors"),url=CFG.url;
 function lib(){try{var l=JSON.parse(localStorage.getItem(K)||"[]");return Array.isArray(l)?l:[]}catch(e){return[]}}
-function paint(){var has=lib().some(function(e){return e&&e.url===url});btn.textContent=has?"In library ✓":"Add to library";btn.title=has?"Tap to remove from library":"Add to library";btn.setAttribute("aria-label",has?"In library — tap to remove":"Add to library");btn.setAttribute("aria-pressed",has?"true":"false")}
+function paint(){var has=lib().some(function(e){return e&&e.url===url});
+  btn.textContent=has?"In library \u2713":"Add to library";
+  btn.title=has?"Tap to remove from library":"Add to library";
+  btn.setAttribute("aria-label",has?"In library \u2014 tap to remove":"Add to library");
+  btn.setAttribute("aria-pressed",has?"true":"false")}
 btn.addEventListener("click",function(ev){ev.preventDefault();ev.stopPropagation();var l=lib();
-if(l.some(function(e){return e&&e.url===url}))l=l.filter(function(e){return !(e&&e.url===url)});
-else l.push({title:(document.title||url).trim(),url:url,shelf:"Kept",added:Date.now()});
-try{localStorage.setItem(K,JSON.stringify(l))}catch(e){}paint();});
+  if(l.some(function(e){return e&&e.url===url}))l=l.filter(function(e){return !(e&&e.url===url)});
+  else l.push({title:CFG.title||(document.title||url).trim(),url:url,shelf:CFG.shelf,added:Date.now()});
+  try{localStorage.setItem(K,JSON.stringify(l))}catch(e){}paint();});
 door.addEventListener("click",function(){try{sessionStorage.setItem("ttp-library-return",location.href)}catch(e){}});
-/* Fit in the slot on the bottom with the others: fold both pills into the
-   page's existing bottom row (corner dock, or the Start/Share row) as one
-   nowrap row. Pages with no bottom row keep the library row on its own. */
-var row=document.querySelector(".cornerdock")||document.querySelector(".ttp-sharedoor"),wrap=document.getElementById("ttp-library-doors");
-if(row&&wrap){row.classList.add("ttp-bottom-row");row.insertBefore(door,row.firstChild);row.insertBefore(btn,door);wrap.parentNode.removeChild(wrap);}
+/* Compass / page-bar family: a fixed or sticky bottom dock would bury or be
+   covered by bottom pills, so the library line lives in flow at the top. */
+function compass(){ if(document.getElementById("compassBtn"))return true;
+  return all(".lane,.dock,.dockbar,#dockbar,.compass-wrap").some(function(e){
+    if(e.getAttribute("aria-label")==="Corner dock")return false;
+    var s=getComputedStyle(e),r=e.getBoundingClientRect();
+    return (s.position==="fixed"||s.position==="sticky")&&r.height>=48&&r.bottom>innerHeight-8&&r.width>innerWidth*.5;});}
+if(compass()){
+  var top=document.querySelector(".ttp-topbar");
+  if(top){top.classList.add("ttp-lib-line");top.appendChild(btn);top.appendChild(door);rm(wrap);
+    if(top.scrollWidth>top.clientWidth+1){ /* does not truly fit: own line under */
+      var w=document.createElement("div");w.className="ttp-libdoors ttp-lib-top";w.id="ttp-library-doors";
+      w.appendChild(btn);w.appendChild(door);top.parentNode.insertBefore(w,top.nextSibling);}}
+  else{wrap.classList.add("ttp-lib-top");
+    var host=document.querySelector("main")||document.body;host.insertBefore(wrap,host.firstChild);}
+}else{
+  var row=document.querySelector(".cornerdock")||document.querySelector(".ttp-cornerdock")||
+          document.querySelector('.dock[aria-label="Corner dock"]')||document.querySelector(".ttp-sharedoor");
+  if(row){row.classList.add("ttp-bottom-row");
+    var first=null;for(var i=0;i<row.children.length;i++){if(/^(A|BUTTON)$/.test(row.children[i].tagName)){first=row.children[i];break}}
+    row.insertBefore(btn,first);row.insertBefore(door,first);rm(wrap);
+    if(row.scrollWidth>row.clientWidth+1)row.classList.add("ttp-row-tight");
+    if(!row.classList.contains("cornerdock"))document.body.classList.add("ttp-lib-pad");}
+  else document.body.classList.add("ttp-lib-pad");
+  /* One-screen apps sized to the viewport: give the row its space instead
+     of overlaying the game. */
+  var app=document.getElementById("app");
+  if(app&&app.getBoundingClientRect().height>=innerHeight-2)
+    app.style.height="calc(100dvh - 3.7rem)";
+}
 paint();})();
 </script>
 </body>
