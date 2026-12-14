@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Mark your call before they decide, on your own device, then lay the official receipt beside it. Free. Always free. No account.">
+<link rel="icon" href="data:,">
+<title>The Parallel Vote Record — Your Call, Then the Receipt</title>
+<script>window.TTP_PAGE={"title":"The Parallel Vote Record","url":"parallel-vote-record.html","shelf":"Kept"};</script>
+<style>
+:root{--bg:#f7f5f0;--surface:#fff;--surface-2:#f0ede6;--ink:#1c1a17;--ink-2:#454139;--ink-3:#625d52;--line:#d8d2c4;--line-strong:#bdb39d;--gold:#8a5f10;--gold-soft:#fdf3d7;--teal:#175e52;--teal-soft:#e2f0ec;--rust:#93402d;--accent:#8a5f10;--panel:#fff;--radius:14px;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#141311;--surface:#1e1c19;--surface-2:#28241f;--ink:#f0ebe1;--ink-2:#d2c9b8;--ink-3:#aaa191;--line:#3b362e;--line-strong:#554d40;--gold:#e8bd5c;--gold-soft:#302713;--teal:#6fd0ba;--teal-soft:#14302b;--rust:#f09a86;--accent:#e8bd5c;--panel:#1e1c19}}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden}
+a{color:var(--gold);font-weight:650}
+button{font:inherit;cursor:pointer}
+main{height:100dvh;max-width:760px;margin:auto;padding:calc(.45rem + env(safe-area-inset-top)) 14px calc(4.35rem + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+.freebar{background:var(--teal);color:#fff;text-align:center;font-weight:850;border-radius:999px;padding:6px 10px;font-size:15px}
+@media(prefers-color-scheme:dark){.freebar{color:#0b211d}}
+nav{display:flex;gap:14px;font-size:13px}nav a{text-decoration:none}
+h1{font-family:var(--serif);font-size:clamp(27px,7vw,42px);line-height:1;margin:0}h1 em{color:var(--gold)}
+.lede{margin:0;color:var(--ink-2);font-size:15px;line-height:1.35}
+.honest{background:var(--gold-soft);border:1px solid var(--line-strong);border-radius:12px;padding:8px 11px;font-size:13px;line-height:1.35}
+.actions{display:grid;grid-template-columns:1.35fr 1fr .8fr;gap:7px}
+.primary,.secondary,.danger{border-radius:12px;padding:10px 8px;font-weight:800;border:1px solid var(--line-strong)}
+.primary{background:var(--teal);color:#fff;border-color:var(--teal)}
+@media(prefers-color-scheme:dark){.primary{color:#0b211d}}
+.secondary{background:var(--surface);color:var(--ink)}
+.danger{background:transparent;color:var(--rust)}
+#record{flex:1;min-height:0;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:6px 12px}
+.empty{color:var(--ink-2);line-height:1.45;padding:14px 2px}
+.decision{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);padding:11px 2px}
+.decision b{font-family:var(--serif);font-size:18px}.meta{color:var(--ink-3);font-size:12.5px;margin-top:3px;line-height:1.35}
+.pill{display:inline-block;background:var(--teal-soft);color:var(--teal);border-radius:999px;padding:2px 8px;font-size:12px;font-weight:850;margin-right:5px}
+.pill.receipt{background:var(--gold-soft);color:var(--gold)}
+footer{font-size:11px;color:var(--ink-3);line-height:1.3;text-align:center}
+.panel{position:fixed;inset:0;z-index:80;background:rgba(10,9,7,.55);display:none}
+.panel.open{display:block}
+.sheet{position:absolute;inset:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));max-width:680px;margin:auto;background:var(--bg);border-radius:18px;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line-strong)}
+.sheet header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.sheet h2{font-family:var(--serif);margin:0;flex:1;font-size:23px;line-height:1.1}
+.close{border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 13px;font-weight:800}
+.scroll{overflow:auto;padding:14px;line-height:1.5}
+label{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);font-weight:800;margin:12px 0 5px}
+input,textarea{width:100%;padding:11px;border-radius:11px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font:inherit}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.answers button{padding:13px 7px;border-radius:12px;border:2px solid var(--line-strong);background:var(--surface);color:var(--ink);font-weight:800}
+.answers button[aria-pressed="true"]{background:var(--gold-soft);border-color:var(--gold)}
+.wide{width:100%;margin-top:14px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.call{border-left:3px solid var(--teal);padding:7px 10px;margin:9px 0;background:var(--surface)}
+.note{color:var(--ink-2);font-size:14px}.scroll p{margin:8px 0}.scroll li{margin:7px 0}
+.status{font-size:13px;color:var(--teal);font-weight:750;min-height:20px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<div class="freebar">Free. Always free.</div>
+<nav aria-label="Estate doors"><a href="the-rulers-test.html">← The Ruler’s Test</a><a href="pages.html">All the Pages</a></nav>
+<h1>The Parallel <em>Vote Record</em></h1>
+<p class="lede">Mark your call <b>before</b> they decide. Later, lay the official receipt beside it. A trajectory, not a memory.</p>
+<div class="honest"><b>On its face:</b> this sends nothing to Congress or any office. No account; your calls stay in this browser on this device. One person’s record is not “the will of the people.” We’re not claiming ownership of anything — it’s a good idea, factored in.</div>
+<div class="actions">
+<button class="primary" id="openAdd">+ Add a decision</button>
+<button class="secondary" id="openFind">Find decisions</button>
+<button class="secondary" id="openAbout">About</button>
+</div>
+<section id="record" aria-label="Your record"></section>
+<footer>Works offline once loaded · <button id="offline" style="border:0;background:none;color:var(--gold);font-weight:800;padding:0">save an offline copy</button> · CC BY-SA 4.0 · No ads, no account, nothing sent.</footer>
+</main>
+
+<section class="panel" id="panel" aria-modal="true" role="dialog" aria-labelledby="panelTitle">
+<div class="sheet"><header><h2 id="panelTitle"></h2><button class="close" id="closePanel">Close</button></header><div class="scroll" id="panelBody"></div></div>
+</section>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<script>
+(function(){
+"use strict";
+var KEY="parallel-vote-record-v2", OLD="parallel-vote-record-v1";
+var CHOICES=["Yes","No","Otherwise","I don't know enough yet"];
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function safeUrl(s){try{var u=new URL(String(s||""));return /^(https?|mailto):$/.test(u.protocol)?u.href:""}catch(e){return""}}
+function id(){return Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9)}
+function load(){
+ try{var r=JSON.parse(localStorage.getItem(KEY)||"null");if(Array.isArray(r))return r}catch(e){}
+ try{var o=JSON.parse(localStorage.getItem(OLD)||"[]");if(Array.isArray(o)&&o.length){
+   var m=o.map(function(x){return{id:id(),title:x.decision||"Untitled decision",who:"",date:"",source:"",created:x.at||new Date().toISOString(),calls:[{choice:x.choice,note:x.note||"",at:x.at||new Date().toISOString()}],official:null}});
+   save(m);return m}}catch(e){}
+ return[]}
+function save(r){localStorage.setItem(KEY,JSON.stringify(r))}
+function when(s){var d=new Date(s);return isNaN(d)?String(s||""):d.toLocaleString()}
+function render(){
+ var r=load(),el=$("record");
+ if(!r.length){el.innerHTML='<div class="empty"><b>Nothing marked yet — and no fake bills to fill the space.</b><br>Add a real decision that is coming, mark your call before it lands, then come back with the official receipt. “Find decisions” points to the record itself.</div>';return}
+ el.innerHTML=r.slice().reverse().map(function(d){
+  var c=d.calls&&d.calls.length?d.calls[d.calls.length-1]:null;
+  return '<button class="decision" data-id="'+esc(d.id)+'"><b>'+esc(d.title)+'</b><div class="meta">'+
+   (c?'<span class="pill">'+esc(c.choice)+'</span>marked '+esc(when(c.at)):'<span class="pill">No call yet</span>')+
+   (d.official?' <span class="pill receipt">Receipt in</span>':'')+
+   (d.who?'<br>'+esc(d.who):'')+(d.date?' · decision date: '+esc(d.date):'')+'</div></button>'}).join("");
+ Array.prototype.forEach.call(el.querySelectorAll(".decision"),function(b){b.onclick=function(){detail(b.dataset.id)}});
+}
+function openPanel(title,html){$("panelTitle").textContent=title;$("panelBody").innerHTML=html;$("panel").classList.add("open");$("closePanel").focus()}
+function closePanel(){$("panel").classList.remove("open");render()}
+$("closePanel").onclick=closePanel;
+$("panel").addEventListener("click",function(e){if(e.target===$("panel"))closePanel()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closePanel()});
+function answerHtml(prefix){return '<div class="answers" id="'+prefix+'Answers">'+CHOICES.map(function(c,i){
+ return '<button type="button" data-v="'+esc(c)+'" aria-pressed="false">'+(i<3?(i+1)+" · ":"? · ")+esc(c==="I don't know enough yet"?"Don't know enough yet":c)+'</button>'}).join("")+'</div>'}
+function wireAnswers(prefix){var box=$(prefix+"Answers"),choice="";
+ box.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;choice=b.dataset.v;
+  Array.prototype.forEach.call(box.querySelectorAll("button"),function(x){x.setAttribute("aria-pressed",x===b?"true":"false")})});
+ return function(){return choice}}
+
+$("openAdd").onclick=function(){
+ openPanel("Add a decision",
+ '<p class="note">A real decision, in your words. No bill is invented here, and a summary is never the bill — link the official text if you have it.</p>'+
+ '<label for="fTitle">The decision</label><input id="fTitle" maxlength="220" placeholder="Bill, vote, ruling, or decision">'+
+ '<label for="fWho">Who decides</label><input id="fWho" maxlength="160" placeholder="House, Senate, council, court, board…">'+
+ '<label for="fDate">Decision date, if known</label><input id="fDate" type="date">'+
+ '<label for="fSource">Official source link (optional)</label><input id="fSource" type="url" inputmode="url" placeholder="https://…">'+
+ '<label>Your call now</label>'+answerHtml("add")+
+ '<label for="fNote">Why — in your words (optional)</label><textarea id="fNote" rows="3" placeholder="What would change your mind?"></textarea>'+
+ '<p class="status" id="addStatus" role="status"></p><button class="primary wide" id="saveDecision">Mark my call now</button>'+
+ '<p class="note">Changing your mind later adds a new dated call. It never quietly rewrites the old one.</p>');
+ var get=wireAnswers("add");
+ $("saveDecision").onclick=function(){
+  var title=$("fTitle").value.trim(),choice=get();
+  if(!title){$("addStatus").textContent="Name the decision first.";return}
+  if(!choice){$("addStatus").textContent="Pick a call — “don’t know enough yet” counts.";return}
+  var src=$("fSource").value.trim();
+  if(src&&!safeUrl(src)){$("addStatus").textContent="That source link does not look like a web address.";return}
+  var now=new Date().toISOString(),r=load();
+  r.push({id:id(),title:title,who:$("fWho").value.trim(),date:$("fDate").value,source:safeUrl(src),created:now,
+   calls:[{choice:choice,note:$("fNote").value.trim(),at:now}],official:null});
+  save(r);closePanel();
+ };
+};
+
+function detail(decisionId){
+ var r=load(),d=r.filter(function(x){return x.id===decisionId})[0];if(!d)return;
+ var src=safeUrl(d.source),off=d.official||{};
+ openPanel(d.title,
+  '<p class="meta">'+esc(d.who||"Who decides: not written")+(d.date?" · decision date: "+esc(d.date):"")+'</p>'+
+  (src?'<p><a href="'+esc(src)+'" target="_blank" rel="noopener">Official source ↗</a></p>':"")+
+  '<h3>Your calls</h3>'+(d.calls||[]).map(function(c){return '<div class="call"><span class="pill">'+esc(c.choice)+'</span><span class="meta">'+esc(when(c.at))+'</span>'+(c.note?'<div>'+esc(c.note)+'</div>':"")+'</div>'}).join("")+
+  '<label>Add a new dated call</label>'+answerHtml("again")+
+  '<label for="againNote">Why (optional)</label><textarea id="againNote" rows="2"></textarea>'+
+  '<button class="secondary wide" id="addCall">Add this call — keep the old ones</button>'+
+  '<h3 style="margin-top:24px">The official receipt</h3>'+
+  (d.official?'<div class="call"><b>'+esc(off.text)+'</b><div class="meta">Recorded here '+esc(when(off.at))+'</div>'+(safeUrl(off.link)?'<a href="'+esc(safeUrl(off.link))+'" target="_blank" rel="noopener">Receipt link ↗</a>':"")+'</div>':'<p class="note">Not added yet. When it happens, write what the record shows — absences, amendments, procedural votes, and version changes included, never flattened into one percentage.</p>')+
+  '<label for="offText">What officially happened</label><textarea id="offText" rows="3" placeholder="Outcome and, if known, how your representative voted">'+esc(off.text||"")+'</textarea>'+
+  '<label for="offLink">Receipt link</label><input id="offLink" type="url" inputmode="url" value="'+esc(off.link||"")+'" placeholder="Official roll call or record">'+
+  '<p class="status" id="detailStatus" role="status"></p>'+
+  '<button class="primary wide" id="saveOfficial">Lay the receipt beside my call</button>'+
+  '<div class="row"><button class="danger" id="removeDecision">Remove this decision</button></div>');
+ var get=wireAnswers("again");
+ $("addCall").onclick=function(){var c=get();if(!c){$("detailStatus").textContent="Pick the new call first.";return}
+  var all=load(),x=all.filter(function(y){return y.id===decisionId})[0];
+  x.calls.push({choice:c,note:$("againNote").value.trim(),at:new Date().toISOString()});save(all);detail(decisionId)};
+ $("saveOfficial").onclick=function(){var t=$("offText").value.trim(),l=$("offLink").value.trim();
+  if(!t){$("detailStatus").textContent="Write what the official record shows.";return}
+  if(l&&!safeUrl(l)){$("detailStatus").textContent="That receipt link does not look like a web address.";return}
+  var all=load(),x=all.filter(function(y){return y.id===decisionId})[0];
+  x.official={text:t,link:safeUrl(l),at:new Date().toISOString()};save(all);detail(decisionId)};
+ $("removeDecision").onclick=function(){if(!confirm("Remove this decision and its calls from this device?"))return;
+  save(load().filter(function(x){return x.id!==decisionId}));closePanel()};
+}
+
+$("openFind").onclick=function(){openPanel("Find decisions",
+ '<p>This page keeps no bill feed, so nothing here can go stale or pretend to be current. Find the real decision at the record, then add it in your own words.</p><ul>'+
+ '<li><a href="https://www.congress.gov" target="_blank" rel="noopener">Congress.gov ↗</a> — the authoritative federal record: bill text, versions, actions, and roll calls.</li>'+
+ '<li><a href="https://www.govtrack.us/about" target="_blank" rel="noopener">GovTrack ↗</a> — bills, votes, and member histories in navigable form.</li>'+
+ '<li>State, city, school board, or court: use that body’s own agenda and minutes. The official text is the receipt; any plain-language summary is only a summary.</li></ul>'+
+ '<p><b>Want your opinion actually delivered?</b> This page does not deliver anything. POPVOX and IssueVoter already do versions that reach congressional offices; use a door that really sends it, then keep your parallel record here if you want one.</p>')};
+
+$("openAbout").onclick=function(){openPanel("About this record",
+ '<p><b>We’re not claiming ownership of anything, and it’s just a good idea that we can factor in.</b></p>'+
+ '<p>The mechanism is not ours. We saw it in <a href="https://apps.apple.com/us/app/the-floor-hq/id6764116699" target="_blank" rel="noopener">The Floor HQ’s app ↗</a>: vote on the same things politicians vote on, before they decide, then compare. POPVOX and IssueVoter already do versions of it too, and Congress.gov and GovTrack carry the record underneath. This is connecting dots, not inventing.</p>'+
+ '<p>What is factored in here is the personal piece: no account, no crowd, no scoreboard. A self-selected sample is not the will of the people, and an aggregate board would need identity strong enough to resist bots — a registry of people’s politics is not a pile to build lightly. Your own trajectory needs none of that machinery.</p>'+
+ '<p>Beside <a href="the-rulers-test.html">The Ruler’s Test</a>, this is a receipts lane. One vote never lifts or sinks anybody; believable change takes stacked time.</p>'+
+ '<h3>Your data</h3><p>Stored only in this browser on this device. Export is yours. Import merges a record you exported; it never sends it anywhere.</p>'+
+ '<div class="row"><button class="secondary" id="exportBtn">Export my record</button><button class="secondary" id="importBtn">Import a record</button><button class="danger" id="forgetBtn">Forget everything here</button></div>'+
+ '<p class="status" id="dataStatus" role="status"></p>'+
+ '<p class="note">Free. Always free. No ads. Page text and design: CC BY-SA 4.0. Other people’s apps, names, and records remain theirs; credit above is credit, not a claim.</p>');
+ $("exportBtn").onclick=function(){
+  var blob=new Blob([JSON.stringify({kind:"parallel-vote-record",version:2,exported:new Date().toISOString(),decisions:load()},null,2)],{type:"application/json"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="my-parallel-vote-record.json";a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},500);$("dataStatus").textContent="Exported."};
+ $("importBtn").onclick=function(){$("importFile").click()};
+ $("forgetBtn").onclick=function(){if(!confirm("Forget every decision and call stored in this browser?"))return;
+  localStorage.removeItem(KEY);localStorage.removeItem(OLD);$("dataStatus").textContent="Forgotten on this device.";render()};
+};
+$("importFile").addEventListener("change",function(){
+ var f=this.files[0];this.value="";if(!f)return;
+ f.text().then(function(t){var j=JSON.parse(t),incoming=Array.isArray(j)?j:j.decisions;
+  if(!Array.isArray(incoming))throw new Error("shape");
+  var r=load(),seen={};r.forEach(function(d){seen[d.id]=1});var n=0;
+  incoming.forEach(function(d){if(d&&d.title&&Array.isArray(d.calls)&&!seen[d.id]){d.id=d.id||id();r.push(d);seen[d.id]=1;n++}});
+  save(r);render();var s=$("dataStatus");if(s)s.textContent=n+" decision(s) imported; duplicates skipped.";
+ }).catch(function(){var s=$("dataStatus");if(s)s.textContent="That file was not a Parallel Vote Record export."});
+});
+$("offline").onclick=function(){
+ var blob=new Blob(["<!doctype html>\n"+document.documentElement.outerHTML],{type:"text/html"});
+ var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="parallel-vote-record.html";a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href)},500)};
+render();
+})();
+</script>
+<!-- TTP SHARE DOOR -->
+<style id="ttp-share-door-css">
+  .ttp-sharedoor{position:fixed;z-index:60;display:flex;gap:.45rem;align-items:center;right:calc(.65rem + env(safe-area-inset-right));bottom:calc(.65rem + env(safe-area-inset-bottom));}
+  .ttp-sd-btn{font-family:inherit;font-size:.92rem;cursor:pointer;text-decoration:none;padding:.55rem .85rem;border-radius:999px;border:2px solid var(--accent,#2f5fb3);background:var(--panel,#ffffff);color:var(--ink,#0a1120);box-shadow:0 6px 14px -4px rgba(2,4,16,.55);line-height:1.2;}
+  .ttp-sd-btn:active{background:var(--panel-act,#e3e6ff);}
+  .ttp-sd-toast{position:fixed;z-index:61;right:calc(.65rem + env(safe-area-inset-right));bottom:calc(3.6rem + env(safe-area-inset-bottom));max-width:86vw;display:none;padding:.6rem .85rem;border-radius:12px;border:2px solid var(--accent,#2f5fb3);background:var(--panel,#ffffff);color:var(--ink,#0a1120);box-shadow:0 6px 14px -4px rgba(2,4,16,.55);font-size:.92rem;line-height:1.35;word-break:break-all;}
+  .ttp-sd-toast.ttp-sd-show{display:block;}
+</style>
+<div class="ttp-sharedoor" id="ttp-share-door">
+  <a class="ttp-sd-btn" id="ttp-sd-start" href="https://thethrivingplan.github.io/">🏠 Start</a>
+  <button type="button" class="ttp-sd-btn" id="ttp-sd-share">📤 Share</button>
+</div>
+<div class="ttp-sd-toast" id="ttp-sd-toast" role="status" aria-live="polite"></div>
+<script id="ttp-share-door-js">
+(function(){
+  if(window.__ttpShareDoorWired) return;
+  window.__ttpShareDoorWired=true;
+  var shareBtn=document.getElementById('ttp-sd-share');
+  if(!shareBtn) return;
+  var wrap=document.getElementById('ttp-share-door');
+  var startDoor=document.getElementById('ttp-sd-start');
+  var toast=document.getElementById('ttp-sd-toast');
+  var dock=document.querySelector('.cornerdock');
+  if(dock){
+    /* The page already carries the road home — fold Share in beside it and
+       drop this snippet's own Start door. */
+    if(startDoor&&startDoor.parentNode){ startDoor.parentNode.removeChild(startDoor); }
+    shareBtn.className='dockbtn';
+    dock.appendChild(shareBtn);
+    if(wrap&&wrap.parentNode){ wrap.parentNode.removeChild(wrap); }
+  }
+  function pageUrl(){
+    var c=document.querySelector('link[rel="canonical"]');
+    if(c&&c.href){ return c.href; }
+    var path=window.location.pathname||'/';
+    path=path.replace(/index\.html$/,'').replace(/start-page\.html$/,'');
+    if(path===''){ path='/'; }
+    return 'https://thethrivingplan.github.io'+path;
+  }
+  var SHARE_URL=pageUrl();
+  var SHARE_TITLE=document.title||'The Thriving Plan';
+  var SHARE_TEXT=SHARE_TITLE+' — The Thriving Plan. Free. Always free.';
+  if(SHARE_URL==='https://thethrivingplan.github.io/'){
+    SHARE_TITLE='The Thriving Plan — Everything';
+    SHARE_TEXT='Everything, the whole thing in one app. Free. Always free.';
+  }
+  var shareLabel=shareBtn.textContent;
+  var revertTimer=null, toastTimer=null;
+  function flashButton(t){
+    shareBtn.textContent=t;
+    if(revertTimer){ clearTimeout(revertTimer); }
+    revertTimer=setTimeout(function(){ shareBtn.textContent=shareLabel; },3000);
+  }
+  function showToast(t,ms){
+    if(!toast) return;
+    toast.textContent=t;
+    toast.classList.add('ttp-sd-show');
+    if(toastTimer){ clearTimeout(toastTimer); }
+    toastTimer=setTimeout(function(){ toast.classList.remove('ttp-sd-show'); },ms||3500);
+  }
+  shareBtn.addEventListener('click',function(){
+    if(navigator.share){
+      navigator.share({title:SHARE_TITLE,text:SHARE_TEXT,url:SHARE_URL}).then(function(){
+        showToast('Shared — thank you for passing it on.');
+      }).catch(function(){});
+      return;
+    }
+    function copied(){
+      flashButton('Link copied ✓');
+      showToast('The link is copied — paste it anywhere to pass it on.');
+    }
+    function showUrl(){
+      flashButton('Copy this link:');
+      if(toast){
+        toast.textContent=SHARE_URL;
+        toast.style.userSelect='all';
+        toast.style.webkitUserSelect='all';
+        toast.classList.add('ttp-sd-show');
+        if(toastTimer){ clearTimeout(toastTimer); }
+        toastTimer=setTimeout(function(){ toast.classList.remove('ttp-sd-show'); },10000);
+      }
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(SHARE_URL).then(copied,showUrl);
+    } else {
+      try{
+        var ta=document.createElement('textarea');
+        ta.value=SHARE_URL;
+        ta.style.position='fixed';
+        ta.style.opacity='0';
+        document.body.appendChild(ta);
+        ta.select();
+        var okCopy=document.execCommand('copy');
+        document.body.removeChild(ta);
+        if(okCopy){ copied(); } else { showUrl(); }
+      }catch(e){ showUrl(); }
+    }
+  });
+})();
+</script>
+<!-- ===== /TTP SHARE DOOR ===== -->
+<!-- TTP LIBRARY DOORS v2 (Dec 14, 2026): Add to library + Go to library, one line. On-device only, ttp-library-v1. -->
+<style id="ttp-library-doors-css">
+.ttp-libdoors{position:fixed;z-index:59;left:calc(.4rem + env(safe-area-inset-left));right:calc(.4rem + env(safe-area-inset-right));bottom:calc(.55rem + env(safe-area-inset-bottom));display:flex;gap:.3rem;flex-wrap:nowrap;justify-content:center;align-items:center}
+.ttp-libdoors.ttp-lib-top{position:static;display:flex;gap:.3rem;flex-wrap:nowrap;justify-content:flex-start;align-items:center;margin:.5rem 0}
+.ttp-bottom-row{left:calc(.4rem + env(safe-area-inset-left))!important;right:calc(.4rem + env(safe-area-inset-right))!important;display:flex!important;gap:.3rem!important;flex-wrap:nowrap!important;justify-content:center!important;align-items:center!important;transform:none!important;max-width:none!important}
+.ttp-bottom-row.ttp-row-tight .ttp-lib-btn,.ttp-bottom-row.ttp-row-tight>a,.ttp-bottom-row.ttp-row-tight>button{font-size:min(.72rem,2.75vw);padding:.4rem .38rem}
+.ttp-lib-btn,.ttp-bottom-row .ttp-sd-btn,.ttp-bottom-row .dockbtn,.ttp-bottom-row .ttp-dockbtn,.ttp-bottom-row>a,.ttp-bottom-row>button{font-family:inherit;font-size:min(.84rem,3.3vw);font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap;min-height:2.5rem;display:inline-flex;align-items:center;justify-content:center;padding:.48rem .55rem;border-radius:999px;border:2px solid var(--accent,#2f5fb3);background:var(--panel,#ffffff);color:var(--ink,#0a1120);box-shadow:0 6px 14px -4px rgba(2,4,16,.55);line-height:1.15}
+.ttp-lib-btn[aria-pressed="true"]{border-color:#1d9e5f}
+body.ttp-lib-pad{padding-bottom:4.75rem}
+.ttp-topbar.ttp-lib-line{display:flex;gap:.3rem;flex-wrap:nowrap;align-items:center}
+.ttp-topbar.ttp-lib-line>a:first-child{white-space:nowrap;font-size:min(.9rem,3.5vw)}
+</style>
+<div class="ttp-libdoors" id="ttp-library-doors"><button type="button" class="ttp-lib-btn" id="ttp-lib-add" aria-pressed="false">Add to library</button><a class="ttp-lib-btn" id="ttp-lib-door" href="my-library.html">Go to library</a></div>
+<script id="ttp-library-doors-js">
+(function(){
+var CFG={"page": "parallel-vote-record.html", "url": "parallel-vote-record.html", "shelf": "Kept", "title": "The Parallel Vote Record", "library": false},K="ttp-library-v1";
+function rm(e){if(e&&e.parentNode)e.parentNode.removeChild(e)}
+function all(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
+/* Narrow cleanup of old controls (DOM only; page prose/templates untouched). */
+all("#libadd,#addLib,#addLibBtn,a.libpill").forEach(rm);
+all(".ttp-topbar a,.cornerdock a,.ttp-cornerdock a,.freebar a,.dock a").forEach(function(a){
+  if(/(^|\/)my-library\.html([?#].*)?$/.test(a.getAttribute("href")||""))rm(a)});
+if(CFG.page==="never-locked.html")all("#libPill,#libOverlay").forEach(rm);
+if(CFG.page==="page-creator-studio.html")all("#myLibBtn,#libLayer").forEach(rm);
+if(CFG.page==="the-idea-door.html"){var mb=document.getElementById("myLibBtn");
+  if(mb)mb.textContent="\uD83C\uDFA8 Colors";
+  var lh=document.querySelector("#libLayer h2");if(lh)lh.textContent="Colors";}
+all("p.librow").forEach(function(p){if(!p.textContent.trim()&&!p.querySelector("button,a"))rm(p)});
+if(CFG.library){
+  /* The library itself: no Add/Go (Go to library here is nonsense).
+     Back fix, Start, Share, colors stay exactly as they are. */
+  document.body.innerHTML=document.body.innerHTML; return;}
+var btn=document.getElementById("ttp-lib-add"),door=document.getElementById("ttp-lib-door"),
+    wrap=document.getElementById("ttp-library-doors"),url=CFG.url;
+function lib(){try{var l=JSON.parse(localStorage.getItem(K)||"[]");return Array.isArray(l)?l:[]}catch(e){return[]}}
+function paint(){var has=lib().some(function(e){return e&&e.url===url});
+  btn.textContent=has?"In library \u2713":"Add to library";
+  btn.title=has?"Tap to remove from library":"Add to library";
+  btn.setAttribute("aria-label",has?"In library \u2014 tap to remove":"Add to library");
+  btn.setAttribute("aria-pressed",has?"true":"false")}
+btn.addEventListener("click",function(ev){ev.preventDefault();ev.stopPropagation();var l=lib();
+  if(l.some(function(e){return e&&e.url===url}))l=l.filter(function(e){return !(e&&e.url===url)});
+  else l.push({title:CFG.title||(document.title||url).trim(),url:url,shelf:CFG.shelf,added:Date.now()});
+  try{localStorage.setItem(K,JSON.stringify(l))}catch(e){}paint();});
+door.addEventListener("click",function(){try{sessionStorage.setItem("ttp-library-return",location.href)}catch(e){}});
+/* Compass / page-bar family: a fixed or sticky bottom dock would bury or be
+   covered by bottom pills, so the library line lives in flow at the top. */
+function compass(){ if(document.getElementById("compassBtn"))return true;
+  return all(".lane,.dock,.dockbar,#dockbar,.compass-wrap").some(function(e){
+    if(e.getAttribute("aria-label")==="Corner dock")return false;
+    var s=getComputedStyle(e),r=e.getBoundingClientRect();
+    return (s.position==="fixed"||s.position==="sticky")&&r.height>=48&&r.bottom>innerHeight-8&&r.width>innerWidth*.5;});}
+if(compass()){
+  var top=document.querySelector(".ttp-topbar");
+  if(top){top.classList.add("ttp-lib-line");top.appendChild(btn);top.appendChild(door);rm(wrap);
+    if(top.scrollWidth>top.clientWidth+1){ /* does not truly fit: own line under */
+      var w=document.createElement("div");w.className="ttp-libdoors ttp-lib-top";w.id="ttp-library-doors";
+      w.appendChild(btn);w.appendChild(door);top.parentNode.insertBefore(w,top.nextSibling);}}
+  else{wrap.classList.add("ttp-lib-top");
+    var host=document.querySelector("main")||document.body;host.insertBefore(wrap,host.firstChild);}
+}else{
+  var row=document.querySelector(".cornerdock")||document.querySelector(".ttp-cornerdock")||
+          document.querySelector('.dock[aria-label="Corner dock"]')||document.querySelector(".ttp-sharedoor");
+  if(row){row.classList.add("ttp-bottom-row");
+    var first=null;for(var i=0;i<row.children.length;i++){if(/^(A|BUTTON)$/.test(row.children[i].tagName)){first=row.children[i];break}}
+    row.insertBefore(btn,first);row.insertBefore(door,first);rm(wrap);
+    if(row.scrollWidth>row.clientWidth+1)row.classList.add("ttp-row-tight");
+    if(!row.classList.contains("cornerdock"))document.body.classList.add("ttp-lib-pad");}
+  else document.body.classList.add("ttp-lib-pad");
+  /* One-screen apps sized to the viewport: give the row its space instead
+     of overlaying the game. */
+  var app=document.getElementById("app");
+  if(app&&app.getBoundingClientRect().height>=innerHeight-2)
+    app.style.height="calc(100dvh - 3.7rem)";
+}
+paint();})();
+</script>
+
+</body>
+</html>
