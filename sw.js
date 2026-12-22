@@ -1,5 +1,5 @@
 /* The Thriving Plan — app service worker (ONE file, site root).
-   Network-first for pages; cache-first for same-origin pages, so every installed app works offline.
+   Cache-first for same-origin pages, so every installed app works offline.
    On install it also warms the WHOLE estate (PRECACHE below — every page in
    the house catalog), one by one and failure-tolerant: a page that cannot be
    fetched yet simply is not cached until it can be, and never blocks the rest.
@@ -341,8 +341,7 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // never touch third parties
-  /* Navigations: network first; cached page only when offline. */ if (req.mode === 'navigate') { e.respondWith(fetch(req).then(function (res) { if (res && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); } return res; }).catch(function () { return caches.match(req, { ignoreSearch: true }); })); return; }
-   e.respondWith(
+  e.respondWith(
     caches.match(req, { ignoreSearch: true }).then(function (hit) {
       if (hit) return hit;
       return fetch(req).then(function (res) {
