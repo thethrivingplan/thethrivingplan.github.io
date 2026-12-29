@@ -215,6 +215,10 @@ The Spark Ball makes its payload — light — at a centre, and its design probl
 
 The pattern these three tools share — the ball, the heater, the cooler — generalises, and the generalisation is the memo's last word, given Dec 29, 2026: **down the line to everything we can think of — for any tool, ask the three role questions: what sparks it, what carries it, what cycles unconsumed.** A tool that can answer all three has its design's skeleton. A tool that cannot answer one has found its open roadblock — named, which is where every honest sheet starts.
 
+### THE METHOD, ON FILM
+
+The generalisation above now has a film of its own: **THE METHOD** (built Dec 29, 2026), which sets the three questions out whole through the three worked instances in this memo — light, heat, and cool air — wrapped in the standing pattern: containment first, the dial, a fail-safe that lands on off, and the governing rule (least damage, result kept). It stands in three versions, same narration, same captions, same timing — **A · Stick Figures** (`the-method-film-A-stick-figures.mp4`); **B · Blueprint** (`the-method-film-B-blueprint.mp4`); **C · The Bench** (`the-method-film-C-the-bench.mp4`) — and plays at the face of the SL-01 sheet, beside that sheet's own face film. The films are AI-made and say so on themselves. Nothing in them upgrades anything in this memo: every candidate here remains CANDIDATE ONLY, and the tools remain ON PAPER, NOT BUILT.
+
 ---
 
 ## SECTION 3 — REVERSED: BARRIERS
